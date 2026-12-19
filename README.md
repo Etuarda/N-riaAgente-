@@ -1,0 +1,79 @@
+# NÓRIA Intelligence — v0.3.0
+
+Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
+
+## Execução local
+Requisitos: Python 3.12+, Node 22+, npm, Ollama (CPU ou GPU). Recomendação inicial: 8 GB RAM, 4 núcleos e espaço para dependências e modelos; confira consumo na sua máquina.
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cd frontend && npm ci --ignore-scripts && npm run build && cd ..
+python -m scripts.prepare_semantic
+# Em terminal separado: OLLAMA_NO_CLOUD=1 ollama serve
+ollama pull qwen2.5:1.5b-instruct
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+Windows: .venv\Scripts\activate; configure variáveis de ambiente no PowerShell. Abra http://127.0.0.1:8000. Swagger local: /docs.
+SQLite usa instance/noria.sqlite3; referência é carregada uma vez. Modelos são baixados separadamente (~130 MB E5; ~986 MB Qwen), não incluídos no ZIP. E5 usa revision e hashes fixos; variante ONNX INT8 x86-64 testada em CPU. Em outra arquitetura a compatibilidade deve ser testada. Sem modelos, a busca textual e o diagnóstico determinístico permanecem disponíveis. Sem internet, reutilize os modelos baixados.
+
+## Uso
+1. Importe um CSV genérico, confirme prévia e mapeamento opcional de nome, segmento, cidade, CNPJ. As bases ficam separadas.
+2. Consulte registros e perfil de coluna com filtros textuais restritos à base escolhida. Sem busca na internet.
+3. Selecione registro e objetivo; qualifique com evidência declarada e gere diagnóstico. O checkbox Ollama autoriza inferência local usando objetivo, categoria, catálogo e trechos do corpus, não linhas brutas de CSV.
+4. Score somente com cobertura >=60%, nunca probabilidade de conversão. Rascunhos, propostas e mudanças de estágio exigem revisão humana; preço não inventado. Opt-out bloqueia abordagem.
+5. Conhecimento: BM25 + TF-IDF + E5 multilíngue por RRF. O agente recupera a consulta real, independentemente da inferência generativa. A estratégia experimental decomposed incorpora Query Analyzer, cláusulas explícitas e reranking transparente; mantenha baseline padrão. Em produção, pgvector; fallback local E5 ou lexical explícito. Busca CSV continua textual e SQL parametrizado.
+
+## Piloto privado com Docker Compose
+Veja docs/PRODUCTION.md. Copie .env.example para .env e gere dois segredos hexadecimais independentes (32 bytes). Configure NORIA_SEED_REFERENCE=1 se quiser carregar a referência privada no workspace local. Execute:
+```bash
+docker compose up -d --build
+docker compose ps
+```
+Somente porta 8000 em 127.0.0.1; banco e Ollama sem portas publicadas. A primeira inicialização baixa os modelos; a aplicação depende da indexação PG. O aplicativo não usa APIs externas. Brave permanece desativado no compose, no ambiente padrão e na interface.
+
+O endpoint /api/health indica processo ativo (não prontidão de modelo), /api/readiness exige token e indica prontidão do banco, índice local e presença do modelo no Ollama. Validação completa do arquivo Compose no Docker real e publicação ainda pendentes.
+- NORIA_WORKSPACE_TOKENS_JSON: objeto workspace → token único >=32 caracteres em produção. Sem cadastro público. Usuários convidados começam sem bases; a referência pertence somente a local.
+- NORIA_LLM_BASE_URL aceita exclusivamente HTTP local (localhost/loopback/ollama). Não inserir chaves de API. Modelo default qwen2.5:1.5b-instruct; limite de uma inferência concorrente. A saída é validada por Pydantic e listas de IDs permitidos. O loop orientado pelo modelo seleciona 3 tools read-only em ordem própria, recebe resultados e decide finalizar ou parar. Máximo 5 decisões, lista dinâmica de tools permitidas, prompt versionado, fallback explícito. Logs seguros contêm duração/tokens e contagens, não texto bruto.
+- Modo público exige PostgreSQL, token forte, limite por workspace e um worker. A autorização continua indispensável nas consultas.
+- Não exponha ao público sem HTTPS, limite no proxy, RBAC, política de retenção, auditoria, monitoramento e testes de carga/segurança.
+
+## Testes
+```bash
+pip install -r requirements-dev.txt
+python -m unittest discover -s tests -v
+python -m scripts.prepare_semantic
+python -m scripts.evaluate_retrieval
+python -m scripts.evaluate_agent_live  # loop real, modelo Ollama já em execução
+python -m scripts.evaluate_llm  # seleção estruturada anterior, teste de regressão
+python -m playwright install chromium
+PYTHONPATH=. python tests/e2e_browser.py
+# Apenas banco de testes vazio, descartável:
+python -m scripts.evaluate_postgres --url postgresql://usuario:senha@localhost:5432/noria_test
+```
+CHROMIUM_EXECUTABLE indica binário alternativo. Testes usam banco temporário ou de teste e fixtures sintéticas claramente identificadas. A avaliação compara 50 consultas já existentes: hit@5 lexical 84%, E5 74%, híbrido 88%; recall médio 52%, 47% e 53%. Decomposição/reranking: Hit@5 88%, recall médio 55%, MRR@5 0,6657, nDCG@5 0,5106; baseline nDCG@5 0,5009. Não mede taxa de conversão ou qualidade geral de geração.
+
+## Estrutura
+app API, ingestão, storage, LangGraph e recuperação; frontend React/TS; data dados reais e corpus; docs EARS, ADR, metodologia, validação e produção; scripts reconstrução, avaliação e indexação. companies.csv e companies.parquet, knowledge.jsonl/golden.jsonl permanecem cópias dos dados originais. Consulte seus manifestos. Modelos, bancos de execução, segredos e dependências não são versionados.
+
+
+## Arquitetura e evolução v0.3
+```text
+React (App → features/components → services/api)
+                  ↓ HTTP / Pydantic
+FastAPI (app.main + api_models)
+                  ↓ workspace + dataset autorizados
+Storage (SQLite local / PostgreSQL)
+                  ↓
+LangGraph guardrails → recuperação/catálogo/fallback → agent_core
+                  ↓
+Ollama local → ação JSON → tool read-only → resultado projetado → Ollama
+                  ↓
+finalização/recusa (IDs allowlisted) → revisão humana
+```
+`app/agent_core/` contém contratos, tool registry, loop e prompts; `app/query_analysis.py` e `app/retrieval.py` contêm análise e ranking; `frontend/src/` foi dividido em features/components/services/types/lib.
+`docs/ADR-005-model-driven-loop.md`, `docs/VALIDATION_V03.md` e `docs/requirements_ears.md` documentam escopo, experimentos, critérios e evidência. Fonte dos dados e licenças em `data/`; versões originais intactas.
+Qualidade local: `python -m ruff check app tests scripts`, `python -m ruff format --check app tests scripts`, `npm --prefix frontend run lint`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run format:check`.
+CI preparado, não executado remotamente. Referência de custo: modelo local não cobra por chamada, mas exige hardware/energia e possível hospedagem; custos comerciais reais ainda não medidos. Piloto privado, sem envio automático e sem publicação de base de clientes.
+
+As versões Python observadas no ambiente de teste estão em `constraints-tested.txt`; opcionalmente use `pip install -c constraints-tested.txt -r requirements.txt` no Python 3.12 compatível. Não é um lockfile universal para toda plataforma.
