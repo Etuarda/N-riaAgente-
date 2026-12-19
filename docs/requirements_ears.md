@@ -1,4 +1,4 @@
-# Requisitos e aceitação (EARS) — v0.4
+# Requisitos e aceitação (EARS) — v0.5
 | ID | Requisito | Evidência de aceitação |
 |---|---|---|
 | R01 | Quando CSV válido for informado, mostrar cabeçalhos, contagem e prévia e permitir mapeamento opcional. | test_csv_arbitrary_mapping_search_and_profile; browser import. |
@@ -22,12 +22,17 @@
 | R19 | Quando operador solicitar busca experimental, analisar consulta e decompor até três cláusulas sem inventar entidades. | E11, test_rag_strategy_and_validation, benchmark v0.3. |
 | R20 | Ao importar CSV ou trocar a base, selecionar base consistente sem renderizar resultados atrasados de outra base. | testes E2E de importação e troca; proteção de requisições antigas no frontend. |
 | R21 | Quando uma inferência for executada, registrar somente metadados seguros (tool, argumentos validados, latência, contagem, tokens), não texto bruto. | E01, E07, docs/ollama_agent_v03.json. |
-
 | R22 | Quando o operador mapear/importar ou cadastrar contatos e evidência, preservar a origem, exigir validação ao salvar e nunca presumir autorização via CSV. | test_R22_import_profile_and_persistence; E2E. |
 | R23 | Ao preparar SDR, retornar hipótese, rascunho editável, referências recuperadas e próximo passo, sem inventar fatos ou expor contatos/evidência bruta ao modelo; exigir interação anterior para retorno/objeção. | test_R23_rag_plan_context_and_no_invented_contacts; E2E. |
 | R24 | Se contato validado, autorizado e mensagem revisada, retornar apenas link oficial do canal; nunca enviar ou marcar enviado. | test_R24_review_permission_and_channel_links; E2E com links interceptados. |
 | R25 | Se houver opt-out, injeção, dados inválidos ou autorização ausente, bloquear a abertura; opt-out bloqueia também novos rascunhos. | test_R25_optout_and_validation. |
 | R26 | Ao ler, salvar, planejar ou abrir canal, verificar escopo workspace/dataset/registro. | test_R26_workspace_isolation. |
+
+| R27 | Quando operador confirmar contato realizado, cadastrar relacionamento manual ou vincular origem já contatada, sem importar canais/autorização, permitindo múltiplos contatos independentes. | test_R27_multiple_manual_and_source_contacts. |
+| R28 | Quando uma interação for registrada, persistir etapa, canal, nota, objeção e, se informado, par ação/data com fuso. Notificar ações vencidas no CRM e não executar envio. | test_R28_interactions_and_reminders. |
+| R29 | Ao preparar guia, usar serviço permitido, etapa, objeção, tema de evidência declarada e RAG; apresentar diferencial verificável e mensagem editável, sem inventar preço ou fatos. | test_R29_guide_objections_and_catalog. |
+| R30 | Se contato não autorizado, encerrado, vinculado a opt-out ou não revisado, bloquear abertura. Se há autorização e revisão, retornar somente link; nenhuma entrega registrada automaticamente. | test_R30_authorization_open_and_optout; test_R27. |
+| R31 | Ao listar, ler, editar, registrar, planejar, abrir ou consultar lembretes, exigir acesso autenticado ao workspace; proibir entrada suspeita e serviço inventado. | test_R31_isolation_and_validation; test_R28. |
 
 ## Fora do escopo
 Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado por LLM, envio automático de mensagens, previsão de conversão sem dados rotulados, publicação de dados importados. CSVs genéricos podem ser consultados; recomendações comerciais são hipóteses condicionais NÓRIA.
