@@ -70,6 +70,7 @@ class Database:
             "CREATE TABLE IF NOT EXISTS evidence(dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(dataset_id,record_id),FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
             "CREATE TABLE IF NOT EXISTS leads(dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,stage TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(dataset_id,record_id),FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
             "CREATE TABLE IF NOT EXISTS interactions(id TEXT PRIMARY KEY,dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,stage TEXT NOT NULL,note TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
+            "CREATE TABLE IF NOT EXISTS sdr_profiles(dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,payload TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(dataset_id,record_id),FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
             "CREATE TABLE IF NOT EXISTS analyses(id TEXT PRIMARY KEY,dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
         ]
         with self.connect() as db:
@@ -335,3 +336,21 @@ class Database:
                 "INSERT INTO analyses VALUES (?,?,?,?,?)",
                 (str(uuid.uuid4()), did, rid, j(payload), now()),
             )
+
+    def sdr_profile(self, did, rid):
+        with self.connect() as db:
+            r = self.sql(
+                db,
+                "SELECT payload FROM sdr_profiles WHERE dataset_id=? AND record_id=?",
+                (did, rid),
+            ).fetchone()
+        return json.loads(r["payload"]) if r else None
+
+    def save_sdr_profile(self, did, rid, payload):
+        with self.connect() as db:
+            self.sql(
+                db,
+                "INSERT INTO sdr_profiles VALUES (?,?,?,?) ON CONFLICT(dataset_id,record_id) DO UPDATE SET payload=excluded.payload,updated_at=excluded.updated_at",
+                (did, rid, j(payload), now()),
+            )
+        return payload

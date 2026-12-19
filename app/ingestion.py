@@ -28,6 +28,10 @@ ALIASES = {
     ],
     "city": ["municipio", "cidade", "city", "localidade"],
     "cnpj": ["cnpj", "documento", "tax_id"],
+    "whatsapp": ["whatsapp", "whatsapp_comercial", "wpp", "telefone_comercial"],
+    "instagram": ["instagram", "instagram_comercial", "perfil_instagram"],
+    "sdr_observation": ["observacao_comercial", "evidencia_comercial"],
+    "sdr_source": ["fonte_evidencia", "origem_evidencia"],
 }
 
 

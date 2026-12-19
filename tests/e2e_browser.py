@@ -55,10 +55,10 @@ with tempfile.TemporaryDirectory() as scratch:
                 {
                     "name": "e2e-fixture.csv",
                     "mimeType": "text/csv",
-                    "buffer": b"empresa;segmento;cidade\nACME TEST FIXTURE;Servicos;Recife\nBETA TEST FIXTURE;Comercio;Campina Grande",
+                    "buffer": b"empresa;segmento;cidade;whatsapp;instagram;observacao_comercial;fonte_evidencia\nACME TEST FIXTURE;Servicos;Recife;(83) 90000-0000;@fixture_only;Atendimento por WhatsApp;Fonte fixture\nBETA TEST FIXTURE;Comercio;Campina Grande;;;;",
                 }
             )
-            page.get_by_text("2 registros · 3 colunas", exact=False).wait_for()
+            page.get_by_text("2 registros · 7 colunas", exact=False).wait_for()
             page.get_by_role("button", name="Importar base", exact=True).click()
             page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             page.get_by_role("button", name="Registros", exact=True).click()
@@ -66,6 +66,52 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("ACME TEST FIXTURE", exact=True).wait_for()
             page.get_by_role("button", name="Analisar ACME TEST FIXTURE").click()
             page.get_by_role("heading", name="ACME TEST FIXTURE").wait_for()
+            # R22–R25: SDR fixture. Intercept both external destinations; never send or open a real account.
+            links = []
+
+            def intercept(route):
+                links.append(route.request.url)
+                route.fulfill(status=200, body="Synthetic intercepted channel")
+
+            page.context.route("https://wa.me/**", intercept)
+            page.context.route("https://www.instagram.com/**", intercept)
+            page.get_by_label("WhatsApp comercial", exact=True).wait_for()
+            assert (
+                page.get_by_label("WhatsApp comercial", exact=True).input_value()
+                == "(83) 90000-0000"
+            )
+            page.get_by_role("button", name="Preparar abordagem SDR").click()
+            page.get_by_label("Mensagem SDR").wait_for()
+            assert not page.get_by_role("button", name="Abrir WhatsApp com mensagem").is_enabled()
+            page.get_by_text("Contato autorizado no WhatsApp", exact=True).click()
+            page.get_by_text("Contato autorizado no Instagram", exact=True).click()
+            page.get_by_label("Origem da autorização").fill("Fixture: autorização simulada")
+            page.get_by_role("button", name="Salvar contatos e evidências").click()
+            page.get_by_text("Contatos e evidências salvos localmente.").wait_for()
+            page.get_by_role("button", name="Preparar abordagem SDR").click()
+            page.get_by_label("Mensagem SDR").wait_for()
+            assert "WhatsApp" in page.get_by_label("Mensagem SDR").input_value()
+            page.get_by_text(
+                "Revisei a mensagem e confirmo o contato autorizado", exact=True
+            ).click()
+            with page.expect_popup() as popped:
+                page.get_by_role("button", name="Abrir WhatsApp com mensagem").click()
+            popup = popped.value
+            popup.wait_for_url("https://wa.me/**")
+            assert links and "text=" in links[-1]
+            popup.close()
+            page.get_by_label("Canal SDR").select_option("instagram")
+            page.get_by_role("button", name="Preparar abordagem SDR").click()
+            page.get_by_label("Mensagem SDR").wait_for()
+            page.get_by_text(
+                "Revisei a mensagem e confirmo o contato autorizado", exact=True
+            ).click()
+            with page.expect_popup() as popped:
+                page.get_by_role("button", name="Abrir perfil no Instagram").click()
+            popup = popped.value
+            popup.wait_for_url("https://www.instagram.com/fixture_only/")
+            popup.close()
+            assert links[-1] == "https://www.instagram.com/fixture_only/"
             page.get_by_role("button", name="Gerar diagnóstico").click()
             page.get_by_role("heading", name="Plano de diagnóstico").wait_for()
             assert page.get_by_text("Modo local sem inferência LLM", exact=False).count() > 0
@@ -100,7 +146,7 @@ with tempfile.TemporaryDirectory() as scratch:
             browser.close()
             assert not errors, errors
         print(
-            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental e mobile sem overflow."
+            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR autorizado (links interceptados) e mobile sem overflow."
         )
     finally:
         server.terminate()

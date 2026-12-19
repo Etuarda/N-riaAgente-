@@ -22,6 +22,7 @@ from .agent import (
     ollama_ready,
 )
 from .semantic import configured as semantic_configured, index_ready
+from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
 DB = Database()
 WORKSPACE = contextvars.ContextVar("workspace", default="local")
@@ -60,7 +61,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.3.0",
+    version="0.4.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -305,6 +306,44 @@ def diagnose(did: str, rid: str, payload: DiagnoseInput):
     if result["status"] != "blocked":
         DB.save_analysis(did, rid, result)
     return result
+
+
+def sdr_profile_for(did, rid, record):
+    saved = DB.sdr_profile(did, rid)
+    return saved if saved is not None else imported_profile(record, ds(did)["mapping"])
+
+
+@app.get("/api/datasets/{did}/records/{rid}/sdr", dependencies=[Depends(auth)])
+def get_sdr(did: str, rid: str):
+    record = rec(did, rid)
+    return sdr_profile_for(did, rid, record)
+
+
+@app.post("/api/datasets/{did}/records/{rid}/sdr", dependencies=[Depends(auth)])
+def save_sdr(did: str, rid: str, payload: SDRProfile):
+    rec(did, rid)
+    return DB.save_sdr_profile(did, rid, payload.model_dump())
+
+
+@app.post("/api/datasets/{did}/records/{rid}/sdr/plan", dependencies=[Depends(auth)])
+def plan_sdr(did: str, rid: str, payload: SDRPlanInput):
+    record = rec(did, rid)
+    result = draft_plan(record, sdr_profile_for(did, rid, record), payload)
+    if result["status"] != "blocked":
+        DB.save_analysis(did, rid, result)
+    return result
+
+
+@app.post("/api/datasets/{did}/records/{rid}/sdr/open", dependencies=[Depends(auth)])
+def open_sdr(did: str, rid: str, payload: SDROpenInput):
+    record = rec(did, rid)
+    try:
+        link = prepare_link(record, sdr_profile_for(did, rid, record), payload)
+    except ValueError as e:
+        raise HTTPException(
+            422, "Canal não autorizado, registro bloqueado ou mensagem ainda não revisada."
+        ) from e
+    return {"url": link, "sent": False}
 
 
 @app.post("/api/datasets/{did}/ask", dependencies=[Depends(auth)])
