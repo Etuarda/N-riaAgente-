@@ -135,6 +135,48 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page.get_by_role("button", name="Buscar", exact=True).click()
             page.get_by_text("decomposed_rerank_", exact=False).first.wait_for()
+            # R27–R31: CRM relationship with synthetic completed contact. No message is sent.
+            page.get_by_role("button", name="CRM", exact=True).click()
+            page.get_by_role("heading", name="CRM de relacionamento").wait_for()
+            page.get_by_role("button", name="Novo contato").click()
+            page.get_by_label("Nome do contato", exact=True).fill("CRM E2E FIXTURE")
+            page.get_by_label("Empresa", exact=True).fill("EMPRESA E2E FIXTURE")
+            page.get_by_label("Serviço de interesse").select_option("MK-01")
+            page.get_by_label("WhatsApp comercial", exact=True).fill("5583900000000")
+            page.get_by_label("Contato autorizado no WhatsApp").check()
+            page.get_by_label("Origem da autorização").fill("Autorização sintética")
+            page.get_by_label("Resumo da interação já realizada").fill(
+                "Contato sintético realizado"
+            )
+            page.get_by_role("button", name="Salvar contato", exact=True).click()
+            page.get_by_role("heading", name="CRM E2E FIXTURE").wait_for()
+            page.get_by_label("Estágio", exact=True).select_option("proposta")
+            page.get_by_label("Objeção relatada").select_option("price")
+            page.get_by_label("Resumo real da interação").fill("Cliente sintético perguntou preço")
+            page.get_by_label("Data do retorno", exact=False).fill("2020-01-01T09:00")
+            page.get_by_label("Próxima ação (opcional)").fill("Retorno sintético agendado")
+            page.get_by_role("button", name="Registrar interação").click()
+            page.locator(".crm-notice").get_by_text("CRM E2E FIXTURE", exact=False).wait_for()
+            page.get_by_role("button", name="Preparar guia personalizado").click()
+            page.get_by_label("Mensagem personalizada para revisão").wait_for()
+            assert (
+                "investimento"
+                in page.get_by_label("Mensagem personalizada para revisão").input_value()
+            )
+            assert page.get_by_role("button", name="Abrir canal manualmente").is_disabled()
+            page.get_by_label("Revisei a mensagem e confirmo autorização.").check()
+            with page.expect_popup() as popped:
+                page.get_by_role("button", name="Abrir canal manualmente").click()
+            popup = popped.value
+            popup.wait_for_url("https://wa.me/**")
+            assert links[-1].startswith("https://wa.me/5583900000000?")
+            popup.close()
+            page.screenshot(path=str(ROOT / "docs" / "crm-preview.png"), full_page=True)
+            # Verify CRM remains available and responsive on mobile.
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(350)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            page.set_viewport_size({"width": 1440, "height": 900})
             page.get_by_role("button", name="Visão geral", exact=True).click()
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
@@ -146,7 +188,7 @@ with tempfile.TemporaryDirectory() as scratch:
             browser.close()
             assert not errors, errors
         print(
-            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR autorizado (links interceptados) e mobile sem overflow."
+            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno e mobile sem overflow."
         )
     finally:
         server.terminate()

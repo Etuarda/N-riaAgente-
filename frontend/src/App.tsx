@@ -19,6 +19,7 @@ import {
   Sparkles,
   SearchCheck,
   Filter,
+  ContactRound,
 } from "lucide-react";
 import type { Dataset, Row, Stats, Health } from "./types/models";
 import { STAGES, EVID, num, err } from "./lib/constants";
@@ -28,6 +29,7 @@ import { Assistant } from "./features/Assistant";
 import { ImportModal } from "./features/ImportModal";
 import { Detail } from "./features/Detail";
 import { Knowledge } from "./features/Knowledge";
+import { CRM } from "./features/CRM";
 import { WebSearch } from "./features/WebSearch";
 export function App() {
   const [datasets, setDatasets] = useState<Dataset[]>([]),
@@ -145,6 +147,7 @@ export function App() {
     ["records", Users, "Registros"],
     ["assistant", Sparkles, "Assistente"],
     ["pipeline", Workflow, "Pipeline"],
+    ["crm", ContactRound, "CRM"],
     ["catalog", BookOpen, "Conhecimento"],
     ["web", Globe, "Busca externa"],
   ];
@@ -241,7 +244,9 @@ export function App() {
               </button>
             </div>
           )}
-          {!active ? (
+          {tab === "crm" ? (
+            <CRM />
+          ) : !active ? (
             <div className="empty">
               <Database size={36} />
               <h2>Nenhuma base aberta</h2>

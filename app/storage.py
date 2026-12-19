@@ -71,6 +71,10 @@ class Database:
             "CREATE TABLE IF NOT EXISTS leads(dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,stage TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(dataset_id,record_id),FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
             "CREATE TABLE IF NOT EXISTS interactions(id TEXT PRIMARY KEY,dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,stage TEXT NOT NULL,note TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
             "CREATE TABLE IF NOT EXISTS sdr_profiles(dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,payload TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(dataset_id,record_id),FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
+            "CREATE TABLE IF NOT EXISTS crm_contacts(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,source_dataset TEXT NOT NULL,source_record TEXT NOT NULL,stage TEXT NOT NULL,objection TEXT NOT NULL,next_action TEXT NOT NULL,due_at TEXT,payload TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0)",
+            "CREATE INDEX IF NOT EXISTS idx_crm_owner_due ON crm_contacts(owner_id,due_at)",
+            "CREATE TABLE IF NOT EXISTS crm_events(id TEXT PRIMARY KEY,contact_id TEXT NOT NULL REFERENCES crm_contacts(id),stage TEXT NOT NULL,channel TEXT NOT NULL,note TEXT NOT NULL,objection TEXT NOT NULL,created_at TEXT NOT NULL,schedule TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_crm_events_contact ON crm_events(contact_id,created_at)",
             "CREATE TABLE IF NOT EXISTS analyses(id TEXT PRIMARY KEY,dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
         ]
         with self.connect() as db:

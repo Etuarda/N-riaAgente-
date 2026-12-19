@@ -22,6 +22,15 @@ from .agent import (
     ollama_ready,
 )
 from .semantic import configured as semantic_configured, index_ready
+from .crm import (
+    CRMStore,
+    CRMCreate,
+    CRMInput,
+    CRMEvent,
+    SERVICES,
+    guide as crm_guide,
+    link as crm_link,
+)
 from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
 DB = Database()
@@ -61,7 +70,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.4.0",
+    version="0.5.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -344,6 +353,84 @@ def open_sdr(did: str, rid: str, payload: SDROpenInput):
             422, "Canal não autorizado, registro bloqueado ou mensagem ainda não revisada."
         ) from e
     return {"url": link, "sent": False}
+
+
+# CRM is workspace-scoped, independent of prospecting dataset selection.
+def crm_contact(cid):
+    store = CRMStore(DB)
+    contact = store.get(WORKSPACE.get(), cid)
+    if contact is None:
+        raise HTTPException(404, "Contato não encontrado.")
+    return store, contact
+
+
+def crm_write(fn, *args):
+    try:
+        return fn(*args)
+    except LookupError as exc:
+        raise HTTPException(404, "Contato ou origem não encontrado.") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/api/crm/contacts", dependencies=[Depends(auth)])
+def crm_contacts():
+    return CRMStore(DB).list(WORKSPACE.get())
+
+
+@app.get("/api/crm/candidates", dependencies=[Depends(auth)])
+def crm_candidates():
+    return CRMStore(DB).candidates(WORKSPACE.get())
+
+
+@app.get("/api/crm/services", dependencies=[Depends(auth)])
+def crm_services():
+    return list(SERVICES.values())
+
+
+@app.get("/api/crm/reminders", dependencies=[Depends(auth)])
+def crm_reminders():
+    return CRMStore(DB).reminders(WORKSPACE.get())
+
+
+@app.post("/api/crm/contacts", dependencies=[Depends(auth)])
+def crm_create(payload: CRMCreate):
+    return crm_write(CRMStore(DB).create, WORKSPACE.get(), payload)
+
+
+@app.get("/api/crm/contacts/{cid}", dependencies=[Depends(auth)])
+def crm_get(cid: str):
+    _, contact = crm_contact(cid)
+    return contact
+
+
+@app.post("/api/crm/contacts/{cid}", dependencies=[Depends(auth)])
+def crm_edit(cid: str, payload: CRMInput):
+    return crm_write(CRMStore(DB).update, WORKSPACE.get(), cid, payload)
+
+
+@app.get("/api/crm/contacts/{cid}/history", dependencies=[Depends(auth)])
+def crm_history(cid: str):
+    store, _ = crm_contact(cid)
+    return store.history(WORKSPACE.get(), cid)
+
+
+@app.post("/api/crm/contacts/{cid}/events", dependencies=[Depends(auth)])
+def crm_event(cid: str, payload: CRMEvent):
+    return crm_write(CRMStore(DB).event, WORKSPACE.get(), cid, payload)
+
+
+@app.post("/api/crm/contacts/{cid}/guide", dependencies=[Depends(auth)])
+def crm_prepare_guide(cid: str):
+    store, contact = crm_contact(cid)
+    return crm_guide(contact, store.blocked(WORKSPACE.get(), contact))
+
+
+@app.post("/api/crm/contacts/{cid}/open", dependencies=[Depends(auth)])
+def crm_open(cid: str, payload: SDROpenInput):
+    store, contact = crm_contact(cid)
+    url = crm_write(crm_link, contact, store.blocked(WORKSPACE.get(), contact), payload)
+    return {"url": url, "sent": False}
 
 
 @app.post("/api/datasets/{did}/ask", dependencies=[Depends(auth)])

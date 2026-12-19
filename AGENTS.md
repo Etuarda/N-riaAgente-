@@ -2,6 +2,7 @@
 
 ## Architecture
 - `app/`: FastAPI HTTP boundary, storage adapters, local retrieval, and commercial service orchestration.
+- `app/crm.py`: workspace-scoped private contact, interaction, reminder and RAG sales guide; manual channel links only.
 - `app/sdr.py`: local SDR profiles, bounded evidence-driven drafts and reviewed channel links; never sends messages.
 - `app/agent_core/`: typed action schemas, versioned prompts, read-only tool registry, local provider, bounded decision loop.
 - `frontend/src/`: app composition, features, components, shared models, constants, API client.

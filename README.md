@@ -1,4 +1,4 @@
-# NÓRIA Intelligence — v0.4.0
+# NÓRIA Intelligence — v0.5.0
 
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
@@ -33,6 +33,18 @@ SQLite usa instance/noria.sqlite3; referência é carregada uma vez. Modelos sã
 - Sem limite artificial de mensagens geradas localmente; não há disparo em massa, contorno de bloqueios, captura automática de conversas ou promessa de ausência de restrições da Meta. Mantenha as bases comerciais importadas e o banco de execução privados.
 
 Detalhes: [ADR-006](docs/ADR-006-local-sdr.md) e [validação v0.4](docs/VALIDATION_V04.md).
+
+## CRM de relacionamento — v0.5
+O menu **CRM** funciona independentemente da base ativa, inclusive sem CSV. Empresas CNPJ não entram automaticamente. Cadastre cada contato comercial já realizado, com resumo verificável da interação, ou vincule um registro cujo contato já foi registrado na prospecção. Pelo CRM, é possível acompanhar vários contatos e filtrar por etapa, empresa e nome. WhatsApp e Instagram continuam preenchidos manualmente, inclusive se houver vínculo com CNPJ; autorização não é importada.
+
+1. Adicione contato e empresa, serviço de interesse, necessidade observada e fonte, canal e autorização quando aplicável.
+2. Registre interações reais, etapa (contatado, qualificado, reunião, proposta, ganho, perdido, não contatar), eventual objeção e retorno com ação e data. A data do dispositivo é convertida em UTC.
+3. Os avisos de ações vencidas aparecem no CRM e são atualizados a cada 30 segundos enquanto a tela está aberta. Não há agendamento em background nem alertas fora do CRM neste release.
+4. Prepare um guia por contato/etapa/serviço/objeção: escopo, diferencial a demonstrar, roteiro original recuperado com IDs de referência, contexto declarado e rascunho editável. A geração é controlada por regras + RAG, não um novo loop Ollama. O catálogo CRM inclui proposta de escopo para criativos, além de sites, captação, CRM, automação, IA e sistemas; não fabrica preços, provas ou garantias.
+5. Só abra um canal com mensagem revisada e autorização registrada. O WhatsApp abre com texto; no Instagram copie o rascunho. Registre o resultado manualmente. Opt-out/encerramento bloqueiam nova abordagem; opt-out de registro vinculado também bloqueia o CRM.
+6. Sem integração externa nesta versão (decisão da usuária). A futura integração de envio a contatos autorizados deverá usar API oficial, requisitos do provedor, opt-out, fila auditável, aprovação de destinatário e conteúdo, entrega/retry idempotente e credenciais fora do código. Nenhuma API ou conta externa foi ativada.
+
+Documentação: [ADR-007](docs/ADR-007-relationship-crm.md), [validação v0.5](docs/VALIDATION_V05.md). Banco de execução privado; CRM por workspace. Mantém separadas as bases de prospecção, sem alterar CSVs ou corpus históricos.
 
 ## Piloto privado com Docker Compose
 Veja docs/PRODUCTION.md. Copie .env.example para .env e gere dois segredos hexadecimais independentes (32 bytes). Configure NORIA_SEED_REFERENCE=1 se quiser carregar a referência privada no workspace local. Execute:
