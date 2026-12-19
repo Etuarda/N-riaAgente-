@@ -1,0 +1,261 @@
+{
+  "dataset_publicador": "transformai/cnpj",
+  "revision": "5f53d856903c1b2b971e347ec963254f1cbd154f",
+  "licenca_publicador": "CC BY 4.0",
+  "atribuicao": "Transformaí, a partir dos dados abertos do CNPJ da Receita Federal",
+  "particao_tipo": "integral por UF, não amostra",
+  "entradas": {
+    "pb.parquet": {
+      "url": "https://huggingface.co/datasets/transformai/cnpj/resolve/5f53d856903c1b2b971e347ec963254f1cbd154f/data/2026-11/estabelecimentos/uf=PB/data_0.parquet",
+      "sha256": "3901cef12cd04f1c4c9914b70176909ccc4e97d8383dbf62f670191cb878b551",
+      "bytes": 32759988
+    },
+    "cnaes.json": {
+      "url": "https://huggingface.co/datasets/transformai/cnpj/resolve/5f53d856903c1b2b971e347ec963254f1cbd154f/servir/2026-11/cnaes.json",
+      "sha256": "1e33f75b2688ef9b1d357b69c8ac786f66dcc09a747a2a8a9b8404f0c0d00c75",
+      "bytes": 123119
+    },
+    "procedencia.json": {
+      "url": "https://huggingface.co/datasets/transformai/cnpj/resolve/5f53d856903c1b2b971e347ec963254f1cbd154f/servir/2026-11/procedencia.json",
+      "sha256": "5e45d8355f9dc2f2a1051bd67db7455d2601ae43b41f8becd8a171d905def661",
+      "bytes": 5940
+    }
+  },
+  "procedencia_declarada_pelo_publicador": {
+    "fonte": "Receita Federal, dados abertos do CNPJ",
+    "endereco_fonte": "https://arquivos.receitafederal.gov.br (compartilhamento público, pasta Dados/Cadastros/CNPJ/2026-11)",
+    "versao": "2026-11",
+    "processado_em": "2026-11-25T00:21:20Z",
+    "amostra": false,
+    "arquivos": [
+      {
+        "arquivo": "Estabelecimentos0.zip",
+        "bytes": 2321438760,
+        "sha256": "544ceb92abce6ad187de3192c88479da7a78bae8f1a85160eeb498ab538298f3"
+      },
+      {
+        "arquivo": "Estabelecimentos1.zip",
+        "bytes": 342021474,
+        "sha256": "0b19804336a20f3231aa19a6b07b36792ed41fc504625798552550943d8f0ce6"
+      },
+      {
+        "arquivo": "Estabelecimentos2.zip",
+        "bytes": 336210956,
+        "sha256": "c146a393309aed6dd078f27b6778eb56802a87596353c153b75972e943234202"
+      },
+      {
+        "arquivo": "Estabelecimentos3.zip",
+        "bytes": 369176602,
+        "sha256": "99dad89b0337ea848750742110338a55dc784b25a246fcc27402780a0c12dadb"
+      },
+      {
+        "arquivo": "Estabelecimentos4.zip",
+        "bytes": 340015213,
+        "sha256": "73c69c32b0f3c555a9c8a545db00b41ee48bc42178a0a2b6193d6119d538a015"
+      },
+      {
+        "arquivo": "Estabelecimentos5.zip",
+        "bytes": 337828592,
+        "sha256": "99ac1c8823c124d86a1da9e3826f65b99ca522a12be5edd805082981b76a740b"
+      },
+      {
+        "arquivo": "Estabelecimentos6.zip",
+        "bytes": 368035905,
+        "sha256": "f7de6c94ccfffb62dc9f285ce055387a12e45dde38a05bd0012365a631e4db95"
+      },
+      {
+        "arquivo": "Estabelecimentos7.zip",
+        "bytes": 337438307,
+        "sha256": "648d20137cef693231b66698b308e52d89b1da2f23395d93cd0b3962ab21cc19"
+      },
+      {
+        "arquivo": "Estabelecimentos8.zip",
+        "bytes": 351173799,
+        "sha256": "367b446b17db2af0049ef20b27b7264fef1dc16fae7fca52d51177dfd8417736"
+      },
+      {
+        "arquivo": "Estabelecimentos9.zip",
+        "bytes": 357878259,
+        "sha256": "c1d0b4fa1236d0452c19d803dfee7694bb160443619d168c49e73ea53a17365a"
+      },
+      {
+        "arquivo": "Empresas0.zip",
+        "bytes": 580989288,
+        "sha256": "f36cb562cf6e21aaa54b5cabaa1f2590db8fc32c2974e6e6d7b384b2485fd395"
+      },
+      {
+        "arquivo": "Empresas1.zip",
+        "bytes": 77906042,
+        "sha256": "5aaa6308485098878c8f0da9a66a63af09b3d50aaf5fccb4eb70479fb12951b9"
+      },
+      {
+        "arquivo": "Empresas2.zip",
+        "bytes": 79128361,
+        "sha256": "c4e99e15ba36ec0540259a2ac1811e2e471e92eb64739f962dfc9086e36284ef"
+      },
+      {
+        "arquivo": "Empresas3.zip",
+        "bytes": 85101965,
+        "sha256": "f6325f66148a19070d82148f9a7c99128c05da30c0fcac3650194b43f4ed1b31"
+      },
+      {
+        "arquivo": "Empresas4.zip",
+        "bytes": 90215342,
+        "sha256": "3b64f3e6363a562347000e637993b9019dbaabeb8f67d197069ee63d27792000"
+      },
+      {
+        "arquivo": "Empresas5.zip",
+        "bytes": 97296322,
+        "sha256": "17770d440a4d4368097bca90d0eed913213ae3e4f61e6ff12c2ec4d86ec4b167"
+      },
+      {
+        "arquivo": "Empresas6.zip",
+        "bytes": 94174592,
+        "sha256": "764cc83a399d2327114ab03f7e4080a4bbae2880c536030aefc2f1bd1b3a6c28"
+      },
+      {
+        "arquivo": "Empresas7.zip",
+        "bytes": 98646283,
+        "sha256": "cf0c88b5e7ef05a686655aae143d393d0376bccc52dfa8722d32bf347108d17c"
+      },
+      {
+        "arquivo": "Empresas8.zip",
+        "bytes": 98698336,
+        "sha256": "b652f1b0c63715488d512dc8bddfd4d2c0daf8216f4679e4943a79c8fccbefc7"
+      },
+      {
+        "arquivo": "Empresas9.zip",
+        "bytes": 94274393,
+        "sha256": "d02267281980adb4cbc83d7f5d09832d8821d9e35cdfd83fc7906d97d455b581"
+      },
+      {
+        "arquivo": "Cnaes.zip",
+        "bytes": 22078,
+        "sha256": "46bebd1e1c44a26d0f0707db646933b3471605e78ed040823aab7109b8882415"
+      },
+      {
+        "arquivo": "Municipios.zip",
+        "bytes": 43443,
+        "sha256": "694b8fa71b0b4d1fc06299effd7f559836881139ef55d57e120f428218a60c2c"
+      }
+    ],
+    "estabelecimentos": 74373417,
+    "por_situacao": {
+      "baixada": 35122159,
+      "inapta": 10159063,
+      "ativa": 28654384,
+      "nula": 110864,
+      "suspensa": 326998
+    },
+    "municipios_sem_correspondencia_ibge": [
+      {
+        "codigo_receita": "0403",
+        "uf": "SC",
+        "nome": "ACARA"
+      },
+      {
+        "codigo_receita": "6969",
+        "uf": "PA",
+        "nome": "RIBEIRAO PRETO"
+      }
+    ],
+    "municipios_casados_por_semelhanca": [
+      {
+        "receita": "SANTA ISABEL DO PARA",
+        "ibge": "SANTA IZABEL DO PARA",
+        "uf": "PA",
+        "codigo_ibge": "1506500"
+      },
+      {
+        "receita": "SANTO ANTONIO DO LEVERGER",
+        "ibge": "SANTO ANTONIO DE LEVERGER",
+        "uf": "MT",
+        "codigo_ibge": "5107800"
+      },
+      {
+        "receita": "BRASOPOLIS",
+        "ibge": "BRAZOPOLIS",
+        "uf": "MG",
+        "codigo_ibge": "3108909"
+      },
+      {
+        "receita": "PARATI",
+        "ibge": "PARATY",
+        "uf": "RJ",
+        "codigo_ibge": "3303807"
+      },
+      {
+        "receita": "BALNEARIO DE PICARRAS",
+        "ibge": "BALNEARIO PICARRAS",
+        "uf": "SC",
+        "codigo_ibge": "4212809"
+      },
+      {
+        "receita": "SANTANA DO LIVRAMENTO",
+        "ibge": "SANT ANA DO LIVRAMENTO",
+        "uf": "RS",
+        "codigo_ibge": "4317103"
+      },
+      {
+        "receita": "ELDORADO DOS CARAJAS",
+        "ibge": "ELDORADO DO CARAJAS",
+        "uf": "PA",
+        "codigo_ibge": "1502954"
+      },
+      {
+        "receita": "SANTA TERESINHA",
+        "ibge": "SANTA TEREZINHA",
+        "uf": "BA",
+        "codigo_ibge": "2928505"
+      },
+      {
+        "receita": "AMPARO DE SAO FRANCISCO",
+        "ibge": "AMPARO DO SAO FRANCISCO",
+        "uf": "SE",
+        "codigo_ibge": "2800100"
+      },
+      {
+        "receita": "COUTO DE MAGALHAES",
+        "ibge": "COUTO MAGALHAES",
+        "uf": "TO",
+        "codigo_ibge": "1706001"
+      },
+      {
+        "receita": "MUQUEM DE SAO FRANCISCO",
+        "ibge": "MUQUEM DO SAO FRANCISCO",
+        "uf": "BA",
+        "codigo_ibge": "2922250"
+      },
+      {
+        "receita": "AMPARO DA SERRA",
+        "ibge": "AMPARO DO SERRA",
+        "uf": "MG",
+        "codigo_ibge": "3102506"
+      }
+    ],
+    "especificacao": "https://transformai.app.br/blueprints/mapa-cadeia-cnpj"
+  },
+  "saida": {
+    "noria_empresas_campina_grande.csv": {
+      "sha256": "588d8ac1aeb37501644d3d789c2c7785b0334148154ebd65806550faccfd4f05",
+      "bytes": 2609805
+    },
+    "noria_empresas_campina_grande.parquet": {
+      "sha256": "eabbf972bae26e841ac1cbab3197e81d958802e2a75f6b46328d5baa9ecaf455",
+      "bytes": 358047
+    },
+    "noria_distribuicao_cnae.csv": {
+      "sha256": "fdeaeb69eab264ef93c8a2dcef5ccefc3e29e6985a0998436d193e53ce7f7f7e",
+      "bytes": 105576
+    },
+    "noria_qualidade_eda.json": {
+      "sha256": "9713f84510e663aa0d79d8e79393ac6b33a1b456c4ac87df7267798064cb3785",
+      "bytes": 12475
+    }
+  },
+  "versoes": {
+    "duckdb": "2.0.1",
+    "pandas": "2.2.3",
+    "pyarrow": "26.0.1"
+  }
+}

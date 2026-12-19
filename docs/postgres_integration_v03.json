@@ -1,0 +1,12 @@
+{
+  "database_version": "PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit",
+  "pgvector": "0.6.2",
+  "indexed": 60,
+  "dimension": 384,
+  "reference_records": 5000,
+  "cross_workspace_access_denied": true,
+  "csv_import_isolated": true,
+  "pgvector_local_top5_equal": true,
+  "api_hybrid_verified": true,
+  "api_experimental_verified": true
+}

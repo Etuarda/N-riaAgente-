@@ -1,0 +1,10 @@
+.env
+.deps/
+instance/
+__pycache__/
+*.pyc
+frontend/node_modules/
+frontend/dist/
+.pytest_cache/
+docs/npm-install.log
+docs/pip-install.log

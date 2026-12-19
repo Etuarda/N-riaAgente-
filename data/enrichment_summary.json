@@ -1,0 +1,35 @@
+{
+  "sample_size": 50,
+  "selection": "Amostra intencional de 50 estabelecimentos com razão LTDA e nome de fantasia, diferentes setores; não representativa.",
+  "registry_reference_found": 50,
+  "website_status_counts": {
+    "not_confirmed": 39,
+    "candidate_brand": 5,
+    "corroborated_address": 3,
+    "verified_cnpj": 3
+  },
+  "sections": {
+    "C": 6,
+    "E": 1,
+    "G": 5,
+    "I": 5,
+    "H": 6,
+    "J": 6,
+    "B": 1,
+    "M": 5,
+    "P": 5,
+    "Q": 3,
+    "N": 2,
+    "S": 2,
+    "R": 1,
+    "A": 1,
+    "F": 1
+  },
+  "date": "2026-12-19",
+  "limitations": [
+    "Busca pública e páginas indexadas, não verificação de titularidade em domínio ou RFB ao vivo.",
+    "Campos desconhecidos = null; não ausência de presença digital.",
+    "Nenhum score, dor, intenção de compra, conversão ou orçamento foi observado.",
+    "Apenas evidência comercial pública, sem telefone ou contato pessoal."
+  ]
+}

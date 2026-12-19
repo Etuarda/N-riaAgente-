@@ -1,0 +1,86 @@
+{
+  "project": "NÓRIA Intelligence",
+  "version": "1.0.0",
+  "created_on": "2026-12-19",
+  "status": "draft_pending_owner_review",
+  "input_basis": "Nove referências bibliográficas selecionadas por Eduarda; descrições públicas e contexto interno; material original, sem textos integrais dos livros.",
+  "stats": {
+    "cards": 60,
+    "domains": 10,
+    "by_domain": {
+      "strategy": 6,
+      "prospecting": 6,
+      "digital_audit": 6,
+      "discovery": 6,
+      "value_strategy": 6,
+      "communication": 6,
+      "objections": 6,
+      "negotiation": 6,
+      "follow_up": 6,
+      "operations": 6
+    },
+    "fixtures": 50,
+    "by_eval_domain": {
+      "strategy": 5,
+      "prospecting": 5,
+      "digital_audit": 5,
+      "discovery": 5,
+      "value_strategy": 5,
+      "communication": 5,
+      "objections": 5,
+      "negotiation": 5,
+      "follow_up": 5,
+      "operations": 5
+    },
+    "references": 17,
+    "book_references": 9,
+    "word_count_corpus_text": 8765,
+    "card_words_min": 121,
+    "card_words_max": 196,
+    "templates": 16,
+    "operational_workflows": 5,
+    "fictitious_end_to_end_cases": 3,
+    "eval_execution_status": "not_run",
+    "schema_validation": "pass",
+    "id_and_reference_integrity": "pass",
+    "arithmetic_examples_checked": true,
+    "corpus_indexed": false
+  },
+  "files": {
+    "noria_commercial_knowledge_v1.jsonl": {
+      "bytes": 157074,
+      "sha256": "2b80e687a5e3d02530d444bf28a00092355f922b839e7da19347f477bb4c4c38"
+    },
+    "noria_golden_evals_v1.jsonl": {
+      "bytes": 22809,
+      "sha256": "4905a1b7c63d0b9cf8876a9b0bf02322d7c530b648f6cad085ddd33e71377fce"
+    },
+    "noria_golden_evals_v1.md": {
+      "bytes": 15943,
+      "sha256": "9519102bbbb1e674f97a02144f55ea93294f925de6d224e9c3b12367b0b1b751"
+    },
+    "noria_knowledge_schema_v1.json": {
+      "bytes": 4714,
+      "sha256": "8d636212e78ebe3845487b8323c79b2e6daa5ed40221f4962e219f3aea2f9d1e"
+    },
+    "noria_playbook_inteligencia_comercial_v1.md": {
+      "bytes": 100018,
+      "sha256": "6bbfa3a5ee3cbe16ae89f542b2334324e54654e75a2c84519c61cd8c552327e7"
+    },
+    "noria_references_v1.json": {
+      "bytes": 8968,
+      "sha256": "6b3d68e5479bad6c5cf1c1f9d60ad053e068b87ce0aac466899002e1e86603a0"
+    },
+    "noria_templates_e_fluxos_v1.md": {
+      "bytes": 16013,
+      "sha256": "2f44bc65e665bc953095a0d8ecb28a207b40c070814aee4a233eb5ca7c66e009"
+    }
+  },
+  "next_steps": [
+    "Validar oferta e governança com Eduarda",
+    "Revisar cards e aprovar corpus",
+    "Indexar JSONL com metadados",
+    "Executar golden fixtures e ajustar resultados",
+    "Conectar dados reais e medir impacto"
+  ]
+}

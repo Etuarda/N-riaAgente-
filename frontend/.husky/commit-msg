@@ -1,0 +1,5 @@
+#!/usr/bin/env sh
+# Enforce the syntax documented in CONTRIBUTING, do not silently rewrite commits.
+grep -Eq '^(feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert)(\([a-zA-Z0-9._-]+\))?!?: .+' "$1" || {
+  echo "Use Conventional Commits: tipo(escopo): descrição"; exit 1;
+}

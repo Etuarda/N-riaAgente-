@@ -1,0 +1,459 @@
+from contextlib import asynccontextmanager
+import csv, os, json, secrets, re, collections, contextvars, time, threading
+from pathlib import Path
+from urllib.parse import urlparse
+import httpx
+from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
+from .api_models import CSVInput, ImportInput, DiagnoseInput, LeadInput, AskInput, WebInput
+from typing import Literal
+from .config import MAX_UPLOAD, ROOT
+from .storage import Database, norm
+from .ingestion import parse_csv, mapping_suggestions, profile, ALIASES
+from .agent import (
+    run_diagnosis,
+    guarded,
+    CATALOG,
+    SEGMENTS,
+    WEIGHTS,
+    KNOWLEDGE,
+    ollama_config,
+    ollama_ready,
+)
+from .semantic import configured as semantic_configured, index_ready
+
+DB = Database()
+WORKSPACE = contextvars.ContextVar("workspace", default="local")
+
+
+def configured_tokens():
+    raw = os.getenv("NORIA_WORKSPACE_TOKENS_JSON", "")
+    if not raw:
+        return {}
+    data = json.loads(raw)
+    if (
+        not isinstance(data, dict)
+        or any(
+            not isinstance(k, str) or not isinstance(v, str) or not k or len(v) < 16
+            for k, v in data.items()
+        )
+        or len(set(data.values())) != len(data)
+    ):
+        raise RuntimeError("Invalid workspace tokens; use unique tokens of at least 16 chars.")
+    return data
+
+
+@asynccontextmanager
+async def lifespan(app):
+    tokens = configured_tokens()
+    if os.getenv("NORIA_PUBLIC", "") == "1":
+        if not DB.url:
+            raise RuntimeError("PostgreSQL obrigatório no modo produção.")
+        if not tokens and len(os.getenv("NORIA_API_TOKEN", "")) < 32:
+            raise RuntimeError("Token de pelo menos 32 caracteres obrigatório.")
+        if any(len(t) < 32 for t in tokens.values()):
+            raise RuntimeError("Tokens de produção exigem 32 caracteres.")
+    DB.init()
+    yield
+
+
+app = FastAPI(
+    title="NÓRIA Intelligence",
+    version="0.3.0",
+    lifespan=lifespan,
+    docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
+    redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
+    openapi_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/openapi.json",
+)
+
+
+class BodyLimitMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope.get("method") not in (
+            "POST",
+            "PUT",
+            "PATCH",
+        ):
+            return await self.app(scope, receive, send)
+        limit = MAX_UPLOAD * 2
+        try:
+            size = int(dict(scope.get("headers", [])).get(b"content-length", b"0"))
+        except ValueError:
+            size = -1
+        if size < 0 or size > limit:
+            return await JSONResponse(
+                {"detail": "Tamanho inválido ou acima do limite"}, status_code=413
+            )(scope, receive, send)
+        body = bytearray()
+        while True:
+            event = await receive()
+            if event["type"] == "http.disconnect":
+                return
+            body.extend(event.get("body", b""))
+            if len(body) > limit:
+                return await JSONResponse({"detail": "Payload acima do limite"}, status_code=413)(
+                    scope, receive, send
+                )
+            if not event.get("more_body", False):
+                break
+        delivered = False
+
+        async def replay():
+            nonlocal delivered
+            if delivered:
+                return await receive()
+            delivered = True
+            return {"type": "http.request", "body": bytes(body), "more_body": False}
+
+        await self.app(scope, replay, send)
+
+
+app.add_middleware(BodyLimitMiddleware)
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    if request.url.path not in ("/docs", "/redoc"):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        )
+    response.headers["Cache-Control"] = (
+        "no-store" if request.url.path.startswith("/api") else "no-cache"
+    )
+    return response
+
+
+RATE_LOCK = threading.Lock()
+RATE = {}
+
+
+async def auth(authorization: str | None = Header(default=None)):
+    token = os.getenv("NORIA_API_TOKEN", "")
+    tokens = configured_tokens()
+    owner = "local"
+    if tokens:
+        owner = next(
+            (
+                k
+                for k, v in tokens.items()
+                if secrets.compare_digest(authorization or "", f"Bearer {v}")
+            ),
+            None,
+        )
+        if not owner:
+            raise HTTPException(401, "Token de acesso exigido.")
+    elif token and not secrets.compare_digest(authorization or "", f"Bearer {token}"):
+        raise HTTPException(401, "Token de acesso exigido.")
+    if os.getenv("NORIA_PUBLIC", "") == "1":
+        minute = int(time.monotonic() // 60)
+        with RATE_LOCK:
+            for key in list(RATE):
+                if key[1] != minute:
+                    del RATE[key]
+            key = (owner, minute)
+            RATE[key] = RATE.get(key, 0) + 1
+            if RATE[key] > int(os.getenv("NORIA_RATE_LIMIT", "120")):
+                raise HTTPException(429, "Limite de consultas atingido.")
+    handle = WORKSPACE.set(owner)
+    try:
+        yield owner
+    finally:
+        WORKSPACE.reset(handle)
+
+
+def ds(did):
+    d = DB.dataset(did, WORKSPACE.get())
+    if not d:
+        raise HTTPException(404, "Base não encontrada.")
+    return d
+
+
+def rec(did, rid):
+    ds(did)
+    r = DB.record(did, rid)
+    if not r:
+        raise HTTPException(404, "Registro não encontrado na base.")
+    return r
+
+
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "llm_configured": bool(ollama_config()),
+        "web_configured": os.getenv("NORIA_WEB_ENABLED", "0") == "1"
+        and bool(os.getenv("BRAVE_SEARCH_API_KEY")),
+        "database": "postgresql" if DB.url else "sqlite",
+        "workspace_mode": "token_isolated" if configured_tokens() else "single_operator",
+        "semantic_configured": semantic_configured() and index_ready(),
+    }
+
+
+@app.get("/api/readiness", dependencies=[Depends(auth)])
+def readiness():
+    with DB.connect() as conn:
+        DB.sql(conn, "SELECT 1")
+    ready = {
+        "database": True,
+        "local_embeddings": semantic_configured() and index_ready(),
+        "ollama_model": ollama_ready(),
+    }
+    return JSONResponse(
+        {"status": "ready" if all(ready.values()) else "degraded", **ready},
+        status_code=200 if all(ready.values()) else 503,
+    )
+
+
+@app.get("/api/datasets", dependencies=[Depends(auth)])
+def datasets():
+    return DB.datasets(WORKSPACE.get())
+
+
+@app.post("/api/datasets/preview", dependencies=[Depends(auth)])
+def preview(data: CSVInput):
+    try:
+        h, r, skipped = parse_csv(data.content)
+    except (ValueError, csv.Error) as e:
+        raise HTTPException(422, str(e))
+    return {
+        "headers": h,
+        "rows_count": len(r),
+        "blank_rows_skipped": skipped,
+        "mapping": mapping_suggestions(h),
+        "preview": r[:5],
+        "profile": profile(h, r),
+    }
+
+
+@app.post("/api/datasets", status_code=201, dependencies=[Depends(auth)])
+def upload(data: ImportInput):
+    try:
+        h, r, _ = parse_csv(data.content)
+    except (ValueError, csv.Error) as e:
+        raise HTTPException(422, str(e))
+    mapping = {k: v for k, v in data.mapping.items() if v is not None}
+    if set(mapping) - set(ALIASES) or any(v not in h for v in mapping.values()):
+        raise HTTPException(422, "Mapeamento inválido.")
+    return DB.ingest(
+        data.name.strip(),
+        h,
+        r,
+        mapping,
+        data.source.strip() or "CSV fornecido pelo operador",
+        owner_id=WORKSPACE.get(),
+    )
+
+
+@app.get("/api/datasets/{did}/stats", dependencies=[Depends(auth)])
+def stats(did: str):
+    ds(did)
+    return DB.stats(did)
+
+
+@app.get("/api/datasets/{did}/records", dependencies=[Depends(auth)])
+def records(
+    did: str,
+    q: str = Query("", max_length=200),
+    segment: str = Query("", max_length=200),
+    offset: int = Query(0, ge=0),
+    limit: int = Query(30, ge=1, le=100),
+):
+    ds(did)
+    return DB.list_rows(did, q, segment, offset, limit)
+
+
+@app.get("/api/datasets/{did}/records/{rid}", dependencies=[Depends(auth)])
+def get_record(did: str, rid: str):
+    return rec(did, rid)
+
+
+@app.get("/api/datasets/{did}/records/{rid}/history", dependencies=[Depends(auth)])
+def history(did: str, rid: str):
+    rec(did, rid)
+    return DB.history(did, rid)
+
+
+@app.post("/api/datasets/{did}/records/{rid}/lead", dependencies=[Depends(auth)])
+def lead(did: str, rid: str, payload: LeadInput):
+    rec(did, rid)
+    if not payload.note.strip():
+        raise HTTPException(422, "Descreva o evento real.")
+    try:
+        return DB.update_lead(did, rid, payload.stage, payload.note.strip())
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+
+
+@app.post("/api/datasets/{did}/records/{rid}/diagnose", dependencies=[Depends(auth)])
+def diagnose(did: str, rid: str, payload: DiagnoseInput):
+    r = rec(did, rid)
+    if set(payload.observations) - set(WEIGHTS):
+        raise HTTPException(422, "Dimensão de score inválida.")
+    obs = {k: v.model_dump() for k, v in payload.observations.items()}
+    for v in obs.values():
+        if v["rating"] is not None and not v["evidence"].strip():
+            raise HTTPException(422, "Cada avaliação exige evidência declarada.")
+    result = run_diagnosis(r, payload.question, obs, payload.llm_consent)
+    if result["status"] != "blocked":
+        DB.save_analysis(did, rid, result)
+    return result
+
+
+@app.post("/api/datasets/{did}/ask", dependencies=[Depends(auth)])
+def ask(did: str, payload: AskInput):
+    dataset = ds(did)
+    q = payload.query.strip()
+    if guarded(q):
+        raise HTTPException(422, "Entrada rejeitada pelo guardrail.")
+    normalized = norm(q)
+    mode = payload.mode
+    if mode == "auto":
+        mode = (
+            "summary"
+            if re.fullmatch(
+                r"(?:qual e o )?(?:quantos registros|quantas empresas|resumo(?: da base)?|total da base|distribuicao por segmento|estatisticas|quantidade de registros)(?: (?:ha|existem|temos|na base|nesta base))*[? .]*",
+                normalized,
+            )
+            else "search"
+        )
+    if mode == "summary":
+        s = DB.stats(did)
+        return {
+            "mode": "summary",
+            "answer": f"A base selecionada contém {s['total']} registros. Os totais são calculados somente neste arquivo, não representam o mercado completo.",
+            "stats": s,
+            "source": dataset["source"],
+            "trace": ["dataset_summary"],
+        }
+    if mode == "profile":
+        if not payload.column or payload.column not in dataset["headers"]:
+            raise HTTPException(422, "Selecione uma coluna da base.")
+        with DB.connect() as c:
+            rs = DB.sql(c, "SELECT raw FROM records WHERE dataset_id=?", (did,)).fetchall()
+        vals = [json.loads(r["raw"]).get(payload.column, "") for r in rs]
+        c = collections.Counter(v for v in vals if v)
+        return {
+            "mode": "profile",
+            "answer": f"{payload.column}: {sum(c.values())} registros preenchidos, {len(c)} valores distintos.",
+            "values": [{"name": v, "count": n} for v, n in c.most_common(20)],
+            "source": dataset["source"],
+            "trace": ["column_profile"],
+        }
+    # Search is deliberately literal lexical retrieval, not free-form SQL.
+    clean = re.sub(
+        r"^(buscar|busque|procure|listar|liste|encontre|quantas empresas|quantos registros)\s+((por|empresas|registros|com|de|da|do|em)\s+)*",
+        "",
+        q,
+        flags=re.I,
+    ).strip(" ?")
+    if not clean:
+        raise HTTPException(422, "Informe o termo de busca.")
+    result = DB.list_rows(did, clean, "", 0, 25)
+    return {
+        "mode": "search",
+        "answer": f"{result['total']} registros correspondem aos termos “{clean}” na base selecionada. A busca é textual, não uma classificação automática.",
+        "items": result["items"],
+        "total": result["total"],
+        "source": dataset["source"],
+        "trace": ["search_selected_dataset"],
+    }
+
+
+@app.get("/api/catalog", dependencies=[Depends(auth)])
+def catalog():
+    return CATALOG
+
+
+@app.get("/api/segments", dependencies=[Depends(auth)])
+def segments():
+    return SEGMENTS
+
+
+@app.get("/api/knowledge", dependencies=[Depends(auth)])
+def knowledge(
+    q: str = Query("qualificação prospecção", min_length=1, max_length=200),
+    strategy: Literal["baseline", "decomposed"] = "baseline",
+):
+    if guarded(q):
+        raise HTTPException(422, "Entrada bloqueada.")
+    return [
+        {
+            "chunk_id": c["chunk_id"],
+            "title": c["title"],
+            "principle": c["principle"],
+            "reference_ids": c["reference_ids"],
+            "retrieval_mode": c["retrieval_mode"],
+        }
+        for c in KNOWLEDGE.search(q, 8, strategy=strategy)
+    ]
+
+
+@app.post("/api/web/search", dependencies=[Depends(auth)])
+def external_search(payload: WebInput):
+    if not payload.consent:
+        raise HTTPException(400, "Confirme o envio desta consulta ao provedor externo.")
+    if guarded(payload.query):
+        raise HTTPException(422, "Entrada bloqueada.")
+    # Explicit operator query only: do not transmit any raw dataset rows or hidden fields.
+    if os.getenv("NORIA_WEB_ENABLED", "0") != "1":
+        raise HTTPException(503, "Busca externa desativada. Utilize a base local.")
+    key = os.getenv("BRAVE_SEARCH_API_KEY")
+    if not key:
+        raise HTTPException(
+            503,
+            "Busca externa ainda não configurada. A consulta local continua disponível.",
+        )
+    try:
+        r = httpx.get(
+            "https://api.search.brave.com/res/v1/web/search",
+            params={
+                "q": payload.query,
+                "count": 5,
+                "country": "BR",
+                "search_lang": "pt",
+            },
+            headers={"X-Subscription-Token": key, "Accept": "application/json"},
+            timeout=15,
+        )
+        r.raise_for_status()
+        out = []
+        for x in r.json().get("web", {}).get("results", [])[:5]:
+            u = x.get("url", "")
+            if urlparse(u).scheme in ("http", "https") and urlparse(u).netloc:
+                out.append(
+                    {
+                        "title": str(x.get("title", ""))[:200],
+                        "url": u,
+                        "description": str(x.get("description", ""))[:450],
+                        "status": "candidate_not_verified",
+                    }
+                )
+        return {
+            "items": out,
+            "provider": "Brave Search",
+            "notice": "Resultados candidatos; confirme identidade e vínculo antes de incorporar à base.",
+        }
+    except (httpx.HTTPError, ValueError):
+        raise HTTPException(502, "Busca externa indisponível; tente novamente.")
+
+
+dist = ROOT / "frontend" / "dist"
+if dist.exists():
+    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    def index():
+        return FileResponse(dist / "index.html")
+else:
+
+    @app.get("/", include_in_schema=False)
+    def index():
+        return {"message": "Compile o frontend: cd frontend && npm ci && npm run build"}

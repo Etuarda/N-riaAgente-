@@ -1,0 +1,193 @@
+[
+  {
+    "id": "PD-01",
+    "family": "Presença Digital",
+    "name": "Site e landing page",
+    "problem": "Apresentar oferta e oferecer caminho de contato",
+    "deliverables": [
+      "Página responsiva",
+      "CTA de contato",
+      "SEO técnico básico",
+      "Analytics mediante consentimento/configuração",
+      "Treinamento e documentação"
+    ],
+    "prerequisites": [
+      "Domínio/hospedagem e material aprovado",
+      "Oferta e público definidos"
+    ],
+    "exclusions": [
+      "Branding, mídia paga, conteúdo recorrente, promessa de vendas"
+    ],
+    "pricing_model": "implantação + suporte opcional",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "approved_working_scope",
+    "source": "Notion: arquitetura de marcas v1; aprovação da abordagem em 19/12/2026",
+    "source_url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e"
+  },
+  {
+    "id": "PD-02",
+    "family": "Presença Digital",
+    "name": "Descoberta local e mensuração",
+    "problem": "Facilitar descoberta e medir ações",
+    "deliverables": [
+      "Auditoria SEO local",
+      "Ajustes técnicos",
+      "Orientação para Perfil da Empresa elegível",
+      "Mapa de eventos"
+    ],
+    "prerequisites": [
+      "Acesso autorizado",
+      "Perfil elegível e ativos do cliente"
+    ],
+    "exclusions": [
+      "Posição garantida em buscas",
+      "Avaliações artificiais"
+    ],
+    "pricing_model": "projeto + suporte opcional",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "approved_working_scope",
+    "source": "Notion: arquitetura de marcas v1; aprovação da abordagem em 19/12/2026",
+    "source_url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e"
+  },
+  {
+    "id": "CD-01",
+    "family": "Captação Digital",
+    "name": "Estrutura de captação",
+    "problem": "Coletar solicitações e organizar o retorno",
+    "deliverables": [
+      "Landing de campanha",
+      "Formulário minimizado",
+      "Eventos",
+      "Registro de lead",
+      "Integração definida"
+    ],
+    "prerequisites": [
+      "Oferta validada",
+      "Responsável por atendimento",
+      "Base legal e finalidade definidas"
+    ],
+    "exclusions": [
+      "Gestão de tráfego",
+      "Garantias de volume"
+    ],
+    "pricing_model": "implantação + manutenção",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "approved_working_scope",
+    "source": "Notion: arquitetura de marcas v1; aprovação da abordagem em 19/12/2026",
+    "source_url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e"
+  },
+  {
+    "id": "CD-02",
+    "family": "Captação Digital",
+    "name": "CRM e jornada de atendimento",
+    "problem": "Organizar solicitações, estágio e próximos passos",
+    "deliverables": [
+      "Pipeline",
+      "Campos de qualificação",
+      "Lembretes internos",
+      "Relatório de funil",
+      "Treinamento"
+    ],
+    "prerequisites": [
+      "Processo comercial mapeado",
+      "Responsáveis",
+      "Permissões de dados"
+    ],
+    "exclusions": [
+      "Disparo em massa",
+      "Contato sem autorização",
+      "Vendas garantidas"
+    ],
+    "pricing_model": "implantação + manutenção",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "approved_working_scope",
+    "source": "Notion: arquitetura de marcas v1; aprovação da abordagem em 19/12/2026",
+    "source_url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e"
+  },
+  {
+    "id": "OI-01",
+    "family": "Operação Inteligente",
+    "name": "Integrações e automação",
+    "problem": "Reduzir retrabalho mensurável",
+    "deliverables": [
+      "Mapeamento do fluxo",
+      "Integração via APIs autorizadas",
+      "Log de falhas",
+      "Teste e contingência"
+    ],
+    "prerequisites": [
+      "APIs/credenciais autorizadas",
+      "Dono do processo",
+      "Volume e regra definidos"
+    ],
+    "exclusions": [
+      "Automação irreversível sem aprovação",
+      "Acesso indevido"
+    ],
+    "pricing_model": "descoberta + orçamento",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "approved_working_scope",
+    "source": "Notion: arquitetura de marcas v1; aprovação da abordagem em 19/12/2026",
+    "source_url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e"
+  },
+  {
+    "id": "OI-02",
+    "family": "Operação Inteligente",
+    "name": "IA supervisionada e RAG",
+    "problem": "Apoiar decisões com conhecimento e evidências",
+    "deliverables": [
+      "Corpus autorizado",
+      "Recuperação e fontes",
+      "Guardrails",
+      "Avaliações",
+      "Revisão humana"
+    ],
+    "prerequisites": [
+      "Dados autorizados",
+      "Casos de uso e critérios",
+      "Validação de risco"
+    ],
+    "exclusions": [
+      "Treinar com dados pessoais sem autorização",
+      "Respostas garantidas"
+    ],
+    "pricing_model": "descoberta + orçamento",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "approved_working_scope",
+    "source": "Notion: arquitetura de marcas v1; aprovação da abordagem em 19/12/2026",
+    "source_url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e"
+  },
+  {
+    "id": "OI-03",
+    "family": "Operação Inteligente",
+    "name": "Dashboards e sistemas sob medida",
+    "problem": "Unificar dados e apoiar decisão",
+    "deliverables": [
+      "Modelagem",
+      "API/aplicação conforme escopo",
+      "Indicadores definidos",
+      "QA e documentação"
+    ],
+    "prerequisites": [
+      "Dados e processos identificados",
+      "Requisitos e acessos",
+      "Critérios de aceitação"
+    ],
+    "exclusions": [
+      "Escopo ilimitado",
+      "Indicadores inventados"
+    ],
+    "pricing_model": "descoberta + orçamento",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "approved_working_scope",
+    "source": "Notion: arquitetura de marcas v1; aprovação da abordagem em 19/12/2026",
+    "source_url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e"
+  }
+]

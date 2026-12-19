@@ -1,0 +1,1 @@
+PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, mobile sem overflow.

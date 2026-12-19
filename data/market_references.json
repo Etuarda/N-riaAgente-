@@ -1,0 +1,29 @@
+[
+  {
+    "id": "MKT-01",
+    "source": "CGI.br/NIC.br/Cetic.br TIC Empresas 2024",
+    "url": "https://cetic.br/media/docs/publicacoes/2/20250512122204/tic_empresas_2024_livro_eletronico.pdf#page=63",
+    "metric": "Posse de website entre empresas com internet",
+    "year": 2024,
+    "values": {
+      "total_pct": 53,
+      "pequenas_10_49_ocupados_pct": 49
+    },
+    "scope": "Brasil, população da pesquisa TIC Empresas; não extrapolar a MEIs nem Campina Grande.",
+    "accessed_on": "2026-12-19"
+  },
+  {
+    "id": "MKT-02",
+    "source": "Cetic.br TIC Empresas 2024, E2C",
+    "url": "https://cetic.br/pt/tics/pesquisa/2024/empresas/E2C/expandido/",
+    "metric": "Canais entre empresas que venderam pela internet",
+    "year": 2024,
+    "values": {
+      "mensagens_pct": 81,
+      "website_pct": 32,
+      "redes_sociais_pct": 42
+    },
+    "scope": "Brasil, entre empresas que venderam pela internet; múltiplos canais. Não é taxa de venda, penetração local nem chance de conversão.",
+    "accessed_on": "2026-12-19"
+  }
+]

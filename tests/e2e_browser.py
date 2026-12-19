@@ -1,0 +1,107 @@
+"""Browser end-to-end with synthetic CSV exclusively in temporary database."""
+
+import os, tempfile, subprocess, time, sys, pathlib, urllib.request
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+with tempfile.TemporaryDirectory() as scratch:
+    env = {
+        **os.environ,
+        "NORIA_DB_PATH": str(pathlib.Path(scratch) / "e2e.sqlite3"),
+        "NORIA_API_TOKEN": "",
+        "NORIA_WORKSPACE_TOKENS_JSON": "",
+        "NORIA_PUBLIC": "0",
+    }
+    server = subprocess.Popen(
+        [
+            sys.executable,
+            "-m",
+            "uvicorn",
+            "app.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8765",
+        ],
+        cwd=ROOT,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    try:
+        for _ in range(50):
+            try:
+                urllib.request.urlopen("http://127.0.0.1:8765/api/health", timeout=1)
+                break
+            except Exception:
+                time.sleep(0.2)
+        else:
+            raise RuntimeError("API failed to start")
+        with sync_playwright() as p:
+            browser = p.chromium.launch(
+                executable_path=os.getenv("CHROMIUM_EXECUTABLE"),
+                headless=True,
+                args=["--no-sandbox"],
+            )
+            page = browser.new_page(viewport={"width": 1440, "height": 900})
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
+            page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
+            assert page.get_by_text("5.000", exact=True).count() >= 1
+            page.screenshot(path=str(ROOT / "docs" / "dashboard-preview.png"), full_page=True)
+            page.get_by_role("button", name="Importar CSV", exact=True).click()
+            page.get_by_label("Arquivo CSV").set_input_files(
+                {
+                    "name": "e2e-fixture.csv",
+                    "mimeType": "text/csv",
+                    "buffer": b"empresa;segmento;cidade\nACME TEST FIXTURE;Servicos;Recife\nBETA TEST FIXTURE;Comercio;Campina Grande",
+                }
+            )
+            page.get_by_text("2 registros · 3 colunas", exact=False).wait_for()
+            page.get_by_role("button", name="Importar base", exact=True).click()
+            page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
+            page.get_by_role("button", name="Registros", exact=True).click()
+            page.get_by_placeholder("Buscar registros, CNAE, cidade...").fill("ACME")
+            page.get_by_text("ACME TEST FIXTURE", exact=True).wait_for()
+            page.get_by_role("button", name="Analisar ACME TEST FIXTURE").click()
+            page.get_by_role("heading", name="ACME TEST FIXTURE").wait_for()
+            page.get_by_role("button", name="Gerar diagnóstico").click()
+            page.get_by_role("heading", name="Plano de diagnóstico").wait_for()
+            assert page.get_by_text("Modo local sem inferência LLM", exact=False).count() > 0
+            page.get_by_placeholder("Anote apenas o evento realmente ocorrido...").fill(
+                "TESTE E2E: interação sintética"
+            )
+            page.get_by_label("Estágio", exact=True).select_option("pesquisa")
+            page.get_by_role("button", name="Salvar interação").click()
+            page.get_by_text("TESTE E2E: interação sintética", exact=True).wait_for()
+            page.get_by_role("button", name="Fechar diagnóstico").click()
+            page.get_by_role("button", name="Assistente", exact=True).click()
+            page.get_by_role("button", name="Resumo da base", exact=True).click()
+            page.get_by_text("A base selecionada contém 2 registros.", exact=False).wait_for()
+            page.get_by_label("Selecionar base ativa").select_option("noria-cg-202611")
+            page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
+            assert page.get_by_text("5.000", exact=True).count() >= 1
+            page.get_by_role("button", name="Conhecimento", exact=True).click()
+            page.get_by_label("Estratégia de recuperação").select_option("decomposed")
+            page.get_by_label("Consulta ao playbook").fill(
+                "Como qualificar e como prospectar oportunidades?"
+            )
+            page.get_by_role("button", name="Buscar", exact=True).click()
+            page.get_by_text("decomposed_rerank_", exact=False).first.wait_for()
+            page.get_by_role("button", name="Visão geral", exact=True).click()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(350)
+            assert page.locator(".sidebar").evaluate(
+                "el => getComputedStyle(el).visibility === 'hidden'"
+            )
+            page.screenshot(path=str(ROOT / "docs" / "mobile-preview.png"), full_page=True)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            browser.close()
+            assert not errors, errors
+        print(
+            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental e mobile sem overflow."
+        )
+    finally:
+        server.terminate()
+        server.wait(timeout=5)

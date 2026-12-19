@@ -1,0 +1,3 @@
+# ADR-002 — agente limitado, fontes e independência do provedor
+O LangGraph executa guardrails, consulta/recuperação de evidência, recuperação de conhecimento, catálogo e resposta estruturada. Máximo três iterações de ferramentas e limite de recursão oito. IDs de serviço e saída do modelo verificados por allowlist. RRF combina BM25 e cosseno TF-IDF local; ranking semântico opcional via pgvector e serviço de embeddings autorizado, sem enviar CSV bruto. Fallback determinístico rotulado e útil sem credenciais.
+Postgres é alvo suportado (psycopg e compose), SQLite foi ambiente de testes executados. Não declarar PG/pgvector e provedores validados em produção. Score heurístico indica evidência, não chance de fechamento.

@@ -1,0 +1,176 @@
+{
+  "version": "1.0.0",
+  "policy": "Referências conceituais e contexto bibliográfico; material operacional original. Nenhum texto integral de obra comercial indexado. Os links de páginas internas da Nória são privados; não publicar sem revisão.",
+  "references": [
+    {
+      "author": "Neil Rackham",
+      "title": "SPIN Selling / Alcançando Excelência em Vendas",
+      "url": "https://www.mheducation.com/highered/mhp/product/spin-selling.html",
+      "basis": "Referência conceitual: diagnóstico consultivo e descoberta. Conteúdo integral não obtido.",
+      "reference_id": "NR",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Robert B. Cialdini",
+      "title": "Influence / As Armas da Persuasão",
+      "url": "https://www.influenceatwork.com/books-and-publications/",
+      "basis": "Referência conceitual: influência e persuasão ética. Conteúdo integral não obtido.",
+      "reference_id": "RC",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Aaron Ross; Marylou Tyler",
+      "title": "Predictable Revenue / Receita Previsível",
+      "url": "https://books.google.com/books/about/Predictable_Revenue.html?id=57LPuAAACAAJ",
+      "basis": "Referência conceitual: processo outbound e organização comercial. Conteúdo integral não obtido.",
+      "reference_id": "RR",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Jeffrey Gitomer",
+      "title": "The Sales Bible / A Bíblia de Vendas",
+      "url": "https://www.wiley-vch.de/en/areas-interest/finance-economics-law/business-management-13ba/marketing-sales-13ba8/the-sales-bible-978-1-118-98581-6",
+      "basis": "Referência conceitual: prática comercial e relacionamento. Conteúdo integral não obtido.",
+      "reference_id": "JG",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Matthew Dixon; Brent Adamson",
+      "title": "The Challenger Sale / A Venda Desafiadora",
+      "url": "https://www.penguinrandomhouse.com/books/309666/the-challenger-sale-by-matthew-dixon/9781591844358/",
+      "basis": "Referência conceitual: venda por insights e valor. Conteúdo integral não obtido.",
+      "reference_id": "MD",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Jeb Blount",
+      "title": "Objections / Objeções",
+      "url": "https://www.wiley.com/en-br/objections-the-ultimate-guide-for-mastering-the-art-and-science-of-getting-past-no-p-9781119477372",
+      "basis": "Referência conceitual: tratamento de objeções e negociação. Conteúdo integral não obtido.",
+      "reference_id": "JB-O",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Jeb Blount",
+      "title": "Fanatical Prospecting / Prospecção Fanática",
+      "url": "https://onlinelibrary.wiley.com/book/10.1002/9781119176305",
+      "basis": "Referência conceitual: prospecção e acompanhamento. Conteúdo integral não obtido.",
+      "reference_id": "JB-FP",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Dale Carnegie",
+      "title": "How to Win Friends and Influence People / Como Fazer Amigos e Influenciar Pessoas",
+      "url": "https://www.simonandschuster.com/books/How-to-Win-Friends-and-Influence-People/Dale-Carnegie/Dale-Carnegie-Books/9781982171452",
+      "basis": "Referência conceitual: comunicação, escuta e relacionamento. Conteúdo integral não obtido.",
+      "reference_id": "DC",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Thiago Concer",
+      "title": "Vendedor Bonzinho Não Fica Rico",
+      "url": "https://altabooks.com.br/produto/vendedor-bonzinho-nao-fica-rico/",
+      "basis": "Referência conceitual: desenvolvimento profissional e postura comercial. Conteúdo integral não obtido.",
+      "reference_id": "TC",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "bibliografia_comercial_sem_texto_integral",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Rochelle Grayson",
+      "title": "Foundations in Digital Marketing (2023)",
+      "url": "https://opentextbc.ca/foundationsdigitalmarketing/",
+      "basis": "Referência aberta, licença do texto CC BY 4.0 salvo exceções. Conceitos gerais de jornada, aquisição e mensuração; mídia e texto de terceiros não incorporados.",
+      "reference_id": "GR",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "referencia_contextual",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Migao Wu; Pavel Andreev; Morad Benyoucef",
+      "title": "The state of lead scoring models and their impact on sales performance",
+      "url": "https://doi.org/10.1007/s10799-023-00388-w",
+      "basis": "Referência acadêmica conceitual; distinção de scoring tradicional e preditivo. Licença do texto não confirmada nesta entrega; não incorporado.",
+      "reference_id": "LS-1",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "referencia_contextual",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Laura González-Flores; Jessica Rubiano-Moreno; Guillermo Sosa-Gómez",
+      "title": "The relevance of lead prioritization: a B2B lead scoring model based on machine learning (2025)",
+      "url": "https://doi.org/10.3389/frai.2025.1554325",
+      "basis": "Artigo aberto CC BY. Referência para discussão de futura priorização supervisionada; não copiar desempenho para contexto Nória.",
+      "reference_id": "LS-2",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "referencia_contextual",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Alireza Rezazadeh",
+      "title": "A Generalized Flow for B2B Sales Predictive Modeling: An Azure Machine-Learning Approach (2020)",
+      "url": "https://doi.org/10.3390/forecast2030015",
+      "basis": "Artigo aberto CC BY 4.0. Referência para pipeline de modelagem; nenhum texto integral incorporado.",
+      "reference_id": "LS-3",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "referencia_contextual",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Freedom Learning Group; Lumen Learning",
+      "title": "Introduction to Negotiation",
+      "url": "https://biz.libretexts.org/Courses/Arkansas_Tech_University/Org._Behavior/16%3A_Negotiation/16.03%3A_Introduction_to_Negotiation",
+      "basis": "Referência adicional CC BY para orientação de negociação; texto não copiado.",
+      "reference_id": "NG",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "referencia_contextual",
+      "ingested_full_text": false
+    },
+    {
+      "author": "ANPD; Brasil",
+      "title": "Guia orientativo — hipóteses legais de tratamento de dados pessoais: legítimo interesse",
+      "url": "https://www.gov.br/anpd/pt-br/centrais-de-conteudo/materiais-educativos-e-publicacoes/guia_orientativo_hipoteses_legais_tratamento_de_dados_pessoais_legitimo_interesse",
+      "basis": "Referência de governança; avaliar base jurídica e finalidade conforme caso. Não é parecer jurídico.",
+      "reference_id": "GOV",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "referencia_contextual",
+      "ingested_full_text": false
+    },
+    {
+      "author": "Eduarda Silva Santos / NÓRIA",
+      "title": "Arquitetura de marcas — GYRA criativa + nova empresa de tecnologia (v1.0)",
+      "url": "https://app.notion.com/p/41e1d4f4692281619686cf735308fc5e",
+      "basis": "Contexto interno; ofertas e posicionamento da nova empresa em caráter proposto, revisão necessária. Não tornar público.",
+      "reference_id": "TR",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "contexto_interno",
+      "ingested_full_text": false
+    },
+    {
+      "author": "NÓRIA Intelligence; Transformaí/Receita Federal",
+      "title": "Base CNPJ Campina Grande | 2026-11",
+      "url": "https://app.notion.com/p/43b1d4f4692281e2aeafc7180468b982",
+      "basis": "Contexto interno com manifesto e amostra cadastral. Não contém contatos pessoais nem rótulos de conversão.",
+      "reference_id": "NC",
+      "accessed_at": "2026-12-19",
+      "reference_kind": "contexto_interno",
+      "ingested_full_text": false
+    }
+  ]
+}

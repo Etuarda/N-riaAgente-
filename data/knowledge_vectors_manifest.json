@@ -1,0 +1,13 @@
+{
+  "model": "intfloat/multilingual-e5-small@614241f622f53c4eeff9890bdc4f31cfecc418b3:onnx-int8-v1",
+  "model_files": {
+    "model.onnx": "dd476dd0c2514e9b9be83aeb3853fac0763e0bdf4a71645407587d77c48a2d88",
+    "tokenizer.json": "0b44a9d7b51c3c62626640cda0e2c2f70fdacdc25bbbd68038369d14ebdf4c39"
+  },
+  "corpus_sha256": "2b80e687a5e3d02530d444bf28a00092355f922b839e7da19347f477bb4c4c38",
+  "passage_version": "title-principle-procedure-guardrails-example-v1",
+  "dimension": 384,
+  "records": 60,
+  "index_sha256": "1408381871eed175553ff2c47b8f079a0c36f6e15f77151d48033cddca08c681",
+  "local_only": true
+}

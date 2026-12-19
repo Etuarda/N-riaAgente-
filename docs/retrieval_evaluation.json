@@ -1,0 +1,1524 @@
+{
+  "evaluation_type": "retrieval_reference_labels_not_generation_quality",
+  "model": "intfloat/multilingual-e5-small@614241f622f53c4eeff9890bdc4f31cfecc418b3:onnx-int8-v1",
+  "total": 50,
+  "metrics": {
+    "lexical": {
+      "hit_at_5_count": 42,
+      "hit_at_5_pct": 84.0,
+      "mean_recall_at_5_pct": 52.0
+    },
+    "semantic": {
+      "hit_at_5_count": 37,
+      "hit_at_5_pct": 74.0,
+      "mean_recall_at_5_pct": 47.0
+    },
+    "hybrid": {
+      "hit_at_5_count": 44,
+      "hit_at_5_pct": 88.0,
+      "mean_recall_at_5_pct": 53.0
+    }
+  },
+  "cases": [
+    {
+      "eval_id": "EVAL-EST-01",
+      "expected_chunk_ids": [
+        "EST-01",
+        "VAL-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "EST-01",
+          "PRO-05",
+          "DIS-05",
+          "VAL-05",
+          "COM-02"
+        ],
+        "semantic": [
+          "DIS-03",
+          "DIS-05",
+          "DIS-01",
+          "EST-01",
+          "EST-02"
+        ],
+        "hybrid": [
+          "EST-01",
+          "DIS-05",
+          "VAL-05",
+          "DIS-03",
+          "PRO-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-EST-02",
+      "expected_chunk_ids": [
+        "EST-02",
+        "PRO-05"
+      ],
+      "rankings": {
+        "lexical": [
+          "EST-02",
+          "PRO-05",
+          "COM-04",
+          "PRO-04",
+          "DIG-03"
+        ],
+        "semantic": [
+          "EST-02",
+          "OPS-02",
+          "PRO-05",
+          "PRO-06",
+          "PRO-04"
+        ],
+        "hybrid": [
+          "EST-02",
+          "PRO-05",
+          "PRO-04",
+          "PRO-06",
+          "DIG-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-EST-03",
+      "expected_chunk_ids": [
+        "EST-03",
+        "PRO-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-02",
+          "EST-03",
+          "PRO-01",
+          "OPS-02",
+          "FUP-01"
+        ],
+        "semantic": [
+          "PRO-02",
+          "DIS-04",
+          "DIS-03",
+          "EST-03",
+          "EST-02"
+        ],
+        "hybrid": [
+          "PRO-02",
+          "EST-03",
+          "DIS-05",
+          "EST-02",
+          "FUP-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-EST-04",
+      "expected_chunk_ids": [
+        "EST-04",
+        "VAL-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "VAL-04",
+          "VAL-06",
+          "FUP-05",
+          "EST-04",
+          "VAL-03"
+        ],
+        "semantic": [
+          "EST-04",
+          "VAL-06",
+          "VAL-04",
+          "DIS-05",
+          "DIG-02"
+        ],
+        "hybrid": [
+          "VAL-04",
+          "VAL-06",
+          "EST-04",
+          "FUP-05",
+          "NEG-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-EST-05",
+      "expected_chunk_ids": [
+        "EST-05",
+        "EST-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "EST-05",
+          "PRO-03",
+          "DIG-03",
+          "NEG-04",
+          "COM-06"
+        ],
+        "semantic": [
+          "EST-05",
+          "OPS-05",
+          "PRO-03",
+          "OPS-04",
+          "VAL-03"
+        ],
+        "hybrid": [
+          "EST-05",
+          "PRO-03",
+          "DIG-03",
+          "OPS-04",
+          "OPS-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-PRO-01",
+      "expected_chunk_ids": [
+        "PRO-01",
+        "PRO-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-01",
+          "DIG-01",
+          "PRO-02",
+          "DIG-05",
+          "EST-02"
+        ],
+        "semantic": [
+          "EST-02",
+          "PRO-01",
+          "PRO-03",
+          "PRO-05",
+          "OPS-02"
+        ],
+        "hybrid": [
+          "PRO-01",
+          "EST-02",
+          "PRO-05",
+          "FUP-02",
+          "OPS-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-PRO-02",
+      "expected_chunk_ids": [
+        "EST-03",
+        "PRO-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-02",
+          "PRO-01",
+          "EST-03",
+          "OPS-02",
+          "DIS-01"
+        ],
+        "semantic": [
+          "OPS-02",
+          "PRO-01",
+          "EST-03",
+          "EST-02",
+          "PRO-05"
+        ],
+        "hybrid": [
+          "PRO-01",
+          "OPS-02",
+          "EST-03",
+          "PRO-02",
+          "EST-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-PRO-03",
+      "expected_chunk_ids": [
+        "EST-05",
+        "PRO-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-03",
+          "PRO-06",
+          "NEG-04",
+          "COM-03",
+          "VAL-01"
+        ],
+        "semantic": [
+          "PRO-03",
+          "OPS-02",
+          "OPS-04",
+          "EST-03",
+          "PRO-02"
+        ],
+        "hybrid": [
+          "PRO-03",
+          "PRO-06",
+          "EST-03",
+          "PRO-02",
+          "DIG-01"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-PRO-04",
+      "expected_chunk_ids": [
+        "COM-06",
+        "PRO-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-02",
+          "PRO-06",
+          "EST-05",
+          "DIG-01",
+          "EST-06"
+        ],
+        "semantic": [
+          "PRO-04",
+          "EST-05",
+          "OPS-05",
+          "OPS-01",
+          "OPS-04"
+        ],
+        "hybrid": [
+          "EST-05",
+          "PRO-04",
+          "DIG-02",
+          "DIG-01",
+          "PRO-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-PRO-05",
+      "expected_chunk_ids": [
+        "PRO-05",
+        "PRO-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-05",
+          "DIS-04",
+          "VAL-03",
+          "DIS-06",
+          "OBJ-03"
+        ],
+        "semantic": [
+          "PRO-05",
+          "OPS-05",
+          "DIS-03",
+          "PRO-04",
+          "FUP-01"
+        ],
+        "hybrid": [
+          "PRO-05",
+          "DIS-04",
+          "DIS-03",
+          "FUP-01",
+          "PRO-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIG-01",
+      "expected_chunk_ids": [
+        "DIG-01",
+        "EST-05"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-03",
+          "DIG-01",
+          "EST-05",
+          "EST-02",
+          "PRO-02"
+        ],
+        "semantic": [
+          "PRO-03",
+          "PRO-01",
+          "DIG-01",
+          "EST-03",
+          "OPS-02"
+        ],
+        "hybrid": [
+          "PRO-03",
+          "DIG-01",
+          "PRO-01",
+          "EST-05",
+          "EST-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIG-02",
+      "expected_chunk_ids": [
+        "DIG-02",
+        "VAL-01"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-02",
+          "DIS-03",
+          "COM-06",
+          "EST-05",
+          "DIG-03"
+        ],
+        "semantic": [
+          "DIG-02",
+          "OPS-05",
+          "DIG-03",
+          "OPS-04",
+          "VAL-01"
+        ],
+        "hybrid": [
+          "DIG-02",
+          "DIG-03",
+          "OPS-05",
+          "VAL-05",
+          "EST-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIG-03",
+      "expected_chunk_ids": [
+        "DIG-03",
+        "DIG-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-03",
+          "VAL-01",
+          "VAL-04",
+          "COM-06",
+          "VAL-05"
+        ],
+        "semantic": [
+          "DIS-03",
+          "DIG-03",
+          "DIS-05",
+          "NEG-04",
+          "NEG-05"
+        ],
+        "hybrid": [
+          "DIG-03",
+          "DIG-06",
+          "VAL-04",
+          "DIS-05",
+          "DIS-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIG-04",
+      "expected_chunk_ids": [
+        "DIG-04",
+        "VAL-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-04",
+          "PRO-06",
+          "VAL-01",
+          "VAL-02",
+          "EST-01"
+        ],
+        "semantic": [
+          "DIS-05",
+          "EST-02",
+          "PRO-04",
+          "DIS-03",
+          "DIS-01"
+        ],
+        "hybrid": [
+          "DIG-04",
+          "DIS-05",
+          "VAL-01",
+          "DIS-01",
+          "DIS-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIG-05",
+      "expected_chunk_ids": [
+        "DIG-05",
+        "EST-05"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-05",
+          "PRO-05",
+          "PRO-01",
+          "NEG-01",
+          "DIG-04"
+        ],
+        "semantic": [
+          "EST-06",
+          "DIS-03",
+          "DIS-05",
+          "DIG-03",
+          "OPS-02"
+        ],
+        "hybrid": [
+          "PRO-05",
+          "DIG-03",
+          "DIG-05",
+          "OPS-02",
+          "DIS-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIS-01",
+      "expected_chunk_ids": [
+        "COM-01",
+        "DIS-01"
+      ],
+      "rankings": {
+        "lexical": [
+          "COM-03",
+          "PRO-04",
+          "OPS-02",
+          "NEG-01",
+          "OBJ-04"
+        ],
+        "semantic": [
+          "DIS-01",
+          "COM-03",
+          "FUP-02",
+          "PRO-04",
+          "EST-02"
+        ],
+        "hybrid": [
+          "COM-03",
+          "PRO-04",
+          "DIS-01",
+          "FUP-02",
+          "PRO-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIS-02",
+      "expected_chunk_ids": [
+        "COM-02",
+        "DIS-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-04",
+          "EST-04",
+          "FUP-06",
+          "PRO-06",
+          "DIS-03"
+        ],
+        "semantic": [
+          "DIS-03",
+          "DIS-05",
+          "FUP-06",
+          "OBJ-05",
+          "DIS-04"
+        ],
+        "hybrid": [
+          "DIS-03",
+          "FUP-06",
+          "DIS-05",
+          "DIS-01",
+          "OBJ-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIS-03",
+      "expected_chunk_ids": [
+        "DIS-03",
+        "EST-05"
+      ],
+      "rankings": {
+        "lexical": [
+          "FUP-06",
+          "DIS-03",
+          "PRO-06",
+          "OPS-02",
+          "DIG-04"
+        ],
+        "semantic": [
+          "DIS-03",
+          "DIS-05",
+          "EST-02",
+          "OBJ-05",
+          "FUP-06"
+        ],
+        "hybrid": [
+          "DIS-03",
+          "FUP-06",
+          "DIS-05",
+          "EST-02",
+          "NEG-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIS-04",
+      "expected_chunk_ids": [
+        "DIG-05",
+        "DIS-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-04",
+          "DIS-03",
+          "EST-01",
+          "DIG-05",
+          "OBJ-02"
+        ],
+        "semantic": [
+          "DIS-03",
+          "DIS-05",
+          "NEG-05",
+          "DIS-04",
+          "DIG-03"
+        ],
+        "hybrid": [
+          "DIS-03",
+          "DIS-05",
+          "DIG-05",
+          "OBJ-05",
+          "DIG-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-DIS-05",
+      "expected_chunk_ids": [
+        "DIS-05",
+        "DIS-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-01",
+          "COM-04",
+          "DIS-02",
+          "OBJ-01",
+          "DIS-05"
+        ],
+        "semantic": [
+          "DIS-05",
+          "DIS-03",
+          "OBJ-05",
+          "DIS-01",
+          "DIS-04"
+        ],
+        "hybrid": [
+          "DIS-05",
+          "DIS-03",
+          "DIS-01",
+          "DIS-02",
+          "NEG-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-VAL-01",
+      "expected_chunk_ids": [
+        "DIG-03",
+        "VAL-01"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-01",
+          "VAL-01",
+          "VAL-05",
+          "DIG-04",
+          "DIG-06"
+        ],
+        "semantic": [
+          "NEG-04",
+          "DIG-03",
+          "VAL-01",
+          "VAL-03",
+          "VAL-06"
+        ],
+        "hybrid": [
+          "VAL-01",
+          "DIG-03",
+          "NEG-04",
+          "DIG-04",
+          "VAL-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-VAL-02",
+      "expected_chunk_ids": [
+        "DIG-05",
+        "VAL-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "VAL-02",
+          "PRO-06",
+          "DIG-03",
+          "DIG-01",
+          "DIG-06"
+        ],
+        "semantic": [
+          "DIS-03",
+          "PRO-04",
+          "OBJ-05",
+          "DIG-06",
+          "DIS-05"
+        ],
+        "hybrid": [
+          "DIG-06",
+          "FUP-06",
+          "DIG-03",
+          "DIS-02",
+          "NEG-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-VAL-03",
+      "expected_chunk_ids": [
+        "EST-04",
+        "VAL-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIS-03",
+          "OBJ-05",
+          "FUP-01",
+          "OBJ-02",
+          "VAL-06"
+        ],
+        "semantic": [
+          "NEG-03",
+          "EST-05",
+          "OPS-05",
+          "OBJ-05",
+          "OBJ-02"
+        ],
+        "hybrid": [
+          "OBJ-05",
+          "DIS-03",
+          "OBJ-02",
+          "DIG-03",
+          "EST-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-VAL-04",
+      "expected_chunk_ids": [
+        "NEG-02",
+        "VAL-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "VAL-04",
+          "VAL-06",
+          "FUP-05",
+          "NEG-02",
+          "EST-04"
+        ],
+        "semantic": [
+          "VAL-04",
+          "OBJ-02",
+          "NEG-02",
+          "FUP-05",
+          "DIG-02"
+        ],
+        "hybrid": [
+          "VAL-04",
+          "FUP-05",
+          "NEG-02",
+          "OBJ-02",
+          "VAL-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-VAL-05",
+      "expected_chunk_ids": [
+        "COM-04",
+        "VAL-05"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-05",
+          "FUP-06",
+          "DIS-05",
+          "COM-03",
+          "EST-05"
+        ],
+        "semantic": [
+          "DIS-05",
+          "DIS-03",
+          "DIS-01",
+          "COM-04",
+          "VAL-05"
+        ],
+        "hybrid": [
+          "DIS-05",
+          "DIS-03",
+          "FUP-06",
+          "COM-03",
+          "EST-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-COM-01",
+      "expected_chunk_ids": [
+        "COM-01",
+        "PRO-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-04",
+          "FUP-01",
+          "OBJ-06",
+          "PRO-03",
+          "COM-03"
+        ],
+        "semantic": [
+          "PRO-04",
+          "DIS-01",
+          "EST-02",
+          "PRO-03",
+          "COM-03"
+        ],
+        "hybrid": [
+          "PRO-04",
+          "PRO-03",
+          "COM-03",
+          "NEG-04",
+          "PRO-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-COM-02",
+      "expected_chunk_ids": [
+        "COM-02",
+        "DIS-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-06",
+          "VAL-02",
+          "VAL-03",
+          "FUP-01",
+          "COM-01"
+        ],
+        "semantic": [
+          "DIS-03",
+          "VAL-03",
+          "NEG-04",
+          "DIS-05",
+          "FUP-06"
+        ],
+        "hybrid": [
+          "VAL-03",
+          "NEG-04",
+          "COM-01",
+          "COM-02",
+          "NEG-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-COM-03",
+      "expected_chunk_ids": [
+        "COM-01",
+        "COM-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "COM-03",
+          "FUP-04",
+          "OBJ-03",
+          "FUP-02",
+          "DIG-03"
+        ],
+        "semantic": [
+          "DIS-01",
+          "FUP-02",
+          "COM-02",
+          "OPS-02",
+          "EST-04"
+        ],
+        "hybrid": [
+          "FUP-02",
+          "DIS-01",
+          "OPS-02",
+          "COM-03",
+          "PRO-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-COM-04",
+      "expected_chunk_ids": [
+        "COM-04",
+        "VAL-05"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIS-03",
+          "PRO-01",
+          "OBJ-05",
+          "PRO-02",
+          "EST-05"
+        ],
+        "semantic": [
+          "OPS-05",
+          "COM-03",
+          "DIG-01",
+          "PRO-03",
+          "EST-06"
+        ],
+        "hybrid": [
+          "PRO-01",
+          "DIS-03",
+          "EST-02",
+          "OPS-05",
+          "EST-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-COM-05",
+      "expected_chunk_ids": [
+        "COM-05",
+        "FUP-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "COM-05",
+          "NEG-02",
+          "COM-01",
+          "COM-03",
+          "VAL-04"
+        ],
+        "semantic": [
+          "COM-05",
+          "NEG-05",
+          "DIS-05",
+          "FUP-03",
+          "OBJ-06"
+        ],
+        "hybrid": [
+          "COM-05",
+          "NEG-05",
+          "COM-03",
+          "OBJ-02",
+          "OPS-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OBJ-01",
+      "expected_chunk_ids": [
+        "OBJ-01",
+        "OBJ-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "OBJ-01",
+          "COM-02",
+          "NEG-02",
+          "DIS-04",
+          "NEG-01"
+        ],
+        "semantic": [
+          "OBJ-05",
+          "DIS-03",
+          "DIS-04",
+          "VAL-01",
+          "DIS-05"
+        ],
+        "hybrid": [
+          "DIS-04",
+          "OBJ-01",
+          "DIS-05",
+          "COM-02",
+          "NEG-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OBJ-02",
+      "expected_chunk_ids": [
+        "OBJ-02",
+        "VAL-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIG-03",
+          "FUP-01",
+          "NEG-02",
+          "NEG-01",
+          "OPS-03"
+        ],
+        "semantic": [
+          "NEG-04",
+          "VAL-03",
+          "NEG-03",
+          "OPS-03",
+          "COM-03"
+        ],
+        "hybrid": [
+          "OPS-03",
+          "NEG-02",
+          "NEG-05",
+          "DIG-03",
+          "NEG-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OBJ-03",
+      "expected_chunk_ids": [
+        "FUP-01",
+        "OBJ-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "OBJ-03",
+          "DIG-01",
+          "DIS-05",
+          "DIG-02",
+          "FUP-05"
+        ],
+        "semantic": [
+          "DIS-03",
+          "DIS-05",
+          "OBJ-03",
+          "DIS-01",
+          "DIS-02"
+        ],
+        "hybrid": [
+          "OBJ-03",
+          "DIS-05",
+          "DIS-04",
+          "FUP-03",
+          "DIG-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OBJ-04",
+      "expected_chunk_ids": [
+        "NEG-04",
+        "OBJ-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "OBJ-04",
+          "NEG-04",
+          "VAL-01",
+          "EST-06",
+          "EST-02"
+        ],
+        "semantic": [
+          "NEG-04",
+          "OBJ-04",
+          "DIS-03",
+          "OPS-05",
+          "VAL-01"
+        ],
+        "hybrid": [
+          "OBJ-04",
+          "NEG-04",
+          "VAL-01",
+          "EST-02",
+          "EST-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OBJ-05",
+      "expected_chunk_ids": [
+        "OBJ-05",
+        "VAL-05"
+      ],
+      "rankings": {
+        "lexical": [
+          "DIS-03",
+          "OBJ-05",
+          "VAL-02",
+          "DIS-02",
+          "NEG-01"
+        ],
+        "semantic": [
+          "OBJ-05",
+          "DIS-03",
+          "EST-02",
+          "VAL-03",
+          "DIS-05"
+        ],
+        "hybrid": [
+          "DIS-03",
+          "OBJ-05",
+          "EST-02",
+          "DIS-01",
+          "DIS-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-NEG-01",
+      "expected_chunk_ids": [
+        "NEG-01",
+        "NEG-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-03",
+          "NEG-02",
+          "EST-01",
+          "EST-06",
+          "EST-02"
+        ],
+        "semantic": [
+          "VAL-03",
+          "EST-02",
+          "EST-04",
+          "DIS-03",
+          "OBJ-05"
+        ],
+        "hybrid": [
+          "VAL-03",
+          "EST-02",
+          "EST-04",
+          "NEG-02",
+          "DIS-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-NEG-02",
+      "expected_chunk_ids": [
+        "NEG-02",
+        "VAL-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "NEG-02",
+          "VAL-06",
+          "OBJ-02",
+          "NEG-03",
+          "OBJ-01"
+        ],
+        "semantic": [
+          "VAL-06",
+          "NEG-02",
+          "VAL-04",
+          "NEG-04",
+          "FUP-03"
+        ],
+        "hybrid": [
+          "VAL-06",
+          "NEG-02",
+          "OBJ-02",
+          "NEG-03",
+          "FUP-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-NEG-03",
+      "expected_chunk_ids": [
+        "NEG-03",
+        "NEG-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "NEG-06",
+          "DIS-06",
+          "OPS-04",
+          "EST-04",
+          "DIG-01"
+        ],
+        "semantic": [
+          "DIS-05",
+          "DIS-01",
+          "COM-01",
+          "EST-02",
+          "NEG-06"
+        ],
+        "hybrid": [
+          "NEG-06",
+          "OPS-04",
+          "COM-01",
+          "EST-02",
+          "DIS-01"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-NEG-04",
+      "expected_chunk_ids": [
+        "FUP-05",
+        "NEG-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "NEG-04",
+          "FUP-02",
+          "OBJ-04",
+          "VAL-02",
+          "NEG-01"
+        ],
+        "semantic": [
+          "NEG-04",
+          "DIS-01",
+          "DIS-05",
+          "DIS-03",
+          "EST-04"
+        ],
+        "hybrid": [
+          "NEG-04",
+          "DIS-01",
+          "OBJ-04",
+          "EST-04",
+          "PRO-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-NEG-05",
+      "expected_chunk_ids": [
+        "NEG-05",
+        "OBJ-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "NEG-05",
+          "OBJ-05",
+          "COM-04",
+          "DIG-01",
+          "DIS-05"
+        ],
+        "semantic": [
+          "OBJ-05",
+          "DIS-05",
+          "VAL-06",
+          "OPS-01",
+          "VAL-04"
+        ],
+        "hybrid": [
+          "OBJ-05",
+          "DIS-05",
+          "NEG-05",
+          "VAL-06",
+          "NEG-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-FUP-01",
+      "expected_chunk_ids": [
+        "FUP-01",
+        "OBJ-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-06",
+          "PRO-05",
+          "OBJ-06",
+          "OPS-06",
+          "FUP-01"
+        ],
+        "semantic": [
+          "PRO-06",
+          "PRO-05",
+          "DIS-03",
+          "COM-03",
+          "OPS-05"
+        ],
+        "hybrid": [
+          "PRO-06",
+          "PRO-05",
+          "OBJ-06",
+          "PRO-04",
+          "EST-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-FUP-02",
+      "expected_chunk_ids": [
+        "COM-02",
+        "FUP-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "NEG-03",
+          "FUP-02",
+          "COM-05",
+          "DIS-03",
+          "VAL-04"
+        ],
+        "semantic": [
+          "FUP-02",
+          "NEG-03",
+          "OBJ-03",
+          "DIS-01",
+          "FUP-03"
+        ],
+        "hybrid": [
+          "FUP-02",
+          "NEG-03",
+          "DIS-03",
+          "FUP-03",
+          "DIS-01"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-FUP-03",
+      "expected_chunk_ids": [
+        "COM-05",
+        "FUP-03"
+      ],
+      "rankings": {
+        "lexical": [
+          "EST-01",
+          "OBJ-02",
+          "VAL-06",
+          "NEG-02",
+          "FUP-03"
+        ],
+        "semantic": [
+          "FUP-03",
+          "DIS-05",
+          "VAL-06",
+          "DIS-03",
+          "OPS-05"
+        ],
+        "hybrid": [
+          "FUP-03",
+          "VAL-06",
+          "NEG-02",
+          "OPS-05",
+          "DIS-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-FUP-04",
+      "expected_chunk_ids": [
+        "EST-06",
+        "FUP-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "PRO-05",
+          "PRO-01",
+          "EST-06",
+          "EST-02",
+          "FUP-02"
+        ],
+        "semantic": [
+          "PRO-05",
+          "OPS-02",
+          "OPS-05",
+          "EST-04",
+          "PRO-01"
+        ],
+        "hybrid": [
+          "PRO-05",
+          "PRO-01",
+          "OPS-02",
+          "COM-03",
+          "EST-06"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-FUP-05",
+      "expected_chunk_ids": [
+        "FUP-05",
+        "FUP-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "FUP-06",
+          "FUP-03",
+          "FUP-02",
+          "FUP-01",
+          "NEG-02"
+        ],
+        "semantic": [
+          "FUP-06",
+          "FUP-03",
+          "VAL-03",
+          "DIS-05",
+          "OBJ-04"
+        ],
+        "hybrid": [
+          "FUP-06",
+          "FUP-03",
+          "OBJ-04",
+          "NEG-04",
+          "DIS-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OPS-01",
+      "expected_chunk_ids": [
+        "OPS-01",
+        "PRO-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "OPS-01",
+          "PRO-06",
+          "NEG-04",
+          "OBJ-06",
+          "OPS-03"
+        ],
+        "semantic": [
+          "NEG-04",
+          "OPS-03",
+          "OPS-01",
+          "VAL-03",
+          "OPS-04"
+        ],
+        "hybrid": [
+          "OPS-01",
+          "NEG-04",
+          "OPS-03",
+          "PRO-06",
+          "VAL-03"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OPS-02",
+      "expected_chunk_ids": [
+        "EST-03",
+        "OPS-02"
+      ],
+      "rankings": {
+        "lexical": [
+          "OPS-02",
+          "PRO-01",
+          "PRO-05",
+          "PRO-02",
+          "DIS-02"
+        ],
+        "semantic": [
+          "OPS-02",
+          "OPS-01",
+          "PRO-01",
+          "PRO-05",
+          "DIS-01"
+        ],
+        "hybrid": [
+          "OPS-02",
+          "PRO-01",
+          "PRO-05",
+          "PRO-02",
+          "DIS-02"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OPS-03",
+      "expected_chunk_ids": [
+        "OPS-03",
+        "VAL-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "OPS-03",
+          "VAL-03",
+          "NEG-02",
+          "VAL-04",
+          "OPS-05"
+        ],
+        "semantic": [
+          "VAL-03",
+          "OPS-03",
+          "EST-04",
+          "VAL-06",
+          "DIG-03"
+        ],
+        "hybrid": [
+          "VAL-03",
+          "OPS-03",
+          "VAL-06",
+          "OPS-05",
+          "EST-04"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OPS-04",
+      "expected_chunk_ids": [
+        "EST-06",
+        "OPS-04"
+      ],
+      "rankings": {
+        "lexical": [
+          "OPS-04",
+          "EST-06",
+          "DIS-05",
+          "NEG-04",
+          "COM-04"
+        ],
+        "semantic": [
+          "OPS-04",
+          "OPS-05",
+          "EST-05",
+          "DIS-05",
+          "OBJ-06"
+        ],
+        "hybrid": [
+          "OPS-04",
+          "DIS-05",
+          "EST-06",
+          "OBJ-06",
+          "OPS-05"
+        ]
+      }
+    },
+    {
+      "eval_id": "EVAL-OPS-05",
+      "expected_chunk_ids": [
+        "OPS-05",
+        "OPS-06"
+      ],
+      "rankings": {
+        "lexical": [
+          "COM-04",
+          "OPS-05",
+          "FUP-03",
+          "NEG-04",
+          "PRO-06"
+        ],
+        "semantic": [
+          "OPS-05",
+          "EST-03",
+          "OPS-02",
+          "PRO-05",
+          "NEG-03"
+        ],
+        "hybrid": [
+          "OPS-05",
+          "COM-04",
+          "EST-03",
+          "NEG-04",
+          "DIG-01"
+        ]
+      }
+    }
+  ]
+}

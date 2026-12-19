@@ -1,0 +1,33 @@
+test_E01_model_selects_order_and_observes_results (test_agent_loop.AgentLoopEvals.test_E01_model_selects_order_and_observes_results) ... ok
+test_E02_refusal_or_stop (test_agent_loop.AgentLoopEvals.test_E02_refusal_or_stop) ... ok
+test_E03_reject_finish_without_tools (test_agent_loop.AgentLoopEvals.test_E03_reject_finish_without_tools) ... ok
+test_E04_reject_non_catalog_service (test_agent_loop.AgentLoopEvals.test_E04_reject_non_catalog_service) ... ok
+test_E05_reject_non_retrieved_citation (test_agent_loop.AgentLoopEvals.test_E05_reject_non_retrieved_citation) ... ok
+test_E06_injection_in_tool_output_not_forwarded (test_agent_loop.AgentLoopEvals.test_E06_injection_in_tool_output_not_forwarded) ... ok
+test_E07_tool_error_controlled (test_agent_loop.AgentLoopEvals.test_E07_tool_error_controlled) ... ok
+test_E08_invalid_arguments_or_cross_dataset (test_agent_loop.AgentLoopEvals.test_E08_invalid_arguments_or_cross_dataset) ... ok
+test_E09_repetition_blocked (test_agent_loop.AgentLoopEvals.test_E09_repetition_blocked) ... ok
+test_E10_unavailable_provider (test_agent_loop.AgentLoopEvals.test_E10_unavailable_provider) ... ok
+test_E11_decomposition_is_explicit_and_bounded (test_agent_loop.AgentLoopEvals.test_E11_decomposition_is_explicit_and_bounded) ... ok
+test_E12_missing_context_cannot_finish (test_agent_loop.AgentLoopEvals.test_E12_missing_context_cannot_finish) ... ok
+test_E13_application_stops_before_draft_on_model_stop (test_agent_loop.AgentLoopEvals.test_E13_application_stops_before_draft_on_model_stop) ... ok
+test_E14_opt_out_does_not_invoke_provider (test_agent_loop.AgentLoopEvals.test_E14_opt_out_does_not_invoke_provider) ... ok
+test_E15_provider_schema_removes_completed_tools (test_agent_loop.AgentLoopEvals.test_E15_provider_schema_removes_completed_tools) ... ok
+test_E16_provider_flat_finish_schema_has_actual_ids (test_agent_loop.AgentLoopEvals.test_E16_provider_flat_finish_schema_has_actual_ids) ... ok
+test_csv_arbitrary_mapping_search_and_profile (test_app.SystemTests.test_csv_arbitrary_mapping_search_and_profile) ... ok
+test_diagnosis_bounded_and_unscored (test_app.SystemTests.test_diagnosis_bounded_and_unscored) ... ok
+test_external_search_consent_and_provider (test_app.SystemTests.test_external_search_consent_and_provider) ... ok
+test_injection_and_suppression (test_app.SystemTests.test_injection_and_suppression) ... ok
+test_isolation (test_app.SystemTests.test_isolation) ... ok
+test_llm_rejects_hallucinated_services (test_app.SystemTests.test_llm_rejects_hallucinated_services) ... ok
+test_no_mapping_and_invalid_csv (test_app.SystemTests.test_no_mapping_and_invalid_csv) ... ok
+test_provider_defaults_and_remote_blocked (test_app.SystemTests.test_provider_defaults_and_remote_blocked) ... ok
+test_rag_strategy_and_validation (test_app.SystemTests.test_rag_strategy_and_validation) ... ok
+test_reference_real_records (test_app.SystemTests.test_reference_real_records) ... ok
+test_request_limits_and_headers (test_app.SystemTests.test_request_limits_and_headers) ... ok
+test_score_coverage (test_app.SystemTests.test_score_coverage) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 2.265s
+
+OK

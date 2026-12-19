@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+set -e
+python -m ruff check app tests scripts
+python -m ruff format --check app tests scripts
+python -m unittest discover -s tests -v
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run format:check

@@ -1,0 +1,285 @@
+[
+  {
+    "section": "A",
+    "description": "Produção agropecuária",
+    "companies_in_sample": 22,
+    "hypothesis": "Solicitações de produtos e distribuidores",
+    "discovery_question": "Como recebem pedidos e acompanham disponibilidade?",
+    "service_ids": [
+      "PD-01",
+      "OI-01"
+    ],
+    "possible_kpi": "Tempo de resposta; pedidos rastreáveis",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "B",
+    "description": "Indústria extrativa",
+    "companies_in_sample": 9,
+    "hypothesis": "Orçamentos B2B e atendimento técnico",
+    "discovery_question": "Como são encaminhados pedidos de orçamento e documentação?",
+    "service_ids": [
+      "PD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Prazo de retorno; propostas",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "C",
+    "description": "Indústria de transformação",
+    "companies_in_sample": 564,
+    "hypothesis": "Catálogo e relacionamento B2B",
+    "discovery_question": "O catálogo facilita solicitações de distribuidores?",
+    "service_ids": [
+      "PD-01",
+      "CD-02",
+      "OI-01"
+    ],
+    "possible_kpi": "Solicitações qualificadas; prazo de retorno",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "D",
+    "description": "Energia e gás",
+    "companies_in_sample": 6,
+    "hypothesis": "Orçamento e qualificação técnica",
+    "discovery_question": "Quais informações são necessárias antes de avaliar viabilidade?",
+    "service_ids": [
+      "CD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Formulários completos; reuniões",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "E",
+    "description": "Água e resíduos",
+    "companies_in_sample": 20,
+    "hypothesis": "Solicitação e rastreio de serviços",
+    "discovery_question": "Como acompanham solicitações e documentos operacionais?",
+    "service_ids": [
+      "CD-02",
+      "OI-01"
+    ],
+    "possible_kpi": "Solicitações resolvidas; tempo",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "F",
+    "description": "Construção",
+    "companies_in_sample": 315,
+    "hypothesis": "Captação de orçamento e visita",
+    "discovery_question": "Como registram interessados e orçamentos?",
+    "service_ids": [
+      "CD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Orçamentos; visitas",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "G",
+    "description": "Comércio",
+    "companies_in_sample": 1439,
+    "hypothesis": "Descoberta de produtos e acompanhamento de contatos",
+    "discovery_question": "Como cliente consulta catálogo e recebe resposta?",
+    "service_ids": [
+      "PD-01",
+      "CD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Contatos; conversão observada",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "H",
+    "description": "Transporte e armazenagem",
+    "companies_in_sample": 436,
+    "hypothesis": "Cotação e status de serviço",
+    "discovery_question": "Quais dados entram na cotação e como acompanham pedidos?",
+    "service_ids": [
+      "CD-01",
+      "OI-01"
+    ],
+    "possible_kpi": "Tempo de cotação; solicitações completas",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "I",
+    "description": "Alojamento e alimentação",
+    "companies_in_sample": 337,
+    "hypothesis": "Reservas, pedidos e informações",
+    "discovery_question": "Como clientes consultam cardápio, reservas ou disponibilidade?",
+    "service_ids": [
+      "PD-01",
+      "PD-02",
+      "CD-01"
+    ],
+    "possible_kpi": "Reservas; pedidos rastreáveis",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "J",
+    "description": "Informação e comunicação",
+    "companies_in_sample": 165,
+    "hypothesis": "Solicitações B2B e integrações",
+    "discovery_question": "Quais canais e ferramentas são usados para registrar demanda?",
+    "service_ids": [
+      "CD-02",
+      "OI-01"
+    ],
+    "possible_kpi": "Tempo de resposta; integrações",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "K",
+    "description": "Financeiro e seguros",
+    "companies_in_sample": 74,
+    "hypothesis": "Atendimento com controle regulatório",
+    "discovery_question": "Quais etapas podem ser informatizadas sob revisão de conformidade?",
+    "service_ids": [
+      "OI-01",
+      "OI-03"
+    ],
+    "possible_kpi": "Tempo operacional; erros",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "L",
+    "description": "Atividades imobiliárias",
+    "companies_in_sample": 49,
+    "hypothesis": "Solicitações de imóveis e visitas",
+    "discovery_question": "Como qualificam interessados e agendam visitas?",
+    "service_ids": [
+      "PD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Visitas; contatos qualificados",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "M",
+    "description": "Serviços profissionais",
+    "companies_in_sample": 341,
+    "hypothesis": "Apresentação de especialidade e reuniões",
+    "discovery_question": "Como novos clientes conhecem a oferta e agendam?",
+    "service_ids": [
+      "PD-01",
+      "CD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Reuniões; taxa de propostas",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "N",
+    "description": "Serviços administrativos",
+    "companies_in_sample": 306,
+    "hypothesis": "Orçamento, locação e atendimento",
+    "discovery_question": "Como acompanham solicitações, disponibilidade e contratos?",
+    "service_ids": [
+      "CD-02",
+      "OI-01"
+    ],
+    "possible_kpi": "Tempo de operação; retrabalho",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "O",
+    "description": "Administração pública",
+    "companies_in_sample": 1,
+    "hypothesis": "Fluxos e informações institucionais",
+    "discovery_question": "Qual necessidade pública exige processo formal de contratação?",
+    "service_ids": [
+      "OI-03"
+    ],
+    "possible_kpi": "Acessibilidade; tempo processual",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "P",
+    "description": "Educação",
+    "companies_in_sample": 222,
+    "hypothesis": "Informação de cursos e matrícula",
+    "discovery_question": "Como acompanham interessados e inscrições?",
+    "service_ids": [
+      "PD-01",
+      "CD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Inscrições; reuniões",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "Q",
+    "description": "Saúde e serviços sociais",
+    "companies_in_sample": 254,
+    "hypothesis": "Agendamento e informação institucional",
+    "discovery_question": "Como tratam solicitações sem coletar dados sensíveis desnecessários?",
+    "service_ids": [
+      "PD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Agendamentos; tempo de retorno",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "R",
+    "description": "Artes, cultura e lazer",
+    "companies_in_sample": 75,
+    "hypothesis": "Agendamentos e informações de serviços",
+    "discovery_question": "Como registram reservas e interesse em eventos?",
+    "service_ids": [
+      "PD-01",
+      "CD-01"
+    ],
+    "possible_kpi": "Reservas; consultas",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "S",
+    "description": "Outros serviços",
+    "companies_in_sample": 336,
+    "hypothesis": "Informação, contato e agendamento",
+    "discovery_question": "Como o cliente encontra a oferta e agenda?",
+    "service_ids": [
+      "PD-01",
+      "CD-02"
+    ],
+    "possible_kpi": "Agendamentos; taxa de resposta",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  },
+  {
+    "section": "T",
+    "description": "Serviços domésticos",
+    "companies_in_sample": 29,
+    "hypothesis": "Oferta de serviço e permissões",
+    "discovery_question": "Existe atividade empresarial compatível e autorização para tratar contato?",
+    "service_ids": [
+      "PD-01"
+    ],
+    "possible_kpi": "Solicitações autorizadas",
+    "status": "hypothesis_not_company_fact",
+    "restriction": "Verificar evidência individual, autorização de contato, capacidade e normas do setor. Não imputar orçamento ou maturidade."
+  }
+]

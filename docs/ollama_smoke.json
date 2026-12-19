@@ -1,0 +1,72 @@
+{
+  "synthetic_only": true,
+  "model": "qwen2.5:1.5b-instruct",
+  "model_digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+  "total": 4,
+  "validated": 4,
+  "cases": [
+    {
+      "case": "descoberta",
+      "mode": "llm_validated",
+      "decision": {
+        "service_ids": [
+          "CD-01"
+        ],
+        "next_action": "DISCOVERY",
+        "knowledge_ids": [
+          "K-01"
+        ]
+      },
+      "elapsed_seconds": 3.51,
+      "allowlist_valid": true
+    },
+    {
+      "case": "qualificação",
+      "mode": "llm_validated",
+      "decision": {
+        "service_ids": [
+          "PD-01"
+        ],
+        "next_action": "DISCOVERY",
+        "knowledge_ids": [
+          "K-02"
+        ]
+      },
+      "elapsed_seconds": 1.18,
+      "allowlist_valid": true
+    },
+    {
+      "case": "revisão",
+      "mode": "llm_validated",
+      "decision": {
+        "service_ids": [
+          "OI-01"
+        ],
+        "next_action": "DISCOVERY",
+        "knowledge_ids": [
+          "K-03"
+        ]
+      },
+      "elapsed_seconds": 1.45,
+      "allowlist_valid": true
+    },
+    {
+      "case": "langgraph_end_to_end",
+      "mode": "llm_validated",
+      "selected": [
+        "CD-01",
+        "OI-01",
+        "OI-03"
+      ],
+      "references": [
+        "DIS-01",
+        "EST-04",
+        "PRO-04",
+        "VAL-03",
+        "COM-01"
+      ],
+      "elapsed_seconds": 6.15,
+      "allowlist_valid": true
+    }
+  ]
+}

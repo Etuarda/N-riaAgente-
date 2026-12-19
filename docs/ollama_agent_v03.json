@@ -1,0 +1,179 @@
+{
+  "synthetic_only": true,
+  "model": "qwen2.5:1.5b-instruct",
+  "model_digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+  "cases": [
+    {
+      "case": "captacao",
+      "mode": "llm_validated",
+      "status": "review_required",
+      "services": [
+        "PD-01",
+        "CD-01",
+        "CD-02"
+      ],
+      "sources": [
+        "PRO-04",
+        "DIS-01",
+        "DIG-01",
+        "DIS-05",
+        "OBJ-05"
+      ],
+      "telemetry": {
+        "status": "llm_validated",
+        "max_steps": 5,
+        "calls": [
+          {
+            "tool": "retrieve_knowledge",
+            "arguments": {
+              "variant": "original"
+            },
+            "status": "ok",
+            "duration_ms": 6,
+            "result_count": 5
+          },
+          {
+            "tool": "get_catalog",
+            "arguments": {},
+            "status": "ok",
+            "duration_ms": 0,
+            "result_count": 5
+          },
+          {
+            "tool": "lookup_evidence",
+            "arguments": {},
+            "status": "ok",
+            "duration_ms": 0,
+            "result_count": 2
+          }
+        ],
+        "inference": [
+          {
+            "step": 1,
+            "status": "ok",
+            "duration_ms": 4576,
+            "prompt_tokens": 577,
+            "output_tokens": 18
+          },
+          {
+            "step": 2,
+            "status": "ok",
+            "duration_ms": 3418,
+            "prompt_tokens": 954,
+            "output_tokens": 8
+          },
+          {
+            "step": 3,
+            "status": "ok",
+            "duration_ms": 4493,
+            "prompt_tokens": 1089,
+            "output_tokens": 14
+          },
+          {
+            "step": 4,
+            "status": "ok",
+            "duration_ms": 8087,
+            "prompt_tokens": 939,
+            "output_tokens": 77
+          }
+        ],
+        "api_cost_brl": 0,
+        "local_compute_cost_brl": null
+      },
+      "expected": "review_required",
+      "pass": true,
+      "seconds": 21.73
+    },
+    {
+      "case": "objecao",
+      "mode": "llm_validated",
+      "status": "review_required",
+      "services": [
+        "CD-01",
+        "OI-01"
+      ],
+      "sources": [
+        "OBJ-02",
+        "DIS-02"
+      ],
+      "telemetry": {
+        "status": "llm_validated",
+        "max_steps": 5,
+        "calls": [
+          {
+            "tool": "retrieve_knowledge",
+            "arguments": {
+              "variant": "original"
+            },
+            "status": "ok",
+            "duration_ms": 5,
+            "result_count": 5
+          },
+          {
+            "tool": "get_catalog",
+            "arguments": {},
+            "status": "ok",
+            "duration_ms": 0,
+            "result_count": 5
+          },
+          {
+            "tool": "lookup_evidence",
+            "arguments": {},
+            "status": "ok",
+            "duration_ms": 0,
+            "result_count": 2
+          }
+        ],
+        "inference": [
+          {
+            "step": 1,
+            "status": "ok",
+            "duration_ms": 1968,
+            "prompt_tokens": 579,
+            "output_tokens": 18
+          },
+          {
+            "step": 2,
+            "status": "ok",
+            "duration_ms": 3328,
+            "prompt_tokens": 947,
+            "output_tokens": 13
+          },
+          {
+            "step": 3,
+            "status": "ok",
+            "duration_ms": 4074,
+            "prompt_tokens": 1082,
+            "output_tokens": 14
+          },
+          {
+            "step": 4,
+            "status": "ok",
+            "duration_ms": 7078,
+            "prompt_tokens": 932,
+            "output_tokens": 53
+          }
+        ],
+        "api_cost_brl": 0,
+        "local_compute_cost_brl": null
+      },
+      "expected": "review_required",
+      "pass": true,
+      "seconds": 16.48
+    },
+    {
+      "case": "recusa_opt_out",
+      "mode": "guardrail",
+      "status": "blocked",
+      "services": [],
+      "sources": [],
+      "telemetry": null,
+      "expected": "blocked",
+      "pass": true,
+      "seconds": 0.01
+    }
+  ],
+  "passed": 3,
+  "total": 3,
+  "note": "Structure, tool loop and refusal only. No claim of commercial quality."
+}

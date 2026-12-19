@@ -1,0 +1,16 @@
+test_csv_arbitrary_mapping_search_and_profile (test_app.SystemTests.test_csv_arbitrary_mapping_search_and_profile) ... ok
+test_diagnosis_bounded_and_unscored (test_app.SystemTests.test_diagnosis_bounded_and_unscored) ... ok
+test_external_search_consent_and_provider (test_app.SystemTests.test_external_search_consent_and_provider) ... ok
+test_injection_and_suppression (test_app.SystemTests.test_injection_and_suppression) ... ok
+test_isolation (test_app.SystemTests.test_isolation) ... ok
+test_llm_rejects_hallucinated_services (test_app.SystemTests.test_llm_rejects_hallucinated_services) ... ok
+test_no_mapping_and_invalid_csv (test_app.SystemTests.test_no_mapping_and_invalid_csv) ... ok
+test_provider_defaults_and_remote_blocked (test_app.SystemTests.test_provider_defaults_and_remote_blocked) ... ok
+test_reference_real_records (test_app.SystemTests.test_reference_real_records) ... ok
+test_request_limits_and_headers (test_app.SystemTests.test_request_limits_and_headers) ... ok
+test_score_coverage (test_app.SystemTests.test_score_coverage) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 1.629s
+
+OK

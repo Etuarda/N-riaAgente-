@@ -1,0 +1,89 @@
+[
+  {
+    "id": "ICP-01",
+    "name": "Especialistas prestadores de serviço",
+    "priority": 1,
+    "sections": [
+      "M",
+      "P",
+      "Q",
+      "S"
+    ],
+    "conditions": [
+      "Oferta validada",
+      "Responsável comercial",
+      "Objetivo de descoberta ou atendimento declarado"
+    ],
+    "disqualifiers": [
+      "Demanda não relacionada",
+      "Restrição ética não resolvida",
+      "Ausência de autorização de contato"
+    ],
+    "recommended": [
+      "PD-01",
+      "CD-01",
+      "CD-02"
+    ],
+    "status": "hypothesis_to_validate"
+  },
+  {
+    "id": "ICP-02",
+    "name": "Pequenos negócios locais",
+    "priority": 2,
+    "sections": [
+      "G",
+      "I",
+      "R",
+      "S",
+      "F",
+      "L"
+    ],
+    "conditions": [
+      "Venda ou orçamento recorrente",
+      "Responsável por retorno",
+      "Necessidade comprovada de organização ou descoberta"
+    ],
+    "disqualifiers": [
+      "Somente intenção inferida do CNAE",
+      "Escopo fora de capacidade"
+    ],
+    "recommended": [
+      "PD-01",
+      "PD-02",
+      "CD-01",
+      "CD-02"
+    ],
+    "status": "hypothesis_to_validate"
+  },
+  {
+    "id": "ICP-03",
+    "name": "Empresas em digitalização",
+    "priority": 3,
+    "sections": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "H",
+      "J",
+      "K",
+      "N"
+    ],
+    "conditions": [
+      "Fluxos manuais confirmados",
+      "Sistemas com acesso autorizado",
+      "Indicador de impacto e dono do processo"
+    ],
+    "disqualifiers": [
+      "Sem autorização de acesso",
+      "Risco regulatório não tratado"
+    ],
+    "recommended": [
+      "OI-01",
+      "OI-02",
+      "OI-03"
+    ],
+    "status": "hypothesis_to_validate"
+  }
+]

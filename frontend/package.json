@@ -1,0 +1,32 @@
+{
+  "name": "noria-intelligence",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "prepare": "cd .. && husky frontend/.husky",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit",
+    "format:check": "prettier --check src",
+    "format": "prettier --write src"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^10.17.0",
+    "husky": "^9.1.7",
+    "prettier": "^3.10.3",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.76.0",
+    "vite": "^6.0.0"
+  }
+}
