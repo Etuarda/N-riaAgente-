@@ -1,4 +1,4 @@
-# NÓRIA Intelligence — v0.5.0
+# NÓRIA Intelligence — v0.6.0
 
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
@@ -45,6 +45,20 @@ O menu **CRM** funciona independentemente da base ativa, inclusive sem CSV. Empr
 6. Sem integração externa nesta versão (decisão da usuária). A futura integração de envio a contatos autorizados deverá usar API oficial, requisitos do provedor, opt-out, fila auditável, aprovação de destinatário e conteúdo, entrega/retry idempotente e credenciais fora do código. Nenhuma API ou conta externa foi ativada.
 
 Documentação: [ADR-007](docs/ADR-007-relationship-crm.md), [validação v0.5](docs/VALIDATION_V05.md). Banco de execução privado; CRM por workspace. Mantém separadas as bases de prospecção, sem alterar CSVs ou corpus históricos.
+
+## Assistente comercial conversacional — v0.6
+
+O menu **Assistente** abre o **Chat comercial** mesmo sem base CSV. A aba **Consultar base** mantém a análise textual dos registros. O chat aceita perguntas livres sobre prospecção, qualificação, objeções, negociação, propostas e follow-up, incluindo criativos, sites, automação, CRM e demais serviços do catálogo. Selecione o canal e, opcionalmente, um contato existente no CRM.
+
+- Cada resposta separa orientação, passos fundamentados, mensagem pronta para revisar/editar/copiar e referências clicáveis. O corpus preservado contém 60 cards autorais inspirados nas nove obras indicadas, não os livros integrais; as referências apontam para a bibliografia registrada e não simulam páginas ou trechos.
+- A recuperação usa intenção comercial, contexto do serviço, pergunta recente e ranking RAG existente (BM25/TF-IDF e E5 quando disponível). A técnica principal é obrigatória; IDs das fontes vêm do corpus e não do modelo livremente.
+- A conversa mantém até quatro perguntas anteriores e o último rascunho editado no frontend em memória; não persiste transcrições. É possível pedir novo texto ou encurtar a mensagem anterior. Ajustes livres mais sofisticados dependem da qualidade do modelo.
+- O checkbox Ollama usa somente o provedor local configurado, quando disponível. São enviados o texto digitado pelo operador, contexto recente, cards selecionados, catálogo e etapa do CRM, não registros brutos ou identidade/canais armazenados. Não cole dados sensíveis de pacientes ou clientes no chat.
+- O contrato JSON, IDs permitidos, guardrails e verificações de texto rejeitam respostas inválidas, duplicadas, incompletas ou com certas promessas não fundamentadas. A saída controlada do playbook permanece disponível se o modelo estiver desligado, indisponível, ocupado ou rejeitado; o motivo é exibido na interface. Essas verificações não garantem ausência de toda alucinação.
+- Com contato CRM autorizado: revise o rascunho, marque a confirmação e clique **Preparar link do WhatsApp**; após a validação, clique **Abrir WhatsApp com mensagem**. Para Instagram, copie o texto e abra o perfil. Opt-out e escopo do workspace continuam validados no backend. Nenhum envio é automático.
+- O modelo pequeno local não tem qualidade linguística equivalente ao ChatGPT; teste o modelo no hardware real antes de usar com clientes. Não há nova integração externa, transmissão de conversas ou alteração dos datasets.
+
+Documentação: [ADR-008](docs/ADR-008-sales-chat.md), [validação v0.6](docs/VALIDATION_V06.md).
 
 ## Piloto privado com Docker Compose
 Veja docs/PRODUCTION.md. Copie .env.example para .env e gere dois segredos hexadecimais independentes (32 bytes). Configure NORIA_SEED_REFERENCE=1 se quiser carregar a referência privada no workspace local. Execute:

@@ -1,0 +1,235 @@
+import { useEffect, useRef, useState } from "react";
+import { MessageSquare, ArrowUp, RotateCcw, Loader2 } from "lucide-react";
+import { api, post } from "../../services/api";
+import { err } from "../../lib/constants";
+import type { Contact } from "../crm/model";
+import type { SalesReply, Turn, Channel } from "./model";
+import { ReplyCard } from "./ReplyCard";
+
+const examples = [
+  "O cliente disse que achou caro o site. Como respondo?",
+  "Crie uma abordagem consultiva para oferecer automação de agendamentos a uma psicóloga.",
+  "Prepare um follow-up de proposta de criativos sem pressionar.",
+  "Como aplicar perguntas SPIN em uma reunião de descoberta?",
+];
+
+export function SalesChat({ llmConfigured }: { llmConfigured: boolean }) {
+  const [turns, setTurns] = useState<Turn[]>([]),
+    [query, setQuery] = useState(""),
+    [contacts, setContacts] = useState<Contact[]>([]),
+    [contactId, setContactId] = useState(""),
+    [channel, setChannel] = useState<Channel>("whatsapp"),
+    [useModel, setUseModel] = useState(llmConfigured),
+    [loading, setLoading] = useState(false),
+    [error, setError] = useState(""),
+    [draft, setDraft] = useState("");
+  const sequence = useRef(0);
+  const latest = useRef<HTMLDivElement>(null);
+  const contact = contacts.find((c) => c.id === contactId);
+  useEffect(() => {
+    let alive = true;
+    api<Contact[]>("/crm/contacts")
+      .then((r) => {
+        if (alive) setContacts(r);
+      })
+      .catch((e) => {
+        if (alive) setError(err(e));
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const clear = () => {
+    setTurns([]);
+    setDraft("");
+    setError("");
+  };
+  async function ask(text = query) {
+    if (!text.trim() || loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const result = await post<SalesReply>("/assistant/chat", {
+        question: text.trim(),
+        history: turns.slice(-4).map((t) => t.question),
+        previous_draft: draft,
+        crm_contact_id: contactId,
+        channel,
+        llm_consent: useModel,
+      });
+      const id = ++sequence.current;
+      setTurns((old) => [
+        ...old,
+        { id, question: text.trim(), response: result, channel },
+      ]);
+      setDraft(result.draft);
+      setQuery("");
+      requestAnimationFrame(() =>
+        latest.current?.scrollIntoView({
+          block: "nearest",
+          behavior: "smooth",
+        }),
+      );
+    } catch (e) {
+      setError(err(e));
+    } finally {
+      setLoading(false);
+    }
+  }
+  return (
+    <section className="card sales-chat">
+      <div className="chat-controls">
+        <div className="section-title">
+          <h2>
+            <MessageSquare size={20} /> Copiloto comercial
+          </h2>
+          <button
+            type="button"
+            className="secondary small"
+            disabled={loading || !turns.length}
+            onClick={clear}
+          >
+            <RotateCcw size={15} /> Nova conversa
+          </button>
+        </div>
+        <div className="chat-options">
+          <label>
+            Contato do CRM (opcional)
+            <select
+              aria-label="Contato do CRM"
+              disabled={loading}
+              value={contactId}
+              onChange={(e) => {
+                setContactId(e.target.value);
+                clear();
+              }}
+            >
+              <option value="">Conversa geral de vendas</option>
+              {contacts
+                .filter((c) => !["nao_contatar", "perdido"].includes(c.stage))
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {c.company}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Canal da mensagem
+            <select
+              aria-label="Canal da mensagem"
+              disabled={loading}
+              value={channel}
+              onChange={(e) => setChannel(e.target.value as Channel)}
+            >
+              <option value="whatsapp">WhatsApp</option>
+              <option value="instagram">Instagram</option>
+              <option value="email">E-mail</option>
+              <option value="other">Outro</option>
+            </select>
+          </label>
+        </div>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={useModel}
+            disabled={!llmConfigured || loading}
+            onChange={(e) => setUseModel(e.target.checked)}
+          />
+          Usar Ollama local para redigir (sem API externa)
+        </label>
+        <small className="muted">
+          Se o modelo estiver indisponível, a NÓRIA usa o playbook local. Não
+          cole informações de pacientes ou dados sensíveis de terceiros.
+        </small>
+      </div>
+      {!turns.length && (
+        <div className="chat-welcome">
+          <h2>Vamos trabalhar uma oportunidade?</h2>
+          <p>
+            Conte a situação, o serviço que deseja vender ou a objeção do
+            cliente. Receba uma estratégia fundamentada e uma mensagem para
+            enviar.
+          </p>
+          <div className="chat-suggestions">
+            {examples.map((q) => (
+              <button
+                type="button"
+                className="secondary"
+                key={q}
+                disabled={loading}
+                onClick={() => ask(q)}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="chat-thread" aria-live="polite">
+        {turns.map((turn, i) => (
+          <div className="chat-turn" key={turn.id}>
+            <div className="chat-user">
+              <small>Você</small>
+              <p>{turn.question}</p>
+            </div>
+            <ReplyCard
+              turn={turn}
+              contact={contact}
+              latest={i === turns.length - 1}
+              onDraft={setDraft}
+            />
+          </div>
+        ))}
+        {loading && (
+          <p className="note" role="status">
+            <Loader2 className="spin" size={16} /> Recuperando a base comercial
+            e preparando a resposta...
+          </p>
+        )}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        <div ref={latest} />
+      </div>
+      <form
+        className="chat-composer"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask();
+        }}
+      >
+        <label>
+          Mensagem ao assistente
+          <textarea
+            aria-label="Mensagem ao assistente"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ex.: deixe a mensagem mais curta, com uma pergunta de qualificação..."
+            rows={3}
+            maxLength={1800}
+            disabled={loading}
+          />
+        </label>
+        <button
+          className="primary"
+          disabled={!query.trim() || loading}
+          type="submit"
+        >
+          {loading ? (
+            <Loader2 size={18} className="spin" />
+          ) : (
+            <ArrowUp size={18} />
+          )}{" "}
+          Enviar ao assistente
+        </button>
+      </form>
+      <small className="muted">
+        Contexto mantido nesta conversa, sem enviar automaticamente a clientes.
+        A troca de contato inicia nova conversa.
+      </small>
+    </section>
+  );
+}

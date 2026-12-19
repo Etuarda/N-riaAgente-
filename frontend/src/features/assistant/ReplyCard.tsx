@@ -1,0 +1,247 @@
+import { useState } from "react";
+import { BookOpen, Copy, ArrowUpRight } from "lucide-react";
+import { post } from "../../services/api";
+import { err } from "../../lib/constants";
+import type { Turn } from "./model";
+import type { Contact } from "../crm/model";
+
+export function ReplyCard({
+  turn,
+  contact,
+  latest,
+  onDraft,
+}: {
+  turn: Turn;
+  contact: Contact | undefined;
+  latest: boolean;
+  onDraft: (draft: string) => void;
+}) {
+  const { response } = turn;
+  const [draft, setDraft] = useState(response.draft),
+    [reviewed, setReviewed] = useState(false),
+    [url, setUrl] = useState(""),
+    [busy, setBusy] = useState(false),
+    [notice, setNotice] = useState(""),
+    [error, setError] = useState("");
+  const linked = latest && contact && response.crm_contact_id === contact.id;
+  const channel = turn.channel;
+  const permission =
+    linked &&
+    (channel === "whatsapp"
+      ? contact.profile.whatsapp_permission && contact.profile.whatsapp
+      : channel === "instagram"
+        ? contact.profile.instagram_permission && contact.profile.instagram
+        : false);
+  const canOpen = linked && permission && reviewed && draft.trim();
+  async function prepare() {
+    if (!canOpen || !contact) return;
+    setBusy(true);
+    setError("");
+    setUrl("");
+    try {
+      const r = await post<{ url: string; sent: false }>(
+        "/crm/contacts/" + encodeURIComponent(contact.id) + "/open",
+        { channel, message: draft, reviewed },
+      );
+      setUrl(r.url);
+    } catch (e) {
+      setError(err(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(draft);
+      setNotice("Mensagem copiada.");
+    } catch {
+      setNotice("Selecione o texto e copie manualmente (Ctrl+C).");
+    }
+  }
+  const status =
+    response.mode === "llm_validated"
+      ? "Ollama local + RAG"
+      : response.mode === "blocked"
+        ? "Contato interrompido"
+        : "RAG local · composição controlada";
+  const modelNotice: Record<string, string> = {
+    model_unconfigured: "Ollama não está configurado. Usando o playbook local.",
+    model_unavailable:
+      "Ollama indisponível ou com tempo excedido. Usando o playbook local.",
+    model_busy: "Ollama está ocupado. Usando o playbook local.",
+    model_rejected:
+      "A resposta do modelo não passou pela validação. Usando o playbook local.",
+  };
+  return (
+    <article className="chat-reply">
+      <div className="chat-reply-heading">
+        <strong>NÓRIA</strong>
+        <small className="pill">{status}</small>
+      </div>
+      {response.model_status && modelNotice[response.model_status] && (
+        <p className="note">{modelNotice[response.model_status]}</p>
+      )}
+      <p className="chat-text">{response.answer}</p>
+      {response.recommendations.length > 0 && (
+        <>
+          <h3>Estratégia recomendada</h3>
+          <ul className="chat-techniques">
+            {response.recommendations.map((r, i) => (
+              <li key={i}>
+                {r.text}{" "}
+                <a
+                  href={"#source-" + turn.id + "-" + r.card_id}
+                  className="chat-citation"
+                >
+                  {r.card_id}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {response.draft && (
+        <div className="chat-draft">
+          <div className="section-title">
+            <h3>Mensagem pronta para revisão</h3>
+            <button type="button" className="secondary small" onClick={copy}>
+              <Copy size={15} /> Copiar mensagem
+            </button>
+          </div>
+          <textarea
+            aria-label="Mensagem comercial pronta"
+            value={draft}
+            maxLength={1200}
+            rows={5}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setReviewed(false);
+              setUrl("");
+              if (latest) onDraft(e.target.value);
+            }}
+          />
+          {notice && (
+            <p className="muted" role="status">
+              {notice}
+            </p>
+          )}
+          <small className="muted">
+            Técnicas aplicadas:{" "}
+            {response.draft_card_ids.map((id) => (
+              <a
+                className="chat-citation"
+                href={"#source-" + turn.id + "-" + id}
+                key={id}
+              >
+                {id}{" "}
+              </a>
+            ))}
+          </small>
+          {linked && (channel === "whatsapp" || channel === "instagram") && (
+            <div className="chat-delivery">
+              {!permission ? (
+                <p className="note">
+                  O contato precisa de canal comercial e autorização registrados
+                  no CRM para abrir a conversa. Você pode copiar o texto.
+                </p>
+              ) : (
+                <>
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={reviewed}
+                      onChange={(e) => {
+                        setReviewed(e.target.checked);
+                        setUrl("");
+                      }}
+                    />
+                    Revisei a mensagem e confirmo autorização do contato.
+                  </label>
+                  <button
+                    className="primary"
+                    type="button"
+                    disabled={!canOpen || busy}
+                    onClick={prepare}
+                  >
+                    {busy
+                      ? "Validando..."
+                      : "Preparar link do " +
+                        (channel === "whatsapp" ? "WhatsApp" : "Instagram")}
+                  </button>
+                  {url && (
+                    <a
+                      className="primary chat-channel-link"
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Abrir{" "}
+                      {channel === "whatsapp"
+                        ? "WhatsApp com mensagem"
+                        : "perfil no Instagram"}{" "}
+                      <ArrowUpRight size={15} />
+                    </a>
+                  )}
+                  {url && (
+                    <small className="muted">
+                      O envio é manual.{" "}
+                      {channel === "instagram"
+                        ? "Copie e cole a mensagem na conversa."
+                        : "Se o navegador bloquear a abertura, copie o texto."}
+                    </small>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+          {!linked && latest && (
+            <small className="muted">
+              Você pode copiar agora ou selecionar um contato do CRM antes de
+              pedir uma mensagem para ele.
+            </small>
+          )}
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+      {response.sources.length > 0 && (
+        <div className="chat-sources">
+          <h3>
+            <BookOpen size={17} /> Fontes e referências conceituais
+          </h3>
+          {response.sources.map((s) => (
+            <div
+              className="chat-source"
+              id={"source-" + turn.id + "-" + s.id}
+              key={s.id}
+            >
+              <strong>
+                {s.id} · {s.title}
+              </strong>
+              <p>{s.principle}</p>
+              <ul>
+                {s.references.map((r) => (
+                  <li key={r.reference_id}>
+                    <a href={r.url} target="_blank" rel="noopener noreferrer">
+                      {r.author} — {r.title}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          <small className="muted">
+            {response.reference_policy ||
+              "Referências conceituais do playbook original; não são citações literais."}
+          </small>
+        </div>
+      )}
+      {response.next_question && (
+        <p className="chat-next">{response.next_question}</p>
+      )}
+    </article>
+  );
+}
