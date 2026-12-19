@@ -1,4 +1,4 @@
-# NÓRIA Intelligence — v0.3.0
+# NÓRIA Intelligence — v0.4.0
 
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
@@ -23,6 +23,16 @@ SQLite usa instance/noria.sqlite3; referência é carregada uma vez. Modelos sã
 3. Selecione registro e objetivo; qualifique com evidência declarada e gere diagnóstico. O checkbox Ollama autoriza inferência local usando objetivo, categoria, catálogo e trechos do corpus, não linhas brutas de CSV.
 4. Score somente com cobertura >=60%, nunca probabilidade de conversão. Rascunhos, propostas e mudanças de estágio exigem revisão humana; preço não inventado. Opt-out bloqueia abordagem.
 5. Conhecimento: BM25 + TF-IDF + E5 multilíngue por RRF. O agente recupera a consulta real, independentemente da inferência generativa. A estratégia experimental decomposed incorpora Query Analyzer, cláusulas explícitas e reranking transparente; mantenha baseline padrão. Em produção, pgvector; fallback local E5 ou lexical explícito. Busca CSV continua textual e SQL parametrizado.
+
+## SDR local: WhatsApp e Instagram
+- Importe qualquer CSV e mapeie as colunas de WhatsApp comercial, Instagram comercial, observação e fonte (todas opcionais); ou preencha-as na seção **SDR local** do registro. A base CNPJ de referência não contém contatos verificados. Dados importados não significam autorização.
+- Confirme contato comercial e autorização de cada canal, registre a origem da autorização e salve. A observação só pode ser usada como hipótese; registre sua fonte. Não inclua dados de pacientes.
+- Escolha primeiro contato, qualificação, follow-up ou objeção e o canal. Retorno/objeção exigem interação registrada. A estratégia usa materiais próprios e referências do corpus de vendas recuperadas pelo RAG; Ollama local opcional participa da decisão comercial. O rascunho editável é composto por regras de setor, etapa e tema de evidência, sem afirmar problemas não comprovados.
+- Revise a mensagem. **Abrir WhatsApp com mensagem** prepara o texto no WhatsApp via link; **Abrir perfil no Instagram** abre o perfil, e você copia a mensagem para a conversa. Nenhum envio ou confirmação de entrega é automático. Se o navegador bloquear o pop-up, o canal abre na aba atual.
+- Registre manualmente o resultado no histórico de interações da NÓRIA. Marcar “Não contatar” impede novas abordagens e a abertura dos canais pelo aplicativo. Nenhuma conta é conectada ao servidor; o navegador/WhatsApp/Instagram precisa de internet quando você decide abrir o canal.
+- Sem limite artificial de mensagens geradas localmente; não há disparo em massa, contorno de bloqueios, captura automática de conversas ou promessa de ausência de restrições da Meta. Mantenha as bases comerciais importadas e o banco de execução privados.
+
+Detalhes: [ADR-006](docs/ADR-006-local-sdr.md) e [validação v0.4](docs/VALIDATION_V04.md).
 
 ## Piloto privado com Docker Compose
 Veja docs/PRODUCTION.md. Copie .env.example para .env e gere dois segredos hexadecimais independentes (32 bytes). Configure NORIA_SEED_REFERENCE=1 se quiser carregar a referência privada no workspace local. Execute:
@@ -74,6 +84,6 @@ finalização/recusa (IDs allowlisted) → revisão humana
 `app/agent_core/` contém contratos, tool registry, loop e prompts; `app/query_analysis.py` e `app/retrieval.py` contêm análise e ranking; `frontend/src/` foi dividido em features/components/services/types/lib.
 `docs/ADR-005-model-driven-loop.md`, `docs/VALIDATION_V03.md` e `docs/requirements_ears.md` documentam escopo, experimentos, critérios e evidência. Fonte dos dados e licenças em `data/`; versões originais intactas.
 Qualidade local: `python -m ruff check app tests scripts`, `python -m ruff format --check app tests scripts`, `npm --prefix frontend run lint`, `npm --prefix frontend run typecheck`, `npm --prefix frontend run format:check`.
-CI preparado, não executado remotamente. Referência de custo: modelo local não cobra por chamada, mas exige hardware/energia e possível hospedagem; custos comerciais reais ainda não medidos. Piloto privado, sem envio automático e sem publicação de base de clientes.
+CI da v0.3 executado com sucesso; resultados desta versão são documentados separadamente. Referência de custo: modelo local não cobra por chamada, mas exige hardware/energia e possível hospedagem; custos comerciais reais ainda não medidos. Piloto privado, sem envio automático e sem publicação de base de clientes.
 
 As versões Python observadas no ambiente de teste estão em `constraints-tested.txt`; opcionalmente use `pip install -c constraints-tested.txt -r requirements.txt` no Python 3.12 compatível. Não é um lockfile universal para toda plataforma.

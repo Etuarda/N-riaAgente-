@@ -2,6 +2,7 @@
 
 ## Architecture
 - `app/`: FastAPI HTTP boundary, storage adapters, local retrieval, and commercial service orchestration.
+- `app/sdr.py`: local SDR profiles, bounded evidence-driven drafts and reviewed channel links; never sends messages.
 - `app/agent_core/`: typed action schemas, versioned prompts, read-only tool registry, local provider, bounded decision loop.
 - `frontend/src/`: app composition, features, components, shared models, constants, API client.
 - `data/`: immutable reference datasets, provenance, original corpus and test-only goldens.

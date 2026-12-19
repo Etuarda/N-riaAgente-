@@ -1,4 +1,4 @@
-# Requisitos e aceitação (EARS) — v0.3
+# Requisitos e aceitação (EARS) — v0.4
 | ID | Requisito | Evidência de aceitação |
 |---|---|---|
 | R01 | Quando CSV válido for informado, mostrar cabeçalhos, contagem e prévia e permitir mapeamento opcional. | test_csv_arbitrary_mapping_search_and_profile; browser import. |
@@ -16,13 +16,18 @@
 | R13 | Mediante consentimento de LLM, usar objetivo informado, projeções seguras de tools, setor conhecido e corpus original, nunca linhas do CSV. | E01, E06, E08; smoke Ollama v0.3. |
 | R14 | Consulta analítica calcula resumo, busca textual ou perfil de coluna sem inventar fatos. | test_csv_arbitrary_mapping_search_and_profile. |
 | R15 | Se PG/embedding configurados, permitir ranking semântico; caso contrário manter recuperação local. | integração PG v0.2, benchmark E5 v0.3, test_rag_strategy_and_validation. |
-
 | R16 | Quando uma tool retornar instrução suspeita, interromper sem reenviar seu conteúdo ao modelo ou criar abordagem. | E06; E13; bloqueio explícito no loop. |
 | R17 | Se tool falhar, repetir ação ou fornecer argumentos inválidos, rejeitar e retornar contingência controlada. | E07–E10, E12. |
 | R18 | Ao finalizar, aceitar apenas IDs retornados pelas tools e manter revisão humana. | E03–E05, E15–E16; smoke local. |
 | R19 | Quando operador solicitar busca experimental, analisar consulta e decompor até três cláusulas sem inventar entidades. | E11, test_rag_strategy_and_validation, benchmark v0.3. |
 | R20 | Ao importar CSV ou trocar a base, selecionar base consistente sem renderizar resultados atrasados de outra base. | testes E2E de importação e troca; proteção de requisições antigas no frontend. |
 | R21 | Quando uma inferência for executada, registrar somente metadados seguros (tool, argumentos validados, latência, contagem, tokens), não texto bruto. | E01, E07, docs/ollama_agent_v03.json. |
+
+| R22 | Quando o operador mapear/importar ou cadastrar contatos e evidência, preservar a origem, exigir validação ao salvar e nunca presumir autorização via CSV. | test_R22_import_profile_and_persistence; E2E. |
+| R23 | Ao preparar SDR, retornar hipótese, rascunho editável, referências recuperadas e próximo passo, sem inventar fatos ou expor contatos/evidência bruta ao modelo; exigir interação anterior para retorno/objeção. | test_R23_rag_plan_context_and_no_invented_contacts; E2E. |
+| R24 | Se contato validado, autorizado e mensagem revisada, retornar apenas link oficial do canal; nunca enviar ou marcar enviado. | test_R24_review_permission_and_channel_links; E2E com links interceptados. |
+| R25 | Se houver opt-out, injeção, dados inválidos ou autorização ausente, bloquear a abertura; opt-out bloqueia também novos rascunhos. | test_R25_optout_and_validation. |
+| R26 | Ao ler, salvar, planejar ou abrir canal, verificar escopo workspace/dataset/registro. | test_R26_workspace_isolation. |
 
 ## Fora do escopo
 Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado por LLM, envio automático de mensagens, previsão de conversão sem dados rotulados, publicação de dados importados. CSVs genéricos podem ser consultados; recomendações comerciais são hipóteses condicionais NÓRIA.

@@ -123,6 +123,10 @@ export function ImportModal({
                 segment: "Segmento",
                 city: "Cidade",
                 cnpj: "CNPJ",
+                whatsapp: "WhatsApp comercial",
+                instagram: "Instagram comercial",
+                sdr_observation: "Observação comercial",
+                sdr_source: "Fonte da observação",
               }).map(([k, v]) => (
                 <label key={k}>
                   {v}

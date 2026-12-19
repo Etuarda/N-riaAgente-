@@ -8,3 +8,5 @@ frontend/dist/
 .pytest_cache/
 docs/npm-install.log
 docs/pip-install.log
+
+.venv/

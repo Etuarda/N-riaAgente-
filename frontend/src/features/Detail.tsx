@@ -3,6 +3,7 @@ import { ArrowUpRight, PanelRightClose, Loader2, Sparkles } from "lucide-react";
 import type { Row, Diagnosis } from "../types/models";
 import { STAGES, EVID, DIMS, err } from "../lib/constants";
 import { api, post } from "../services/api";
+import { SDRPanel } from "./SDRPanel";
 export function Detail({
   row,
   base,
@@ -126,6 +127,12 @@ export function Detail({
             </p>
           )}
         </section>
+        <SDRPanel
+          key={root}
+          root={root}
+          blocked={row.stage === "nao_contatar"}
+          llm={llm}
+        />
         <section className="detail-card">
           <h3>Consulta comercial</h3>
           <label>
@@ -211,7 +218,7 @@ export function Detail({
             Gerar diagnóstico
           </button>
         </section>
-        {diagnosis && (
+        {diagnosis && row.stage !== "nao_contatar" && (
           <section className="detail-card diag">
             {diagnosis.status === "blocked" ? (
               <p className="error">{diagnosis.reason}</p>
