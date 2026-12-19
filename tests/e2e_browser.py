@@ -11,6 +11,7 @@ with tempfile.TemporaryDirectory() as scratch:
         "NORIA_API_TOKEN": "",
         "NORIA_WORKSPACE_TOKENS_JSON": "",
         "NORIA_PUBLIC": "0",
+        "NORIA_LLM_ENABLED": "0",
     }
     server = subprocess.Popen(
         [
@@ -123,6 +124,23 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("TESTE E2E: interação sintética", exact=True).wait_for()
             page.get_by_role("button", name="Fechar diagnóstico").click()
             page.get_by_role("button", name="Assistente", exact=True).click()
+            page.get_by_role("heading", name="Assistente NÓRIA").wait_for()
+            page.get_by_label("Mensagem ao assistente").fill(
+                "Crie uma primeira mensagem oferecendo site para uma clínica."
+            )
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_label("Mensagem comercial pronta").wait_for()
+            first_draft = page.get_by_label("Mensagem comercial pronta").input_value()
+            assert "NÓRIA" in first_draft
+            page.get_by_role("heading", name="Fontes e referências conceituais").wait_for()
+            assert page.get_by_role("link", name="Jeb Blount", exact=False).count() > 0
+            page.get_by_label("Mensagem ao assistente").fill("Deixe mais curta")
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_label("Mensagem comercial pronta").nth(1).wait_for()
+            assert len(page.get_by_label("Mensagem comercial pronta").nth(1).input_value()) < len(
+                first_draft
+            )
+            page.get_by_role("button", name="Consultar base", exact=True).click()
             page.get_by_role("button", name="Resumo da base", exact=True).click()
             page.get_by_text("A base selecionada contém 2 registros.", exact=False).wait_for()
             page.get_by_label("Selecionar base ativa").select_option("noria-cg-202611")
@@ -172,7 +190,29 @@ with tempfile.TemporaryDirectory() as scratch:
             assert links[-1].startswith("https://wa.me/5583900000000?")
             popup.close()
             page.screenshot(path=str(ROOT / "docs" / "crm-preview.png"), full_page=True)
-            # Verify CRM remains available and responsive on mobile.
+            # Chat can draft against the authorized CRM contact and prepare a usable link.
+            page.get_by_role("button", name="Assistente", exact=True).click()
+            page.get_by_label("Contato do CRM", exact=True).select_option(
+                label="CRM E2E FIXTURE · EMPRESA E2E FIXTURE"
+            )
+            page.get_by_label("Mensagem ao assistente").fill(
+                "Cliente achou caro os criativos. Responda com empatia."
+            )
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_label("Mensagem comercial pronta").wait_for()
+            assert "investimento" in page.get_by_label("Mensagem comercial pronta").input_value()
+            page.get_by_label("Revisei a mensagem e confirmo autorização do contato.").check()
+            page.get_by_role("button", name="Preparar link do WhatsApp").click()
+            anchor = page.get_by_role("link", name="Abrir WhatsApp com mensagem")
+            anchor.wait_for()
+            with page.expect_popup() as popped:
+                anchor.click()
+            popup = popped.value
+            popup.wait_for_url("https://wa.me/**")
+            assert links[-1].startswith("https://wa.me/5583900000000?")
+            popup.close()
+            page.screenshot(path=str(ROOT / "docs" / "chat-preview.png"), full_page=True)
+            # Verify chat remains available and responsive on mobile.
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
@@ -188,7 +228,7 @@ with tempfile.TemporaryDirectory() as scratch:
             browser.close()
             assert not errors, errors
         print(
-            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno e mobile sem overflow."
+            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno, chat comercial multi-turn com referências e link autorizado e mobile sem overflow."
         )
     finally:
         server.terminate()
