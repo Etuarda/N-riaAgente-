@@ -1,4 +1,4 @@
-# NÓRIA Intelligence — v0.6.0
+# NÓRIA Intelligence — v0.7.0
 
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
@@ -59,6 +59,32 @@ O menu **Assistente** abre o **Chat comercial** mesmo sem base CSV. A aba **Cons
 - O modelo pequeno local não tem qualidade linguística equivalente ao ChatGPT; teste o modelo no hardware real antes de usar com clientes. Não há nova integração externa, transmissão de conversas ou alteração dos datasets.
 
 Documentação: [ADR-008](docs/ADR-008-sales-chat.md), [validação v0.6](docs/VALIDATION_V06.md).
+
+## Brand Intelligence — v0.7: diagnóstico de marca com evidências
+
+No menu **Assistente → Branding**, selecione um projeto ou crie uma marca independente da base CSV. Cadastre objetivo e vínculo CRM opcional; cole briefing, bio, texto do site, descrição visual, concorrentes fornecidos, feedback, catálogo ou métricas. Informe a origem e opcionalmente a data de captura. Uma URL sozinha não é material analisável e nunca é aberta pelo agente. Não cole dados sensíveis de clientes/pacientes.
+
+1. Selecione as evidências e escreva a pergunta. Escolha **Auditoria e plano de melhorias** ou **Proposta de direção e posicionamento**.
+2. O assistente recupera a coleção exclusiva de branding, combina a pergunta com os materiais selecionados e sinais de intenção, apresenta excertos, observações restritas ao recorte, hipóteses, prioridades P0–P3 e fontes conceituais. Sem evidências, devolve perguntas de coleta, não um diagnóstico inventado.
+3. A rubrica exploratória contém oito critérios (0–4). Notas são informadas e justificadas pelo operador, com referências de evidência e confirmação. O servidor verifica requisitos mínimos de tipos distintos, calcula cobertura e resultado; a nota global é nula abaixo de 70% de cobertura, menos de quatro critérios avaliados ou denominador vazio. Ausência nunca vale zero. Exclusões exigem justificativa e confirmação. Não é certificação de marca, taxa de conversão nem métrica empírica.
+4. As evidências são versionadas; relatórios ficam no histórico privado. Alterações no projeto ou nas evidências invalidam a aprovação anterior para handoff; exclusão de evidência remove suas revisões descendentes e todos os relatórios da marca, incluindo trechos derivados. A exclusão da marca preserva CRM e CSV.
+5. Revise e aprove uma análise atual com evidência; **Levar contexto ao chat comercial** abre novo chat com pergunta editável e contato CRM vinculado, sem colar os excertos. O chat usa o corpus de vendas, não o de branding. Opt-out bloqueia handoff para contato vinculado. Não altera etapas, não envia mensagens. A revisão e autorização do canal continuam obrigatórias.
+6. O catálogo CRM inclui propostas de escopo BR-01 (branding/posicionamento) e BR-02 (identidade/direção de arte), sem alterar o catálogo histórico ou prometer preço/resultado. Confirme a oferta e a capacidade reais antes de vender.
+
+Corpus: 32 cards autorais, 8 livros como referências conceituais, 2 registros metodológicos internos sem links privados; fixtures de avaliação fora do índice. Os 60 cards de vendas, 50 goldens, CSVs, índices e hashes comerciais foram preservados. As coleções possuem identificação, SHA do corpus e índices separados; PostgreSQL filtra pelo hash. Somente cards autorais são indexados, não evidências privadas. O material e a rubrica continuam exploratórios; textos dos livros não foram ingeridos.
+
+**Modo de análise atual:** composição estruturada local com RAG, sem LLM generativo de branding, OCR, upload de imagem/PDF, diagnóstico visual real ou scraping. O chat comercial mantém Ollama opcional (qualidade limitada do 1.5B). Esta decisão evita aumentar os custos e fabricar achados; propostas atuais são textuais e sujeitas à revisão.
+
+Para ativar a recuperação semântica nas duas coleções com o mesmo E5 já adotado:
+```bash
+python -m scripts.prepare_semantic --collection all
+python -m scripts.evaluate_branding
+# opcional, PostgreSQL de teste/piloto configurado:
+python -m scripts.prepare_semantic --collection all --pg
+```
+O primeiro comando prepara o índice de branding em `instance/branding_index` (configurável por NORIA_BRANDING_INDEX_DIR), sem alterar o índice comercial validado. Sem modelo/índice, usa BM25/TF-IDF/RRF lexical. Docker Compose prepara o índice de branding em volume próprio. /api/health expõe a versão e a disponibilidade semântica de branding.
+
+Detalhes: [ADR-009](docs/ADR-009-brand-intelligence.md), [validação v0.7](docs/VALIDATION_V07.md) e [benchmark](docs/branding_retrieval_v07.json).
 
 ## Piloto privado com Docker Compose
 Veja docs/PRODUCTION.md. Copie .env.example para .env e gere dois segredos hexadecimais independentes (32 bytes). Configure NORIA_SEED_REFERENCE=1 se quiser carregar a referência privada no workspace local. Execute:
