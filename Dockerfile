@@ -13,7 +13,7 @@ COPY app app
 COPY scripts scripts
 COPY data data
 COPY --from=ui /ui/dist frontend/dist
-RUN useradd --create-home noria && mkdir -p instance/models && chown -R noria:noria instance
+RUN useradd --create-home noria && mkdir -p instance/models instance/branding_index && chown -R noria:noria instance
 USER noria
 EXPOSE 8000
 CMD ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--workers","1"]

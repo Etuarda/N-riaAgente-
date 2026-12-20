@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NÓRIA Branding Knowledge v0.1",
+  "type": "object",
+  "required": [
+    "chunk_id",
+    "doc_id",
+    "domain",
+    "stage",
+    "title",
+    "language",
+    "version",
+    "created_on",
+    "approval_status",
+    "knowledge_type",
+    "reference_ids",
+    "inputs",
+    "principle",
+    "procedure",
+    "expected_output_fields",
+    "guardrails",
+    "example",
+    "text"
+  ],
+  "properties": {
+    "chunk_id": {
+      "type": "string",
+      "pattern": "^[A-Z]+-(?:B)?[0-9]{2}$"
+    },
+    "doc_id": {
+      "const": "noria_branding_playbook"
+    },
+    "domain": {
+      "enum": [
+        "brand_discovery",
+        "brand_positioning",
+        "brand_verbal",
+        "brand_visual",
+        "brand_digital",
+        "brand_strategy",
+        "brand_opportunity",
+        "brand_governance"
+      ]
+    },
+    "stage": {
+      "enum": [
+        "discovery",
+        "analysis",
+        "strategy",
+        "validation",
+        "handoff"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 8
+    },
+    "language": {
+      "const": "pt-BR"
+    },
+    "version": {
+      "const": "0.1.0"
+    },
+    "created_on": {
+      "const": "2026-12-20"
+    },
+    "approval_status": {
+      "const": "draft_pending_owner_review"
+    },
+    "knowledge_type": {
+      "const": "original_operational_guidance"
+    },
+    "reference_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "BR-BG",
+          "BR-ZAG",
+          "BR-SB",
+          "BR-POS",
+          "BR-DI",
+          "BR-OA",
+          "BR-AA",
+          "BR-KE",
+          "BR-INT",
+          "BR-ARCH"
+        ]
+      }
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      }
+    },
+    "principle": {
+      "type": "string",
+      "minLength": 35
+    },
+    "procedure": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string",
+        "minLength": 10
+      }
+    },
+    "expected_output_fields": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z_]+$"
+      }
+    },
+    "guardrails": {
+      "type": "string",
+      "minLength": 20
+    },
+    "example": {
+      "type": "string",
+      "minLength": 20
+    },
+    "text": {
+      "type": "string",
+      "minLength": 160
+    }
+  },
+  "additionalProperties": false
+}

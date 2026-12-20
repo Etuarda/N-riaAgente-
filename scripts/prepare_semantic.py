@@ -43,12 +43,14 @@ def prepare_model():
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--pg", action="store_true")
+    p.add_argument("--collection", choices=["sales", "branding", "all"], default="sales")
     p.add_argument("--force-index", action="store_true")
     args = p.parse_args()
     prepare_model()
-    if args.force_index or not index_ready():
-        print("Local index:", build_local_index())
-    else:
-        print("Local index: verified")
-    if args.pg:
-        print("PostgreSQL index:", build_pg_index())
+    for collection in ("sales", "branding") if args.collection == "all" else (args.collection,):
+        if args.force_index or not index_ready(collection):
+            print(collection, "Local index:", build_local_index(collection))
+        else:
+            print(collection, "Local index: verified")
+        if args.pg:
+            print(collection, "PostgreSQL index:", build_pg_index(collection=collection))

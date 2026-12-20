@@ -226,6 +226,7 @@ export function App() {
           <div className="topright">
             <span className="status-dot" />
             {health?.database === "postgresql" ? "PostgreSQL" : "Banco local"}
+            {health?.version && " · v" + health.version}
             <button className="primary small" onClick={() => setUpload(true)}>
               <Upload size={16} /> Nova base
             </button>

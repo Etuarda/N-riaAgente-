@@ -1281,3 +1281,133 @@ dd {
     max-width: 100%;
   }
 }
+
+/* Evidence-first brand workspace. */
+.brand-workspace {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.brand-workspace .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.brand-workspace h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-form {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+}
+.brand-form label,
+.brand-workspace > .card > label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.brand-form label.check {
+  display: flex;
+}
+.brand-form input,
+.brand-form select,
+.brand-form textarea,
+.brand-workspace > .card > label > select {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+.brand-form input[type="checkbox"] {
+  width: auto;
+}
+.brand-actions,
+.brand-ref-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+}
+.brand-evidence,
+.brand-finding,
+.brand-criterion {
+  border: 1px solid var(--border, #d9d5ce);
+  border-radius: 10px;
+  padding: 12px;
+  margin: 10px 0;
+  min-width: 0;
+}
+.brand-evidence > small,
+.brand-criterion > small {
+  display: block;
+  color: var(--muted, #666);
+  margin: 5px 0;
+}
+.brand-quote {
+  white-space: pre-wrap;
+  max-height: 220px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.brand-score {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.brand-score > div {
+  border: 1px solid var(--border, #d9d5ce);
+  padding: 12px;
+  border-radius: 10px;
+}
+.brand-score strong,
+.brand-score small {
+  display: block;
+}
+.brand-score strong {
+  font-size: 1.3rem;
+  margin-top: 5px;
+}
+.brand-priority {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border, #d9d5ce);
+}
+.brand-priority > div {
+  min-width: 0;
+}
+.brand-priority .pill {
+  flex-shrink: 0;
+}
+.brand-rubric {
+  margin: 12px 0;
+}
+.brand-rubric summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.brand-choice {
+  display: grid;
+  gap: 6px;
+}
+.brand-finding h4 {
+  margin: 8px 0 4px;
+}
+.brand-report h3 {
+  margin-top: 18px;
+}
+@media (max-width: 540px) {
+  .brand-score {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .brand-workspace .section-title {
+    flex-wrap: wrap;
+  }
+  .brand-form select {
+    max-width: 100%;
+  }
+}

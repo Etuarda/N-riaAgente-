@@ -212,6 +212,73 @@ with tempfile.TemporaryDirectory() as scratch:
             assert links[-1].startswith("https://wa.me/5583900000000?")
             popup.close()
             page.screenshot(path=str(ROOT / "docs" / "chat-preview.png"), full_page=True)
+            # R37–R41: textual branding workspace, approved handoff and no network fetch.
+            page.get_by_role("button", name="Branding", exact=True).click()
+            page.get_by_role("button", name="Nova marca", exact=True).click()
+            page.get_by_label("Nome da marca", exact=True).fill("MARCA E2E FIXTURE")
+            page.get_by_label("Objetivo do projeto", exact=True).fill(
+                "Facilitar pedidos de orçamento"
+            )
+            page.get_by_label("Vincular contato do CRM (opcional)").select_option(
+                label="EMPRESA E2E FIXTURE · CRM E2E FIXTURE"
+            )
+            page.get_by_role("button", name="Salvar marca").click()
+            page.get_by_role("heading", name="MARCA E2E FIXTURE").wait_for()
+            page.get_by_label("O que deseja analisar?").fill("Analise a marca pelo site")
+            page.get_by_role("button", name="Gerar análise de marca").click()
+            page.get_by_text("Não há material analisável.", exact=False).wait_for()
+            assert page.get_by_role("button", name="Aprovar diagnóstico").count() == 0
+            page.get_by_role("button", name="Adicionar evidência").click()
+            page.get_by_label("Tipo de evidência").select_option("bio")
+            page.get_by_label("Título da evidência").fill("Bio fixture")
+            page.get_by_label("Material colado / descrição").fill(
+                "Qualidade, inovação e excelência"
+            )
+            page.get_by_label("Origem declarada (texto ou URL)").fill(
+                "https://exemplo.invalid/fixture"
+            )
+            page.get_by_role("button", name="Salvar evidência").click()
+            page.get_by_text("Evidência registrada e versionada.").wait_for()
+            page.get_by_label("O que deseja analisar?").fill(
+                "Qual a prioridade para melhorar a bio?"
+            )
+            page.get_by_role("button", name="Gerar análise de marca").click()
+            page.get_by_role("heading", name="Clareza da oferta no recorte").wait_for()
+            page.get_by_role("heading", name="Fontes conceituais").wait_for()
+            assert page.get_by_text("Sem nota", exact=True).is_visible()
+            page.get_by_label("Revisei as evidências e as recomendações.").check()
+            page.get_by_role("button", name="Aprovar diagnóstico").click()
+            page.get_by_role("button", name="Levar contexto ao chat comercial").wait_for()
+            page.screenshot(path=str(ROOT / "docs" / "branding-preview.png"), full_page=True)
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(350)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.get_by_role("button", name="Levar contexto ao chat comercial").click()
+            page.get_by_text(
+                "Contexto do diagnóstico revisado de branding.", exact=False
+            ).wait_for()
+            assert (
+                "Facilitar pedidos de orçamento"
+                in page.get_by_label("Mensagem ao assistente").input_value()
+            )
+            assert (
+                "CRM E2E FIXTURE"
+                in page.get_by_label("Contato do CRM").locator("option:checked").inner_text()
+            )
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_label("Mensagem comercial pronta").wait_for()
+            assert "marca" in page.get_by_label("Mensagem comercial pronta").input_value()
+            # No real destination opened by branding or handoff; the existing manual link gate remains.
+            assert page.get_by_role("button", name="Preparar link do WhatsApp").is_disabled()
+            # Persisted project and report survive reload.
+            page.reload(wait_until="networkidle")
+            page.get_by_role("button", name="Assistente", exact=True).click()
+            page.get_by_role("button", name="Branding", exact=True).click()
+            page.get_by_label("Selecionar marca").select_option(label="MARCA E2E FIXTURE")
+            page.get_by_role("heading", name="MARCA E2E FIXTURE").wait_for()
+            page.get_by_role("heading", name="Clareza da oferta no recorte").wait_for()
+            page.get_by_role("button", name="Chat comercial", exact=True).click()
             # Verify chat remains available and responsive on mobile.
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
@@ -228,7 +295,7 @@ with tempfile.TemporaryDirectory() as scratch:
             browser.close()
             assert not errors, errors
         print(
-            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno, chat comercial multi-turn com referências e link autorizado e mobile sem overflow."
+            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno, chat comercial multi-turn com referências, link autorizado, workspace branding, abstenção, revisão, handoff e persistência; mobile sem overflow."
         )
     finally:
         server.terminate()

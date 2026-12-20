@@ -73,6 +73,8 @@ INTENTS = {
     "strategy": ("EST-02", "estratégia vendas perfil cliente ideal valor"),
 }
 SERVICE_QUERY = (
+    (("identidade visual", "direcao de arte", "brand book"), "BR-02"),
+    (("branding", "posicionamento de marca", "estrategia de marca"), "BR-01"),
     (("criativ", "arte para", "posts", "conteudo visual", "social media"), "MK-01"),
     (("landing page", "site", "pagina de vendas"), "PD-01"),
     (("trafego", "captacao de leads", "captacao digital", "landing de campanha"), "CD-01"),
@@ -146,6 +148,8 @@ def detect(question, history, contact):
         ),
     )
     intent = next((i for i, terms in rules if any(t in text for t in terms)), "strategy")
+    if current.startswith("crie uma abordagem consultiva de qualificacao"):
+        intent = "discovery"
     if intent == "strategy" and contact:
         intent = {
             "proposta": "followup",
@@ -199,6 +203,8 @@ def citation(card):
 
 # Value statements of actual service scope, not unsupported results.
 BENEFIT = {
+    "BR-01": "entender como a marca apresenta sua oferta e clarear o posicionamento",
+    "BR-02": "avaliar uma direção visual coerente com os objetivos declarados",
     "MK-01": "planejar peças visuais alinhadas ao objetivo da comunicação",
     "PD-01": "organizar a apresentação dos serviços e facilitar o caminho de contato",
     "CD-01": "estruturar uma jornada de captação e acompanhamento",

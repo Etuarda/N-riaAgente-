@@ -1,4 +1,4 @@
-# Requisitos e aceitação (EARS) — v0.6
+# Requisitos e aceitação (EARS) — v0.7
 | ID | Requisito | Evidência de aceitação |
 |---|---|---|
 | R01 | Quando CSV válido for informado, mostrar cabeçalhos, contagem e prévia e permitir mapeamento opcional. | test_csv_arbitrary_mapping_search_and_profile; browser import. |
@@ -38,6 +38,13 @@
 | R33 | Quando operador solicitar revisão contextual, reusar até quatro perguntas anteriores e último rascunho, reconhecer intenção/serviço e encurtar quando solicitado; não persistir conversa. | test_R33_multi_turn_and_relevant_intents; E2E. |
 | R34 | Quando inferência local for autorizada, validar esquema, técnica principal, IDs, limites e guardrails; se indisponível ou rejeitada, apresentar composição controlada e motivo. | test_R34_provider_and_bad_citations_fallback; smoke Ollama. |
 | R35 | Quando vincular contato do CRM, verificar autorização e workspace, respeitar bloqueio/opt-out e reutilizar link de canal previamente revisado; nunca enviar nem registrar entrega automaticamente. | test_R35_crm_scope_no_send_and_optout; E2E. |
+
+| R36 | Quando recuperar conhecimento de branding ou vendas, selecionar coleção allowlisted e manter corpus/índice/hash próprios, sem busca de evidências privadas ou fixtures. | test_R36_collection_provenance_and_corpus_preserved; benchmark E5/PG. |
+| R37 | Ao cadastrar, consultar, editar, versionar ou apagar marca/evidência/análise, exigir workspace autenticado, vínculo CRM autorizado, seleção exclusiva do projeto; impedir análise de versão substituída e remover derivados de evidência excluída. | test_R37_crud_revision_delete_and_isolation; E2E; PG smoke. |
+| R38 | Quando gerar auditoria, usar apenas materiais colados, distinguir declaração, observação e hipótese, validar IDs, citar referencias conceituais, não acessar URLs ou fingir análise visual; sem material, solicitar evidência. | test_R38_evidence_only_sources_and_abstention; E2E. |
+| R39 | Ao pontuar, exigir nota humana 0–4, confirmação, justificativa e tipos de evidência pertinentes; omitir nota geral sem cobertura 70% e quatro critérios; ausência não é zero. | test_R39_human_rubric_coverage_and_relevant_evidence. |
+| R40 | Quando operador aprovar diagnóstico com evidência em versão atual, permitir handoff explícito ao comercial, sem excerto bruto, alteração de estágio ou envio; opt-out bloqueia. | test_R40_review_and_handoff_respects_crm; E2E. |
+| R41 | Ao avaliar fixtures sintéticas, separar testes de contrato e benchmark de recuperação de avaliação qualitativa; manter dados reais privados e métricas comerciais anteriores. | test_R41_all_synthetic_cases_contracts_not_quality_claim; scripts/evaluate_branding.py. |
 
 ## Fora do escopo
 Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado por LLM, envio automático de mensagens, previsão de conversão sem dados rotulados, publicação de dados importados. CSVs genéricos podem ser consultados; recomendações comerciais são hipóteses condicionais NÓRIA.
