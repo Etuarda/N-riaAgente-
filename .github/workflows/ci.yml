@@ -109,7 +109,9 @@ jobs:
       - name: Recreate application and restart PostgreSQL
         run: |
           docker compose restart db
+          docker compose up -d --wait --wait-timeout 120 db
           docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
           python3 -m scripts.check_compose_delivery verify --state "$RUNNER_TEMP/noria-fixture.json"
       - name: Backup and restore to separate database
         run: |
@@ -130,10 +132,11 @@ jobs:
       - name: Verify pilot gate remains closed without human approval
         run: |
           NORIA_KNOWLEDGE_MODE=pilot docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
           python3 -m scripts.check_compose_delivery pilot --state "$RUNNER_TEMP/noria-fixture.json"
       - name: Diagnostics (synthetic staging only)
         if: failure()
-        run: docker compose ps && docker compose logs --tail=100 app db
+        run: docker compose ps && docker compose logs --tail=100 app db gateway
       - name: Tear down disposable staging
         if: always()
         run: |
