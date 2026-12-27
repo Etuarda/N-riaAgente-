@@ -198,6 +198,40 @@ class ConversationTests(unittest.TestCase):
                 main.DB.sql(db, "SELECT COUNT(*) AS n FROM crm_confirmed_events").fetchone()["n"], 0
             )
 
+    def test_R78_imported_conversation_tone_uses_current_evidence(self):
+        self.ingest(BASE + "01/12/2026 09:04 - Cliente Fixture: Meu negócio é pequeno.\n")
+        contactid = self.root.split("/")[-2]
+
+        def ask(question, history=None):
+            r = self.client.post(
+                "/api/assistant/chat",
+                headers=self.a,
+                json={
+                    "question": question,
+                    "history": history or [],
+                    "crm_contact_id": contactid,
+                    "channel": "whatsapp",
+                    "llm_consent": True,
+                },
+            )
+            self.assertEqual(r.status_code, 200, r.text)
+            return r.json()
+
+        with patch(
+            "app.sales_chat.model_compose", side_effect=AssertionError("private evidence to model")
+        ):
+            first = ask("O que respondo?")
+            revised = ask("mais informal", ["O que respondo?"])
+            objective = ask("exemplos dos objetivos")
+        self.assertEqual(first["intent"], "small_business")
+        self.assertEqual(revised["intent"], "small_business")
+        self.assertNotEqual(first["draft"], revised["draft"])
+        self.assertIn("COM-01", revised["draft_card_ids"])
+        self.assertEqual(first["conversation_revision"], revised["conversation_revision"])
+        self.assertEqual(first["evidence"][0]["excerpt"], "Meu negócio é pequeno.")
+        self.assertEqual(objective["intent"], "objectives")
+        self.assertIn("DIS-05", objective["draft_card_ids"])
+
     def test_refusal_persisted_and_deletion(self):
         self.ingest(BASE + "01/12/2026 09:04 - Cliente Fixture: Não me mande mais mensagens.\n")
         self.assertTrue(self.client.get(self.root, headers=self.a).json()["blocked"])

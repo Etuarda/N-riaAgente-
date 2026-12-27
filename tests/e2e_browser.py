@@ -146,16 +146,33 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page.get_by_role("button", name="Enviar ao assistente").click()
             page.get_by_label("Mensagem comercial pronta").wait_for()
-            first_draft = page.get_by_label("Mensagem comercial pronta").input_value()
+            first_draft = page.get_by_label("Mensagem comercial pronta").inner_text()
             assert "NÓRIA" in first_draft
             page.get_by_role("heading", name="Fontes e referências conceituais").wait_for()
             assert page.get_by_role("link", name="Jeb Blount", exact=False).count() > 0
             page.get_by_label("Mensagem ao assistente").fill("Deixe mais curta")
             page.get_by_role("button", name="Enviar ao assistente").click()
             page.get_by_label("Mensagem comercial pronta").nth(1).wait_for()
-            assert len(page.get_by_label("Mensagem comercial pronta").nth(1).input_value()) < len(
+            assert len(page.get_by_label("Mensagem comercial pronta").nth(1).inner_text()) < len(
                 first_draft
             )
+            page.get_by_role("button", name="Nova conversa", exact=True).click()
+            drafts = []
+            for i, question in enumerate(
+                (
+                    "como eu faria um diagnistico de um aqrquiteto",
+                    "mais informal",
+                    "exemplos dos objetivos",
+                    "contorno de  onjeção o meu negocio é peequeno",
+                )
+            ):
+                page.get_by_label("Mensagem ao assistente").fill(question)
+                page.get_by_role("button", name="Enviar ao assistente").click()
+                node = page.get_by_label("Mensagem comercial pronta").nth(i)
+                node.wait_for()
+                drafts.append(node.inner_text())
+            assert len(set(drafts)) == 4 and "Insta" in drafts[1]
+            page.get_by_role("button", name="Nova conversa", exact=True).click()
             page.get_by_role("button", name="Consultar base", exact=True).click()
             page.get_by_role("button", name="Resumo da base", exact=True).click()
             page.get_by_text("A base selecionada contém 2 registros.", exact=False).wait_for()
@@ -216,7 +233,7 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page.get_by_role("button", name="Enviar ao assistente").click()
             page.get_by_label("Mensagem comercial pronta").wait_for()
-            assert "investimento" in page.get_by_label("Mensagem comercial pronta").input_value()
+            assert "investimento" in page.get_by_label("Mensagem comercial pronta").inner_text()
             page.get_by_label("Revisei a mensagem e confirmo autorização do contato.").check()
             page.get_by_role("button", name="Preparar link do WhatsApp").click()
             anchor = page.get_by_role("link", name="Abrir WhatsApp com mensagem")
@@ -284,7 +301,7 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page.get_by_role("button", name="Enviar ao assistente").click()
             page.get_by_label("Mensagem comercial pronta").wait_for()
-            assert "marca" in page.get_by_label("Mensagem comercial pronta").input_value()
+            assert "marca" in page.get_by_label("Mensagem comercial pronta").inner_text()
             # No real destination opened by branding or handoff; the existing manual link gate remains.
             assert page.get_by_role("button", name="Preparar link do WhatsApp").is_disabled()
             # R42/R44: an indirect refusal suppresses old drafts and blocks future messages.
@@ -314,15 +331,15 @@ with tempfile.TemporaryDirectory() as scratch:
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
             page.set_viewport_size({"width": 1440, "height": 900})
             # R70–R76: separate synthetic contact; repeated TXT re-export, contextual reply, no real sending.
-            page.get_by_role("button", name="CRM", exact=True).click()
-            page.get_by_role("button", name="Novo contato").click()
+            page.get_by_role("button", name="Importar conversa (TXT/ZIP)").click()
+            page.get_by_role("button", name="Cadastrar contato para importação").click()
             page.get_by_label("Nome do contato", exact=True).fill("CONVERSA E2E FIXTURE")
             page.get_by_label("Empresa", exact=True).fill("EMPRESA CONVERSA FIXTURE")
             page.get_by_label("Resumo da interação já realizada").fill(
                 "Histórico sintético autorizado"
             )
             page.get_by_role("button", name="Salvar contato", exact=True).click()
-            page.get_by_role("heading", name="Copiloto WhatsApp").wait_for()
+            page.get_by_role("heading", name="Importar conversa do WhatsApp").wait_for()
             history_txt = "01/12/2026 09:00 - Operador Fixture: Olá\n01/12/2026 09:01 - Cliente Fixture: Acho caro o tráfego pago.\n".encode()
 
             def import_history(name, content=history_txt):
@@ -342,6 +359,15 @@ with tempfile.TemporaryDirectory() as scratch:
 
             import_history("chat.txt")
             page.get_by_text("2 novas · 0 já conhecidas · 2 únicas no CRM").wait_for()
+            page.get_by_role("button", name="Voltar à conversa").click()
+            page.get_by_label("Mensagem ao assistente").fill("O que respondo?")
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_label("Mensagem comercial pronta").wait_for()
+            assert "investimento" in page.get_by_label("Mensagem comercial pronta").inner_text()
+            page.get_by_text("Evidências privadas da conversa", exact=True).wait_for()
+            page.get_by_role("button", name="CRM", exact=True).click()
+            page.get_by_role("button", name="CONVERSA E2E FIXTURE", exact=False).click()
+            page.get_by_role("heading", name="Copiloto WhatsApp").wait_for()
             import_history("reexport.txt")
             page.get_by_text("0 novas · 2 já conhecidas · 2 únicas no CRM").wait_for()
             extended = (

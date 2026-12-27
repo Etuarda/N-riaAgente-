@@ -1176,6 +1176,9 @@ dd {
 .chat-thread {
   gap: 24px;
 }
+.chat-thread[hidden] {
+  display: none;
+}
 .chat-user {
   align-self: flex-end;
   background: #edf0e8;

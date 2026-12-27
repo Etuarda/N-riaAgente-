@@ -52,7 +52,7 @@ class Recommendation(BaseModel):
 class Composition(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     answer: str = Field(min_length=10, max_length=1800)
-    recommendations: list[Recommendation] = Field(min_length=1, max_length=3)
+    recommendations: list[Recommendation] = Field(min_length=1, max_length=4)
     draft: str = Field(min_length=10, max_length=MAX_DRAFT)
     draft_card_ids: list[str] = Field(min_length=1, max_length=3)
     next_question: str = Field(default="", max_length=240)
@@ -67,6 +67,8 @@ class ModelDraft(BaseModel):
 
 # Fixed, explainable intents ensure useful retrieval even on small models or without Ollama.
 INTENTS = {
+    "small_business": ("OBJ-01", "objeção empresa pequena escopo proporcional prioridade"),
+    "objectives": ("DIS-05", "objetivos resultado desejado critérios de sucesso"),
     "price": ("OBJ-02", "investimento preço valor escopo alternativas"),
     "time": ("OBJ-03", "tempo prioridade disponibilidade implementação"),
     "trust": ("OBJ-04", "confiança titularidade segurança prova verificável"),
@@ -109,17 +111,96 @@ def refusal(text):
     return classify_contact(text).blocked
 
 
-def detect(question, history, contact):
-    current = norm(question)
-    previous = norm(" ".join(history))
-    revise = bool(
-        re.search(
-            r"\b(mais curt[oa]|mais objetiv[oa]|resuma|encurte|reescreva|melhore|ajuste|mais human[oa]|reformule|mais formal|menos formal|sem emoji|mais diret[oa])\b",
-            current,
-        )
+# Normalize common Portuguese spelling/typing variants only for routing, never for evidence.
+_TYPOS = {
+    "diagnistico": "diagnostico",
+    "diagnotico": "diagnostico",
+    "aqrquiteto": "arquiteto",
+    "arqutieto": "arquiteto",
+    "onjecao": "objecao",
+    "obejecao": "objecao",
+    "peequeno": "pequeno",
+    "peequena": "pequena",
+}
+_REVISION = re.compile(
+    r"\b(mais curt[oa]|mais objetiv[oa]|resuma|encurte|reescreva|melhore|ajuste|"
+    r"mais human[oa]|reformule|mais formal|menos formal|mais informal|"
+    r"mais natural|mais simples|sem emoji|mais diret[oa])\b"
+)
+_INFORMAL = re.compile(r"\b(mais informal|menos formal|mais human[oa]|mais natural|mais simples)\b")
+
+
+def routing_text(value):
+    return re.sub(r"\b\w+\b", lambda m: _TYPOS.get(m[0], m[0]), norm(value))
+
+
+def revision_requested(question):
+    return bool(_REVISION.search(routing_text(question)))
+
+
+def tone_requested(question):
+    return (
+        "informal"
+        if _INFORMAL.search(routing_text(question))
+        else ("formal" if "mais formal" in routing_text(question) else "")
     )
-    text = previous + " " + current if revise else current
+
+
+def sector_for(question, history, contact):
+    # Only explicit sector mentions; never infer a missing business asset from the sector.
+    for value in [question, *reversed(history), (contact or {}).get("segment", "")]:
+        text = routing_text(value)
+        if re.search(r"\barquit(?:et[oa]s?|etura)\b|escritorio de arquitetura", text):
+            return "architecture"
+        if re.search(r"psicolog|terapeut|psicanal|clinica", text):
+            return "health"
+        if re.search(r"restaurante|lanchonete|cafeteria|pizzaria", text):
+            return "food"
+        if re.search(r"loja|varejo|comercio", text):
+            return "retail"
+    return ""
+
+
+def detect(question, history, contact):
+    current = routing_text(question)
+    previous = routing_text(" ".join(history))
+    revise = revision_requested(question)
+    # Revisions use the most recent substantive request rather than concatenate unrelated
+    # older intents (e.g. price must not override a later diagnosis).
+    prior = next((routing_text(h) for h in reversed(history) if not revision_requested(h)), "")
+    text = prior + " " + current if revise else current
     rules = (
+        (
+            "small_business",
+            (
+                "negocio e pequeno",
+                "negocio e pequena",
+                "empresa e pequena",
+                "empresa e pequeno",
+                "negocio pequeno",
+                "empresa pequena",
+                "sou pequeno",
+                "sou pequena",
+                "empresa muito pequena",
+                "negocio muito pequeno",
+                "negocio ainda e pequeno",
+                "empresa ainda e pequena",
+            ),
+        ),
+        (
+            "objectives",
+            (
+                "exemplos dos objetivos",
+                "exemplos de objetivos",
+                "objetivos do",
+                "objetivos para",
+                "quais objetivos",
+                "metas do",
+                "metas para",
+                "exemplos de metas",
+                "objetivos comerciais",
+            ),
+        ),
         ("price", ("caro", "preco", "investimento alto", "sem dinheiro", "orcamento", "desconto")),
         ("time", ("sem tempo", "falta de tempo", "agora nao", "nao tenho tempo", "sem prioridade")),
         ("trust", ("confi", "seguranca", "medo", "garantia")),
@@ -139,7 +220,18 @@ def detect(question, history, contact):
         ),
         ("proposal", ("proposta", "escopo", "apresentacao comercial")),
         ("closing", ("fechamento", "fechar", "contratar", "contratacao")),
-        ("discovery", ("spin", "diagnostico", "qualifica", "descoberta", "perguntas")),
+        (
+            "discovery",
+            (
+                "spin",
+                "diagnostico",
+                "diagnosticar",
+                "qualifica",
+                "descoberta",
+                "perguntas",
+                "auditoria comercial",
+            ),
+        ),
         (
             "initial",
             (
@@ -191,11 +283,22 @@ def retrieve(payload, intent, service):
     )[-2500:]
     strategy = "diverse" if os.getenv("NORIA_CHAT_RETRIEVAL") == "diverse" else "baseline"
     retrieved = KNOWLEDGE.search(query, k=8, strategy=strategy)
+    supporting = {
+        "discovery": ["DIS-03", "DIS-04", "DIS-05"],
+        "objectives": ["DIS-04", "VAL-04"],
+        "small_business": ["OBJ-02", "VAL-04"],
+    }.get(intent, [])
+    if tone_requested(payload.question):
+        supporting = [*supporting, "COM-01"]
     ids = list(
         dict.fromkeys(
-            [anchor, *[c["chunk_id"] for c in retrieved if BOOKS.intersection(c["reference_ids"])]]
+            [
+                anchor,
+                *supporting,
+                *[c["chunk_id"] for c in retrieved if BOOKS.intersection(c["reference_ids"])],
+            ]
         )
-    )[:5]
+    )[:6]
     return [CARDS[i] for i in ids if i in CARDS], retrieved[0][
         "retrieval_mode"
     ] if retrieved else "intent_anchor_only"
@@ -237,13 +340,15 @@ BENEFIT = {
 }
 
 
-def fallback(payload, intent, service, cards, revise):
+def fallback(payload, intent, service, cards, revise, contact=None):
     anchor = cards[0]
     benefit = BENEFIT.get(
         (service or {}).get("id"),
         "entender as necessidades do negócio e avaliar soluções digitais adequadas",
     )
     messages = {
+        "small_business": "Entendo. Ser pequeno não significa precisar de uma estrutura grande. Podemos começar somente pelo que fizer sentido para a sua rotina. Hoje, o que pesa mais: conseguir novos clientes, organizar o atendimento ou o investimento?",
+        "objectives": "Antes de pensar em uma solução, queria entender o que seria um bom resultado para você. Hoje, sua prioridade é atrair mais clientes, melhorar os contatos que já recebe ou ganhar tempo com a rotina?",
         "price": f"Entendo! O investimento precisa fazer sentido para você. A ideia é {benefit}. O que pesa mais na decisão: o orçamento disponível, o escopo ou a dúvida sobre o benefício? Podemos conversar sobre as opções antes de qualquer compromisso.",
         "time": "Entendo que agora pode não ser o melhor momento. Para não tomar seu tempo, gostaria de entender se vale retomar essa conversa em outra ocasião. Você prefere que eu aguarde ou encerre o contato por aqui?",
         "trust": f"É totalmente válido querer entender a solução antes de decidir. Posso explicar como avaliamos a necessidade, definimos o escopo e validamos as entregas para {benefit}. Qual ponto você gostaria de esclarecer primeiro?",
@@ -274,7 +379,150 @@ def fallback(payload, intent, service, cards, revise):
                 "informações clínicas. Como você organiza os pedidos de agendamento "
                 "e os retornos hoje?"
             )
+    sector = sector_for(payload.question, payload.history, contact)
+    # Specific, authored examples tied to SPIN, not fabricated company findings.
+    diagnostics = {
+        "architecture": (
+            "um escritório de arquitetura",
+            "projetos que quer conquistar",
+            "portfólio, Instagram, site e indicações",
+            "acompanhar briefings, orçamentos e propostas",
+            "receber pedidos de orçamento compatíveis com o tipo de projeto",
+            "reduzir tempo gasto com WhatsApp, triagem e acompanhamento de propostas",
+            "medir quantos pedidos de orçamento viram reuniões e propostas",
+            "Oi! Tudo bem? Queria entender como você capta projetos hoje. As pessoas chegam mais por indicação, Instagram ou site? Depois do primeiro contato, como você organiza os briefings e orçamentos?",
+        ),
+        "health": (
+            "um negócio de atendimento",
+            "serviços que deseja divulgar",
+            "Instagram, site e canais de agendamento",
+            "organizar solicitações administrativas sem dados clínicos",
+            "facilitar o primeiro contato de interessados",
+            "reduzir tempo em tarefas administrativas",
+            "acompanhar solicitações de agendamento sem dados clínicos",
+            "Olá! Como as pessoas encontram seus serviços e fazem o primeiro contato hoje? Você gostaria de melhorar alguma etapa da comunicação ou do agendamento administrativo?",
+        ),
+        "food": (
+            "um negócio de alimentação",
+            "pedidos e produtos prioritários",
+            "Instagram, cardápio digital, site e indicações",
+            "acompanhar pedidos e retornos",
+            "facilitar pedidos qualificados pelo canal escolhido",
+            "reduzir tarefas repetitivas de atendimento",
+            "medir pedidos recebidos e concluídos por canal",
+            "Oi! Como seus clientes costumam encontrar o negócio e fazer pedidos? Tem alguma etapa do atendimento ou divulgação que você gostaria de facilitar?",
+        ),
+        "retail": (
+            "um comércio",
+            "produtos e públicos prioritários",
+            "Instagram, catálogo, loja virtual e indicações",
+            "acompanhar consultas, pedidos e retornos",
+            "gerar consultas relevantes sobre produtos",
+            "reduzir tempo de resposta e organização de pedidos",
+            "acompanhar consultas que viram pedidos",
+            "Oi! Como os clientes encontram seus produtos hoje? Você gostaria de facilitar a divulgação, o atendimento ou o acompanhamento dos pedidos?",
+        ),
+    }
+    profile = diagnostics.get(
+        sector,
+        (
+            "a empresa",
+            "serviços e público prioritários",
+            "Instagram, site, landing page e indicações",
+            "acompanhar contatos e propostas",
+            "receber mais contatos compatíveis com a oferta",
+            "reduzir tempo gasto em tarefas manuais",
+            "acompanhar contatos que viram propostas",
+            messages["discovery"],
+        ),
+    )
+    label, offer, channels, process, leads, time_goal, metric, opener = profile
+    answer = f"{anchor['principle']} " + (
+        f"Para {service['name'].lower()}, concentre-se em {benefit}, sem prometer resultados."
+        if service
+        else "Confirme a necessidade antes de oferecer um serviço."
+    )
+    recs = [(anchor["chunk_id"], p) for p in anchor["procedure"][:3]]
+    draft_ids = [anchor["chunk_id"]]
+    next_question = "Qual informação do cliente você já confirmou?"
+    if intent == "discovery":
+        answer = f"Para diagnosticar {label}, comece pelo objetivo, não pela ferramenta. Use SPIN: situação, problema, implicação e necessidade. Não presuma que algum canal ou sistema está ausente."
+        recs = [
+            (
+                "DIS-02",
+                f"Situação: quais são os {offer}? De onde chegam os contatos ({channels})? Confirme marca, criativos, site/landing page, presença no Google, tráfego pago, CRM, automação e sistemas. Pergunte sobre apoio contábil somente se houver necessidade administrativa.",
+            ),
+            ("DIS-03", f"Problema: existe dificuldade em {process}? O que já foi tentado?"),
+            (
+                "DIS-04",
+                "Implicação: quando isso acontece, há perda de tempo, atraso ou oportunidades que deixam de avançar? Peça exemplos, sem estimar prejuízo.",
+            ),
+            (
+                "DIS-05",
+                "Necessidade: qual mudança faria diferença e como saberíamos que funcionou? Registre o objetivo, a situação atual e a prioridade.",
+            ),
+        ]
+        draft_ids = ["DIS-02", "DIS-03"]
+        messages[intent] = opener if sector and not service else messages[intent]
+        next_question = "Você já sabe como a empresa capta clientes e organiza o atendimento?"
+    elif intent == "objectives":
+        answer = f"Exemplos de objetivos para {label}. São hipóteses para validar na conversa, não metas ou problemas já confirmados."
+        recs = [
+            ("DIS-05", f"Captação: {leads}."),
+            ("DIS-05", f"Eficiência: {time_goal}."),
+            ("DIS-05", f"Conversão: {metric}."),
+        ]
+        next_question = "Qual desses objetivos o cliente realmente quer priorizar?"
+    elif intent == "small_business":
+        answer = "Acolha a objeção sem assumir falta de dinheiro. O tamanho do negócio pode refletir receio de investir, pouca demanda ou falta de tempo. Confirme o motivo e proponha um escopo proporcional somente se houver necessidade real."
+        recs = [
+            (
+                "OBJ-01",
+                "Reconheça a preocupação e pergunte o que ser pequeno significa para a decisão.",
+            ),
+            (
+                "OBJ-02",
+                "Entenda o valor esperado, a prioridade e o investimento viável; não presuma orçamento.",
+            ),
+            (
+                "VAL-04",
+                "Se houver aderência, delimite uma primeira entrega pequena e verificável; não prometa desconto ou resultado.",
+            ),
+        ]
+        next_question = (
+            "A pessoa mencionou o tamanho por causa do orçamento, da demanda ou da rotina?"
+        )
     draft = messages[intent]
+    if tone_requested(payload.question) == "informal":
+        informal = {
+            "discovery": (
+                opener
+                if sector and not service
+                else "Oi! Tudo bem? Antes de sugerir qualquer coisa, queria entender como você trabalha hoje. De onde vêm os clientes e o que você gostaria de facilitar na sua rotina?"
+            ),
+            "objectives": "Me conta uma coisa: o que você mais quer melhorar hoje — atrair clientes, fechar mais propostas ou ter menos trabalho manual?",
+            "small_business": "Super entendo! A ideia não é montar algo enorme. Podemos ver se existe uma necessidade que faça sentido resolver agora. O que mais te preocupa hoje: conseguir clientes, tempo ou investimento?",
+            "price": "Entendo! Pra fazer sentido, precisamos alinhar o que você precisa com o investimento. O que pesa mais pra você agora: o orçamento ou a dúvida sobre o que vai receber?",
+            "time": "Tudo bem, entendo! Você prefere conversar em outro momento ou deixar por aqui?",
+            "trust": "Faz sentido querer entender melhor antes de decidir. O que você gostaria que eu explicasse primeiro?",
+            "provider": "Que bom que você já tem apoio! Não quero mexer no que está funcionando. Tem algum ponto que você ainda gostaria de melhorar?",
+            "followup": "Oi! Tudo bem? Faz sentido retomar nossa conversa? Se não for o momento, sem problema.",
+            "proposal": f"Oi! Vamos alinhar o que você precisa para {benefit}? Assim conseguimos conversar sobre as entregas antes de definir uma proposta.",
+            "closing": "Ficou alguma dúvida sobre as entregas ou as condições antes de decidirmos o próximo passo?",
+            "initial": f"Oi! Tudo bem? Sou da NÓRIA. Queria entender se faz sentido {benefit}. Como você faz isso hoje?",
+            "strategy": f"Oi! Sou da NÓRIA. Queria entender sua prioridade para {benefit}. O que você quer melhorar primeiro?",
+        }
+        # The architecture opener is already conversational but requires a real change on revision.
+        if intent == "discovery" and sector == "architecture" and not service:
+            informal[intent] = (
+                "Oi! Me conta: seus projetos chegam mais por indicação, Insta ou site? E como você organiza os orçamentos depois que alguém te chama?"
+            )
+        draft = informal[intent]
+        answer = "Use um tom mais leve e direto, sem presumir intimidade. " + answer
+        draft_ids = list(dict.fromkeys([*draft_ids, "COM-01"]))
+    elif tone_requested(payload.question) == "formal":
+        draft = f"Olá. {draft.removeprefix('Olá! ').removeprefix('Oi! ')}"
+        draft_ids = list(dict.fromkeys([*draft_ids, "COM-01"]))
     # Shorter revisions are real edits of the prior draft; never truncate mid-word or invent the rest.
     if (
         revise
@@ -289,18 +537,11 @@ def fallback(payload, intent, service, cards, revise):
     if payload.channel == "email":
         draft = draft + "\n\nAtenciosamente,\nEquipe NÓRIA"
     return Composition(
-        answer=f"{anchor['principle']} "
-        + (
-            f"Para {service['name'].lower()}, concentre-se em {benefit}, sem prometer resultados."
-            if service
-            else "Confirme a necessidade antes de oferecer um serviço."
-        ),
-        recommendations=[
-            Recommendation(card_id=anchor["chunk_id"], text=p) for p in anchor["procedure"][:3]
-        ],
+        answer=answer,
+        recommendations=[Recommendation(card_id=cid, text=text) for cid, text in recs],
         draft=draft[:MAX_DRAFT],
-        draft_card_ids=[anchor["chunk_id"]],
-        next_question="Quer adaptar o tom ou me informar qual foi a última resposta do contato?",
+        draft_card_ids=draft_ids,
+        next_question=next_question,
     )
 
 
@@ -442,6 +683,36 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
             "next_question": "",
         }
     intent, service, revise = detect(payload.question, payload.history, contact)
+    if (
+        intent == "strategy"
+        and not service
+        and not contact
+        and not any(
+            t in routing_text(payload.question)
+            for t in (
+                "estrategia",
+                "venda",
+                "cliente ideal",
+                "perfil",
+                "icp",
+                "negocio",
+                "marketing",
+            )
+        )
+        and not (revise and payload.history)
+    ):
+        return {
+            "status": "needs_clarification",
+            "answer": "Não consegui identificar o objetivo comercial. Posso ajudar com diagnóstico SPIN, objetivos, abordagem, objeções, proposta ou follow-up. Qual é a situação do cliente?",
+            "draft": "",
+            "recommendations": [],
+            "sources": [],
+            "draft_card_ids": [],
+            "mode": "rag_fallback",
+            "next_question": "Qual serviço ou etapa da venda você quer trabalhar?",
+            "crm_contact_id": payload.crm_contact_id,
+            "commercial_state": commercial_state,
+        }
     cards, retrieval_mode = retrieve(payload, intent, service)
     if not cards or not all(eligible("sales", c["chunk_id"]) for c in cards):
         return {
@@ -475,7 +746,7 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
         }
     result, mode = model_compose(payload, intent, service, cards, contact)
     if result is None:
-        result = fallback(payload, intent, service, cards, revise)
+        result = fallback(payload, intent, service, cards, revise, contact)
         if not valid_composition(result, [c["chunk_id"] for c in cards]):
             raise ValueError("Não foi possível preparar um rascunho seguro.")
     data = result.model_dump()

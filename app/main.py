@@ -35,7 +35,7 @@ from .crm import (
     guide as crm_guide,
     link as crm_link,
 )
-from .sales_chat import ChatInput, chat as sales_chat, input_safe
+from .sales_chat import ChatInput, chat as sales_chat, input_safe, detect
 from .contact_policy import classify_contact
 from .discovery import DiscoveryInput, DiscoveryStore, analyze as analyze_discovery
 from .adaptive import AdaptiveInput, execute as execute_adaptive, corpus_status
@@ -95,7 +95,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.11.0",
+    version="0.11.1",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -774,14 +774,12 @@ def assistant_chat(payload: ChatInput):
             if payload.channel == "whatsapp" and payload.use_conversation:
                 memory = ConversationStore(DB)
                 if memory.status(WORKSPACE.get(), contact["id"])["total"]:
-                    goal = (
-                        "followup"
-                        if any(
-                            t in norm(payload.question)
-                            for t in ("follow-up", "follow up", "retomar", "retorno")
-                        )
-                        else "reply"
-                    )
+                    intent, _, _ = detect(payload.question, payload.history, None)
+                    goal = {
+                        "followup": "followup",
+                        "discovery": "diagnosis",
+                        "objectives": "objectives",
+                    }.get(intent, "reply")
                     return memory.advice(
                         WORKSPACE.get(),
                         contact["id"],

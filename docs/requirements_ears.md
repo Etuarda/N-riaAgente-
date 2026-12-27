@@ -74,3 +74,9 @@ Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado po
 - R73: When RAG is unavailable and LLM is disabled, the system shall remain usable for approved controlled drafts and report degraded retrieval separately from application readiness.
 - R74: When the frontend uses a configured exact origin, authenticated GET/POST/PUT/PATCH/DELETE shall pass CORS; unknown origins shall not receive allow-origin.
 - R75: The split deployment shall isolate CRM and vector databases/credentials, include only public authorial material in RAG, and test all three collections and real HTTP/browser flows with disposable synthetic fixtures.
+
+
+### v0.11.1 — Correção de uso do copiloto
+- R77: Quando receber diagnóstico, revisão de tom, exemplos de objetivos ou objeção de porte do negócio, o sistema deverá identificar a intenção e contexto recente, tratar variantes de digitação conhecidas, produzir conteúdo e fontes pertinentes, e pedir esclarecimento em solicitações não reconhecidas. Não repetir ICP como resposta universal. Teste: test_R77_reported_four_turns_without_model e test_R77_revision_uses_latest_intent_and_unknown_asks.
+- R78: Quando o operador selecionar Importar conversa no chat, o sistema deverá exigir seleção/cadastro explícito de contato, mostrar a prévia e confirmação de participantes, reutilizar a memória incremental do CRM e invalidar os rascunhos da sessão após importação. Nenhuma mensagem é enviada; dados importados não saem para LLM/RAG remoto. Teste: test_R78_imported_conversation_tone_uses_current_evidence e E2E.
+- R79: Quando houver rascunho, ele deverá aparecer em texto selecionável, permitir edição e cópia e manter confirmação humana para abertura de canal; quando não houver orientação segura, deverá pedir contexto ou se abster. E2E Chromium.

@@ -63,6 +63,47 @@ try:
             expect(page.locator(".knowledge-row").first).to_be_visible()
         page.get_by_role("button", name="Assistente", exact=True).click()
         page.get_by_role("heading", name="Assistente NÓRIA").wait_for()
+        drafts = []
+        for i, question in enumerate(
+            (
+                "como eu faria um diagnistico de um aqrquiteto",
+                "mais informal",
+                "exemplos dos objetivos",
+                "contorno de  onjeção o meu negocio é peequeno",
+            )
+        ):
+            page.get_by_label("Mensagem ao assistente").fill(question)
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            draft = page.get_by_label("Mensagem comercial pronta").nth(i)
+            draft.wait_for()
+            drafts.append(draft.inner_text())
+        assert len(set(drafts)) == 4 and "Insta" in drafts[1]
+        page.get_by_role("button", name="Importar conversa (TXT/ZIP)").click()
+        page.get_by_role("button", name="Cadastrar contato para importação").click()
+        page.get_by_label("Nome do contato", exact=True).fill("Cliente Split Fixture")
+        page.get_by_label("Empresa", exact=True).fill("Empresa Split Fixture")
+        page.get_by_label("Resumo da interação já realizada").fill("Interação sintética autorizada")
+        page.get_by_role("button", name="Salvar contato", exact=True).click()
+        page.get_by_label("Arquivo de conversa").set_input_files(
+            {
+                "name": "split.txt",
+                "mimeType": "text/plain",
+                "buffer": "01/12/2026 09:00 - Operador Fixture: Olá\n01/12/2026 09:01 - Cliente Fixture: Meu negócio é pequeno.\n".encode(),
+            }
+        )
+        page.get_by_role("button", name="Conferir arquivo").click()
+        page.get_by_label("Qual participante é o cliente?").select_option("Cliente Fixture")
+        page.get_by_label(
+            "Confirmo identidade, fuso, papel dos participantes e autorização para armazenamento privado desta conversa."
+        ).check()
+        page.get_by_role("button", name="Importar e atualizar memória").click()
+        page.get_by_text("2 novas · 0 já conhecidas · 2 únicas no CRM").wait_for()
+        page.get_by_role("button", name="Voltar à conversa").click()
+        page.get_by_label("Mensagem ao assistente").fill("O que respondo?")
+        page.get_by_role("button", name="Enviar ao assistente").click()
+        page.get_by_label("Mensagem comercial pronta").wait_for()
+        expect(page.get_by_label("Mensagem comercial pronta")).to_contain_text("pequeno")
+        page.get_by_text("Evidências privadas da conversa", exact=True).wait_for()
         page.get_by_role("button", name="Branding", exact=True).click()
         page.get_by_role("button", name="Nova marca", exact=True).click()
         page.get_by_label("Nome da marca", exact=True).fill("MARCA SPLIT BROWSER FIXTURE")
