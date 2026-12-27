@@ -15,6 +15,7 @@ services:
       retries: 20
     networks: [private]
   ollama:
+    profiles: ["llm"]
     image: ollama/ollama:0.40.24
     restart: unless-stopped
     environment:
@@ -33,6 +34,7 @@ services:
       retries: 30
     networks: [private, bootstrap]
   ollama-init:
+    profiles: ["llm"]
     image: ollama/ollama:0.40.24
     entrypoint: ["ollama", "pull", "qwen2.5:1.5b-instruct"]
     environment:
@@ -63,7 +65,7 @@ services:
       NORIA_API_TOKEN: ${NORIA_API_TOKEN:?configure}
       NORIA_PUBLIC: "1"
       NORIA_WORKSPACE_TOKENS_JSON: ${NORIA_WORKSPACE_TOKENS_JSON:-}
-      NORIA_LLM_ENABLED: "1"
+      NORIA_LLM_ENABLED: ${NORIA_LLM_ENABLED:-0}
       NORIA_LLM_BASE_URL: http://ollama:11434
       NORIA_LLM_MODEL: qwen2.5:1.5b-instruct
       NORIA_WEB_ENABLED: "0"
@@ -76,8 +78,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      ollama-init:
-        condition: service_completed_successfully
       semantic-init:
         condition: service_completed_successfully
     healthcheck:

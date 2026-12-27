@@ -48,7 +48,7 @@ export function Detail({
       const a = await post<Diagnosis>(root + "/diagnose", {
         question,
         observations,
-        llm_consent: consent,
+        llm_consent: llm && consent,
       });
       setDiagnosis(a);
     } catch (e) {

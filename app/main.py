@@ -217,14 +217,21 @@ def health():
 def readiness():
     with DB.connect() as conn:
         DB.sql(conn, "SELECT 1")
-    ready = {
-        "database": True,
-        "local_embeddings": semantic_configured() and index_ready(),
-        "ollama_model": ollama_ready(),
-    }
+    embeddings_available = semantic_configured() and index_ready()
+    llm_enabled = os.getenv("NORIA_LLM_ENABLED", "0") == "1"
+    model_available = ollama_ready() if llm_enabled else False
+    # Lexical retrieval and controlled drafting are supported without optional models.
+    ready = not llm_enabled or model_available
     return JSONResponse(
-        {"status": "ready" if all(ready.values()) else "degraded", **ready},
-        status_code=200 if all(ready.values()) else 503,
+        {
+            "status": "ready" if ready else "degraded",
+            "database": True,
+            "local_embeddings": embeddings_available,
+            "retrieval_mode": "hybrid" if embeddings_available else "lexical",
+            "llm_enabled": llm_enabled,
+            "ollama_model": model_available,
+        },
+        status_code=200 if ready else 503,
     )
 
 

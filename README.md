@@ -3,24 +3,21 @@
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
 ## Execução local
-Requisitos: Python 3.12+, Node 22+, npm, Ollama (CPU ou GPU). Recomendação inicial: 8 GB RAM, 4 núcleos e espaço para dependências e modelos; confira consumo na sua máquina.
+Requisitos: Python 3.12+, Node 22+ e npm. **Ollama não é necessário.** Por padrão o agente usa RAG local e composição controlada do playbook; sem cobrança por chamadas de API generativa. O dimensionamento depende da base e dos modelos opcionais.
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 cd frontend && npm ci --ignore-scripts && npm run build && cd ..
-python -m scripts.prepare_semantic
-# Em terminal separado: OLLAMA_NO_CLOUD=1 ollama serve
-ollama pull qwen2.5:1.5b-instruct
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Windows: .venv\Scripts\activate; configure variáveis de ambiente no PowerShell. Abra http://127.0.0.1:8000. Swagger local: /docs.
-SQLite usa instance/noria.sqlite3; referência é carregada uma vez. Modelos são baixados separadamente (~130 MB E5; ~986 MB Qwen), não incluídos no ZIP. E5 usa revision e hashes fixos; variante ONNX INT8 x86-64 testada em CPU. Em outra arquitetura a compatibilidade deve ser testada. Sem modelos, a busca textual e o diagnóstico determinístico permanecem disponíveis. Sem internet, reutilize os modelos baixados.
+SQLite usa instance/noria.sqlite3; referência é carregada uma vez. Para habilitar embeddings locais, opcionalmente execute `python -m scripts.prepare_semantic --collection all` antes de iniciar. O E5 (~130 MB) é um modelo de recuperação, não de geração; sem ele o ranking lexical continua disponível. Modelos não são incluídos no ZIP. E5 usa revision e hashes fixos; variante ONNX INT8 x86-64 testada em CPU. Em outra arquitetura a compatibilidade deve ser testada. Sem modelos, a busca textual e o diagnóstico determinístico permanecem disponíveis. Sem internet, reutilize os modelos baixados.
 
 ## Uso
 1. Importe um CSV genérico, confirme prévia e mapeamento opcional de nome, segmento, cidade, CNPJ. As bases ficam separadas.
 2. Consulte registros e perfil de coluna com filtros textuais restritos à base escolhida. Sem busca na internet.
-3. Selecione registro e objetivo; qualifique com evidência declarada e gere diagnóstico. O checkbox Ollama autoriza inferência local usando objetivo, categoria, catálogo e trechos do corpus, não linhas brutas de CSV.
+3. Selecione registro e objetivo; qualifique com evidência declarada e gere diagnóstico. Se um modelo local for configurado explicitamente, o checkbox autoriza inferência usando objetivo, categoria, catálogo e trechos do corpus, não linhas brutas de CSV.
 4. Score somente com cobertura >=60%, nunca probabilidade de conversão. Rascunhos, propostas e mudanças de estágio exigem revisão humana; preço não inventado. Opt-out bloqueia abordagem.
 5. Conhecimento: BM25 + TF-IDF + E5 multilíngue por RRF. O agente recupera a consulta real, independentemente da inferência generativa. A estratégia experimental decomposed incorpora Query Analyzer, cláusulas explícitas e reranking transparente; mantenha baseline padrão. Em produção, pgvector; fallback local E5 ou lexical explícito. Busca CSV continua textual e SQL parametrizado.
 
@@ -53,10 +50,10 @@ O menu **Assistente** abre o **Chat comercial** mesmo sem base CSV. A aba **Cons
 - Cada resposta separa orientação, passos fundamentados, mensagem pronta para revisar/editar/copiar e referências clicáveis. O corpus preservado contém 60 cards autorais inspirados nas nove obras indicadas, não os livros integrais; as referências apontam para a bibliografia registrada e não simulam páginas ou trechos.
 - A recuperação usa intenção comercial, contexto do serviço, pergunta recente e ranking RAG existente (BM25/TF-IDF e E5 quando disponível). A técnica principal é obrigatória; IDs das fontes vêm do corpus e não do modelo livremente.
 - A conversa mantém até quatro perguntas anteriores e o último rascunho editado no frontend em memória; não persiste transcrições. É possível pedir novo texto ou encurtar a mensagem anterior. Ajustes livres mais sofisticados dependem da qualidade do modelo.
-- O checkbox Ollama usa somente o provedor local configurado, quando disponível. São enviados o texto digitado pelo operador, contexto recente, cards selecionados, catálogo e etapa do CRM, não registros brutos ou identidade/canais armazenados. Não cole dados sensíveis de pacientes ou clientes no chat.
-- O contrato JSON, IDs permitidos, guardrails e verificações de texto rejeitam respostas inválidas, duplicadas, incompletas ou com certas promessas não fundamentadas. A saída controlada do playbook permanece disponível se o modelo estiver desligado, indisponível, ocupado ou rejeitado; o motivo é exibido na interface. Essas verificações não garantem ausência de toda alucinação.
+- Se o recurso for habilitado pelo administrador, o checkbox opcional usa somente o provedor local configurado, quando disponível. São enviados o texto digitado pelo operador, contexto recente, cards selecionados, catálogo e etapa do CRM, não registros brutos ou identidade/canais armazenados. Não cole dados sensíveis de pacientes ou clientes no chat.
+- O contrato JSON, IDs permitidos, guardrails e verificações de texto rejeitam respostas inválidas, duplicadas, incompletas ou com certas promessas não fundamentadas. A saída controlada do playbook é o modo padrão e permanece disponível se o modelo opcional estiver indisponível, ocupado ou rejeitado; o motivo é exibido na interface. Essas verificações não garantem ausência de toda alucinação.
 - Com contato CRM autorizado: revise o rascunho, marque a confirmação e clique **Preparar link do WhatsApp**; após a validação, clique **Abrir WhatsApp com mensagem**. Para Instagram, copie o texto e abra o perfil. Opt-out e escopo do workspace continuam validados no backend. Nenhum envio é automático.
-- O modelo pequeno local não tem qualidade linguística equivalente ao ChatGPT; teste o modelo no hardware real antes de usar com clientes. Não há nova integração externa, transmissão de conversas ou alteração dos datasets.
+- O modo sem LLM permite mensagens estruturadas e revisáveis, mas não possui a flexibilidade de um assistente generativo; teste exemplos reais autorizados antes de usar com clientes. Não há nova integração externa, transmissão de conversas ou alteração dos datasets.
 
 Documentação: [ADR-008](docs/ADR-008-sales-chat.md), [validação v0.6](docs/VALIDATION_V06.md).
 
@@ -73,7 +70,7 @@ No menu **Assistente → Branding**, selecione um projeto ou crie uma marca inde
 
 Corpus: 32 cards autorais, 8 livros como referências conceituais, 2 registros metodológicos internos sem links privados; fixtures de avaliação fora do índice. Os 60 cards de vendas, 50 goldens, CSVs, índices e hashes comerciais foram preservados. As coleções possuem identificação, SHA do corpus e índices separados; PostgreSQL filtra pelo hash. Somente cards autorais são indexados, não evidências privadas. O material e a rubrica continuam exploratórios; textos dos livros não foram ingeridos.
 
-**Modo de análise atual:** composição estruturada local com RAG, sem LLM generativo de branding, OCR, upload de imagem/PDF, diagnóstico visual real ou scraping. O chat comercial mantém Ollama opcional (qualidade limitada do 1.5B). Esta decisão evita aumentar os custos e fabricar achados; propostas atuais são textuais e sujeitas à revisão.
+**Modo de análise atual:** composição estruturada local com RAG, sem LLM generativo de branding, OCR, upload de imagem/PDF, diagnóstico visual real ou scraping. O chat comercial usa o playbook local por padrão; Ollama permanece opcional e desligado (qualidade limitada do 1.5B). Esta decisão evita aumentar os custos e fabricar achados; propostas atuais são textuais e sujeitas à revisão.
 
 Para ativar a recuperação semântica nas duas coleções com o mesmo E5 já adotado:
 ```bash
@@ -92,11 +89,11 @@ Veja docs/PRODUCTION.md. Copie .env.example para .env e gere dois segredos hexad
 docker compose up -d --build
 docker compose ps
 ```
-Somente porta 8000 em 127.0.0.1; banco e Ollama sem portas publicadas. A primeira inicialização baixa os modelos; a aplicação depende da indexação PG. O aplicativo não usa APIs externas. Brave permanece desativado no compose, no ambiente padrão e na interface.
+Somente porta 8000 em 127.0.0.1; banco sem porta publicada. A primeira inicialização do Compose prepara E5/pgvector nas duas coleções; nenhum serviço ou modelo Ollama é iniciado ou baixado por padrão. O aplicativo não usa APIs externas. Brave permanece desativado no compose, no ambiente padrão e na interface.
 
-O endpoint /api/health indica processo ativo (não prontidão de modelo), /api/readiness exige token e indica prontidão do banco, índice local e presença do modelo no Ollama. Validação completa do arquivo Compose no Docker real e publicação ainda pendentes.
+O endpoint /api/health indica processo ativo e recursos disponíveis. /api/readiness exige token e retorna pronto com banco acessível e recuperação lexical (ou híbrida, se disponível), sem exigir Ollama quando desabilitado. Se Ollama for explicitamente habilitado e indisponível, informa degradação e HTTP 503; o playbook ainda funciona. Validação completa do arquivo Compose no Docker real e publicação ainda pendentes.
 - NORIA_WORKSPACE_TOKENS_JSON: objeto workspace → token único >=32 caracteres em produção. Sem cadastro público. Usuários convidados começam sem bases; a referência pertence somente a local.
-- NORIA_LLM_BASE_URL aceita exclusivamente HTTP local (localhost/loopback/ollama). Não inserir chaves de API. Modelo default qwen2.5:1.5b-instruct; limite de uma inferência concorrente. A saída é validada por Pydantic e listas de IDs permitidos. O loop orientado pelo modelo seleciona 3 tools read-only em ordem própria, recebe resultados e decide finalizar ou parar. Máximo 5 decisões, lista dinâmica de tools permitidas, prompt versionado, fallback explícito. Logs seguros contêm duração/tokens e contagens, não texto bruto.
+- Integração generativa opcional: `NORIA_LLM_ENABLED=1` e servidor local configurado. No Compose, configure explicitamente `NORIA_LLM_ENABLED=1` no .env e execute `docker compose --profile llm up -d --build`; a aplicação não fica dependente do init do modelo e pode usar o playbook durante o download. NORIA_LLM_BASE_URL aceita exclusivamente HTTP local (localhost/loopback/ollama). Não inserir chaves de API. Modelo default qwen2.5:1.5b-instruct; limite de uma inferência concorrente. A saída é validada por Pydantic e listas de IDs permitidos. O loop orientado pelo modelo seleciona 3 tools read-only em ordem própria, recebe resultados e decide finalizar ou parar. Máximo 5 decisões, lista dinâmica de tools permitidas, prompt versionado, fallback explícito. Logs seguros contêm duração/tokens e contagens, não texto bruto.
 - Modo público exige PostgreSQL, token forte, limite por workspace e um worker. A autorização continua indispensável nas consultas.
 - Não exponha ao público sem HTTPS, limite no proxy, RBAC, política de retenção, auditoria, monitoramento e testes de carga/segurança.
 
@@ -106,8 +103,9 @@ pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 python -m scripts.prepare_semantic
 python -m scripts.evaluate_retrieval
-python -m scripts.evaluate_agent_live  # loop real, modelo Ollama já em execução
-python -m scripts.evaluate_llm  # seleção estruturada anterior, teste de regressão
+# Somente se optar pelo modelo generativo local e ele estiver iniciado:
+# NORIA_LLM_ENABLED=1 python -m scripts.evaluate_agent_live
+# NORIA_LLM_ENABLED=1 python -m scripts.evaluate_llm
 python -m playwright install chromium
 PYTHONPATH=. python tests/e2e_browser.py
 # Apenas banco de testes vazio, descartável:
@@ -129,7 +127,7 @@ Storage (SQLite local / PostgreSQL)
                   ↓
 LangGraph guardrails → recuperação/catálogo/fallback → agent_core
                   ↓
-Ollama local → ação JSON → tool read-only → resultado projetado → Ollama
+opcional: LLM local → ação JSON → tool read-only → resultado projetado → LLM
                   ↓
 finalização/recusa (IDs allowlisted) → revisão humana
 ```

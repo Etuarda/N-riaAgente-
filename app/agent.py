@@ -77,7 +77,7 @@ LLM_GATE = BoundedSemaphore(1)
 
 
 def ollama_config():
-    if os.getenv("NORIA_LLM_ENABLED", "1") != "1":
+    if os.getenv("NORIA_LLM_ENABLED", "0") != "1":
         return None
     url = os.getenv("NORIA_LLM_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     model = os.getenv("NORIA_LLM_MODEL", "qwen2.5:1.5b-instruct")

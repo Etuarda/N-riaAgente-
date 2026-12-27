@@ -32,3 +32,8 @@ npm --prefix frontend run format:check
 npm --prefix frontend run build
 PYTHONPATH=. python tests/e2e_browser.py
 ```
+
+## Correção incremental — execução padrão sem Ollama
+- 56 testes unitários/API passaram (54 anteriores + 2 casos de prontidão e execução sem LLM). O teste verifica resposta com rascunho e fontes, nenhuma chamada ao provedor e readiness 200 sem modelo/embeddings. O modo generativo explicitamente ativado conserva readiness 503 se o modelo estiver indisponível.
+- Docker Compose: Ollama/ollama-init pertencem ao perfil opcional llm, app não depende dos serviços e NORIA_LLM_ENABLED=0 por padrão. E5 permanece no bootstrap do piloto; a execução SQLite local pode iniciar sem download de modelo. Compose validado estruturalmente, não executado com Docker.
+- O modo sem modelo é composição local baseada no playbook, não geração de texto livre equivalente a um LLM. Nenhum novo branch/PR: ajuste no PR #5.

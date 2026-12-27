@@ -25,7 +25,7 @@ export function SalesChat({
     [contacts, setContacts] = useState<Contact[]>([]),
     [contactId, setContactId] = useState(initial?.crm_contact_id || ""),
     [channel, setChannel] = useState<Channel>("whatsapp"),
-    [useModel, setUseModel] = useState(llmConfigured),
+    [useModel, setUseModel] = useState(false),
     [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
     [draft, setDraft] = useState("");
@@ -62,7 +62,7 @@ export function SalesChat({
         previous_draft: draft,
         crm_contact_id: contactId,
         channel,
-        llm_consent: useModel,
+        llm_consent: llmConfigured && useModel,
       });
       const id = ++sequence.current;
       setTurns((old) => [
@@ -136,15 +136,21 @@ export function SalesChat({
             </select>
           </label>
         </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={useModel}
-            disabled={!llmConfigured || loading}
-            onChange={(e) => setUseModel(e.target.checked)}
-          />
-          Usar Ollama local para redigir (sem API externa)
-        </label>
+        {llmConfigured ? (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={useModel}
+              disabled={loading}
+              onChange={(e) => setUseModel(e.target.checked)}
+            />
+            Usar modelo local opcional para redigir (sem API externa)
+          </label>
+        ) : (
+          <p className="note">
+            Modo local: RAG e playbook comercial, sem modelo generativo.
+          </p>
+        )}
         {initial && !turns.length && (
           <p className="note">
             Contexto do diagnóstico revisado de branding. Confira a pergunta e o
@@ -152,8 +158,8 @@ export function SalesChat({
           </p>
         )}
         <small className="muted">
-          Se o modelo estiver indisponível, a NÓRIA usa o playbook local. Não
-          cole informações de pacientes ou dados sensíveis de terceiros.
+          As respostas usam o playbook comercial e exigem revisão. Não cole
+          informações de pacientes ou dados sensíveis de terceiros.
         </small>
       </div>
       {!turns.length && (

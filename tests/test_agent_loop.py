@@ -158,10 +158,13 @@ class AgentLoopEvals(unittest.TestCase):
         self.assertEqual(r.status, "rejected_output")
 
     def test_E13_application_stops_before_draft_on_model_stop(self):
-        with patch(
-            "app.agent.run_loop",
-            side_effect=lambda cfg, ctx, tools, guard: run_loop(
-                cfg, ctx, tools, guard, scripted([tool("stop")])
+        with (
+            patch("app.agent.ollama_config", return_value=CFG),
+            patch(
+                "app.agent.run_loop",
+                side_effect=lambda cfg, ctx, tools, guard: run_loop(
+                    cfg, ctx, tools, guard, scripted([tool("stop")])
+                ),
             ),
         ):
             r = run_diagnosis(RECORD, Q, {}, True)
