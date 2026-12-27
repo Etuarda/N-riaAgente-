@@ -1,6 +1,9 @@
 """Browser end-to-end with synthetic CSV exclusively in temporary database."""
 
 import os, tempfile, subprocess, time, sys, pathlib, urllib.request
+from io import BytesIO
+from zipfile import ZipFile
+from playwright.sync_api import expect
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -12,6 +15,9 @@ with tempfile.TemporaryDirectory() as scratch:
         "NORIA_WORKSPACE_TOKENS_JSON": "",
         "NORIA_PUBLIC": "0",
         "NORIA_LLM_ENABLED": "0",
+        "NORIA_SEED_REFERENCE": "1",
+        "NORIA_KNOWLEDGE_MODE": "lab",
+        "DATABASE_URL": "",
     }
     server = subprocess.Popen(
         [
@@ -30,7 +36,7 @@ with tempfile.TemporaryDirectory() as scratch:
         stderr=subprocess.DEVNULL,
     )
     try:
-        for _ in range(50):
+        for _ in range(100):
             try:
                 urllib.request.urlopen("http://127.0.0.1:8765/api/health", timeout=1)
                 break
@@ -72,9 +78,11 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_label("Principal área a investigar").select_option("conversion")
             page.get_by_role("button", name="Salvar diagnóstico e próxima pergunta").click()
             page.get_by_role("heading", name="Próxima pergunta SPIN").wait_for()
-            page.get_by_text(
-                "Como a equipe acompanha solicitações até a decisão do cliente?", exact=True
-            ).wait_for()
+            expect(
+                page.get_by_role("heading", name="Próxima pergunta SPIN").locator(
+                    "xpath=following-sibling::p[1]"
+                )
+            ).to_have_text("Como a equipe acompanha solicitações até a decisão do cliente?")
             # R22–R25: SDR fixture. Intercept both external destinations; never send or open a real account.
             links = []
 
@@ -317,9 +325,13 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_role("heading", name="Copiloto WhatsApp").wait_for()
             history_txt = "01/12/2026 09:00 - Operador Fixture: Olá\n01/12/2026 09:01 - Cliente Fixture: Acho caro o tráfego pago.\n".encode()
 
-            def import_history(name):
+            def import_history(name, content=history_txt):
                 page.get_by_label("Arquivo de conversa").set_input_files(
-                    {"name": name, "mimeType": "text/plain", "buffer": history_txt}
+                    {
+                        "name": name,
+                        "mimeType": "application/zip" if name.endswith(".zip") else "text/plain",
+                        "buffer": content,
+                    }
                 )
                 page.get_by_role("button", name="Conferir arquivo").click()
                 page.get_by_label("Qual participante é o cliente?").select_option("Cliente Fixture")
@@ -332,6 +344,19 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("2 novas · 0 já conhecidas · 2 únicas no CRM").wait_for()
             import_history("reexport.txt")
             page.get_by_text("0 novas · 2 já conhecidas · 2 únicas no CRM").wait_for()
+            extended = (
+                history_txt
+                + "01/12/2026 09:02 - Cliente Fixture: Preciso entender o investimento.\n".encode()
+            )
+            buf = BytesIO()
+            with ZipFile(buf, "w") as archive:
+                archive.writestr("historico.txt", extended)
+            import_history("reexport.zip", buf.getvalue())
+            page.get_by_text("1 novas · 2 já conhecidas · 3 únicas no CRM").wait_for()
+            import_history("reexport-renomeado.zip", buf.getvalue())
+            page.get_by_text("0 novas · 3 já conhecidas · 3 únicas no CRM").wait_for()
+            page.get_by_role("button", name="Ver mensagens").click()
+            page.get_by_text("Preciso entender o investimento.", exact=True).wait_for()
             page.get_by_role("button", name="Analisar conversa e preparar orientação").click()
             page.get_by_label("Mensagem pronta para revisão").wait_for()
             assert "investimento" in page.get_by_label("Mensagem pronta para revisão").input_value()
@@ -340,6 +365,22 @@ with tempfile.TemporaryDirectory() as scratch:
             page.wait_for_timeout(250)
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
             page.set_viewport_size({"width": 1440, "height": 900})
+            refusal = (
+                extended
+                + "01/12/2026 09:03 - Cliente Fixture: Não me mande mais mensagens.\n".encode()
+            )
+            import_history("recusa.txt", refusal)
+            page.get_by_text("1 novas · 3 já conhecidas · 4 únicas no CRM").wait_for()
+            page.get_by_text("Contato bloqueado ou em revisão.", exact=False).wait_for()
+            assert page.get_by_role(
+                "button", name="Analisar conversa e preparar orientação"
+            ).is_disabled()
+            assert page.get_by_label("Mensagem pronta para revisão").count() == 0
+            page.get_by_text("Excluir histórico importado", exact=True).click()
+            page.get_by_label("Confirmo a exclusão do histórico.").check()
+            page.get_by_role("button", name="Excluir histórico", exact=True).click()
+            page.get_by_text("0 mensagens", exact=True).wait_for()
+            page.get_by_text("Contato bloqueado ou em revisão.", exact=False).wait_for()
             page.get_by_role("button", name="Visão geral", exact=True).click()
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
@@ -353,6 +394,14 @@ with tempfile.TemporaryDirectory() as scratch:
         print(
             "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno, chat comercial multi-turn com referências, link autorizado, workspace branding, abstenção, revisão, handoff e persistência; mobile sem overflow."
         )
+    except Exception:
+        # Synthetic-only screenshot; do not emit DOM dumps containing real data.
+        if "page" in locals() and not page.is_closed():
+            try:
+                page.screenshot(path=str(ROOT / "docs" / "e2e-failure.png"), full_page=True)
+            except Exception:
+                pass
+        raise
     finally:
         server.terminate()
         server.wait(timeout=5)
