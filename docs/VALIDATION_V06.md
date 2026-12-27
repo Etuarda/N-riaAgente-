@@ -1,0 +1,11 @@
+# Validação v0.6 — 2026-12-19
+
+## Execução local
+- 42 testes automatizados de backend passaram, incluindo quatro testes do chat (R32–R35) e regressões do CSV, RAG, diagnóstico, SDR e CRM. Fixtures sintéticas. R34 exercita resposta estruturada aceita, referência inventada, resposta duplicada/truncada, preço/promessa indevida e indisponibilidade simulada.
+- Ruff (check e format), ESLint, TypeScript, Prettier e build Vite passaram.
+- E2E Chromium: consulta de referência, importação e troca de base, diagnóstico, SDR e CRM, guia de objeção e lembrete, chat sem base, pedido contextual de encurtar rascunho, fonte clicável e preparação de link WhatsApp revisado; navegação externa interceptada, nenhum envio. Ver tests/e2e_browser.py.
+- Smoke local real com Ollama qwen2.5:1.5b-instruct: duas tentativas anteriores mostraram repetição, generalização indevida e, na segunda, resposta duplicada/truncada. Após reforçar regras de rejeição, repetiu-se a pergunta de objeção ao preço de um site. Ollama estava disponível; 16,65 s, mode=rag_fallback, model_status=model_rejected, fonte OBJ-02 resolvida de três referências bibliográficas e rascunho completo controlado. Isso valida contingência após rejeição, não qualidade generativa do modelo. Sem E5 no smoke (recuperação lexical). O modelo padrão de 1,5B não deve ser tratado como equivalente ao ChatGPT.
+- Fonte original e dados inalterados. Nenhuma mensagem real, login em Meta, busca externa, alteração de autorização ou disparo testados.
+
+## Limites e próxima avaliação
+O fallback é previsível, não simula capacidade generativa plena. As citações são vínculos de cards operacionais aos conceitos bibliográficos, não trechos/páginas de livros. A validação é parcial; não demonstra fidelidade semântica de toda resposta livre, taxa de conversão ou qualidade de todos os segmentos. Não houve nova bateria de PostgreSQL real, semântica E5 ou teste de carga nesta versão; o resultado do CI remoto deverá ser consultado no PR. Sessão curta em memória, revisão e envio manual. Próximo passo: golden set conversacional de personalização, objeções, edição contextual e factualidade; comparar modelo local de maior capacidade conforme hardware antes de piloto real.

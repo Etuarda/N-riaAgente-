@@ -31,6 +31,7 @@ from .crm import (
     guide as crm_guide,
     link as crm_link,
 )
+from .sales_chat import ChatInput, chat as sales_chat
 from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
 DB = Database()
@@ -70,7 +71,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.5.0",
+    version="0.6.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -431,6 +432,19 @@ def crm_open(cid: str, payload: SDROpenInput):
     store, contact = crm_contact(cid)
     url = crm_write(crm_link, contact, store.blocked(WORKSPACE.get(), contact), payload)
     return {"url": url, "sent": False}
+
+
+@app.post("/api/assistant/chat", dependencies=[Depends(auth)])
+def assistant_chat(payload: ChatInput):
+    contact = None
+    blocked = False
+    if payload.crm_contact_id:
+        store, contact = crm_contact(payload.crm_contact_id)
+        blocked = store.blocked(WORKSPACE.get(), contact)
+    try:
+        return sales_chat(payload, contact, blocked)
+    except ValueError as exc:
+        raise HTTPException(422, "Entrada bloqueada ou inválida. Revise a solicitação.") from exc
 
 
 @app.post("/api/datasets/{did}/ask", dependencies=[Depends(auth)])

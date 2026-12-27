@@ -246,6 +246,14 @@ export function App() {
           )}
           {tab === "crm" ? (
             <CRM />
+          ) : tab === "assistant" ? (
+            <Assistant
+              key={did}
+              base={base}
+              active={active}
+              open={open}
+              llmConfigured={!!health?.llm_configured}
+            />
           ) : !active ? (
             <div className="empty">
               <Database size={36} />
@@ -482,9 +490,6 @@ export function App() {
                     </div>
                   </section>
                 </>
-              )}
-              {tab === "assistant" && (
-                <Assistant key={did} base={base} active={active} open={open} />
               )}
               {tab === "pipeline" && (
                 <>

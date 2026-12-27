@@ -1,4 +1,4 @@
-# Requisitos e aceitação (EARS) — v0.5
+# Requisitos e aceitação (EARS) — v0.6
 | ID | Requisito | Evidência de aceitação |
 |---|---|---|
 | R01 | Quando CSV válido for informado, mostrar cabeçalhos, contagem e prévia e permitir mapeamento opcional. | test_csv_arbitrary_mapping_search_and_profile; browser import. |
@@ -33,6 +33,11 @@
 | R29 | Ao preparar guia, usar serviço permitido, etapa, objeção, tema de evidência declarada e RAG; apresentar diferencial verificável e mensagem editável, sem inventar preço ou fatos. | test_R29_guide_objections_and_catalog. |
 | R30 | Se contato não autorizado, encerrado, vinculado a opt-out ou não revisado, bloquear abertura. Se há autorização e revisão, retornar somente link; nenhuma entrega registrada automaticamente. | test_R30_authorization_open_and_optout; test_R27. |
 | R31 | Ao listar, ler, editar, registrar, planejar, abrir ou consultar lembretes, exigir acesso autenticado ao workspace; proibir entrada suspeita e serviço inventado. | test_R31_isolation_and_validation; test_R28. |
+
+| R32 | Quando operador acessar o assistente comercial, aceitar perguntas sem seleção de CSV, produzir orientação, passos, rascunho editável e bibliografia resolvida de cards existentes, sem alegar texto integral dos livros. Preservar consulta CSV em aba própria. | test_R32_sales_chat_without_csv_and_sources; E2E. |
+| R33 | Quando operador solicitar revisão contextual, reusar até quatro perguntas anteriores e último rascunho, reconhecer intenção/serviço e encurtar quando solicitado; não persistir conversa. | test_R33_multi_turn_and_relevant_intents; E2E. |
+| R34 | Quando inferência local for autorizada, validar esquema, técnica principal, IDs, limites e guardrails; se indisponível ou rejeitada, apresentar composição controlada e motivo. | test_R34_provider_and_bad_citations_fallback; smoke Ollama. |
+| R35 | Quando vincular contato do CRM, verificar autorização e workspace, respeitar bloqueio/opt-out e reutilizar link de canal previamente revisado; nunca enviar nem registrar entrega automaticamente. | test_R35_crm_scope_no_send_and_optout; E2E. |
 
 ## Fora do escopo
 Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado por LLM, envio automático de mensagens, previsão de conversão sem dados rotulados, publicação de dados importados. CSVs genéricos podem ser consultados; recomendações comerciais são hipóteses condicionais NÓRIA.
