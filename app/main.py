@@ -5,6 +5,7 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
 from fastapi.responses import JSONResponse, FileResponse
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.staticfiles import StaticFiles
@@ -39,7 +40,8 @@ from .contact_policy import classify_contact
 from .discovery import DiscoveryInput, DiscoveryStore, analyze as analyze_discovery
 from .adaptive import AdaptiveInput, execute as execute_adaptive, corpus_status
 from .governance import operating_mode, approved_ids, inventory, eligible
-from . import specialists
+from . import specialists, rag_client
+from .branding.knowledge import KNOWLEDGE as BRAND_KNOWLEDGE
 from .conversation import (
     ConversationStore,
     ExportInput as ConversationExport,
@@ -75,6 +77,11 @@ def configured_tokens():
 @asynccontextmanager
 async def lifespan(app):
     tokens = configured_tokens()
+    if rag_client.configured():
+        _, rag_token, _ = rag_client.settings()
+        if rag_token in {*tokens.values(), os.getenv("NORIA_API_TOKEN", "")}:
+            raise RuntimeError("Token RAG deve ser distinto dos tokens de acesso ao CRM.")
+
     if os.getenv("NORIA_PUBLIC", "") == "1":
         if not DB.url:
             raise RuntimeError("PostgreSQL obrigatório no modo produção.")
@@ -88,7 +95,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.10.0",
+    version="0.11.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -172,6 +179,39 @@ async def security_headers(request: Request, call_next):
     return response
 
 
+def cors_origins():
+    origins = [o.strip() for o in os.getenv("NORIA_CORS_ORIGINS", "").split(",") if o.strip()]
+    for origin in origins:
+        p = urlparse(origin)
+        if (
+            "*" in origin
+            or p.scheme not in ("https", "http")
+            or not p.hostname
+            or p.username
+            or p.password
+            or p.path
+            or p.query
+            or p.fragment
+            or (p.scheme == "http" and p.hostname not in ("localhost", "127.0.0.1", "::1"))
+        ):
+            raise RuntimeError("CORS exige origens exatas HTTPS (HTTP somente loopback).")
+        try:
+            _ = p.port
+        except ValueError:
+            raise RuntimeError("Porta CORS inválida.") from None
+    return origins
+
+
+if cors_origins():
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_origins(),
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+        max_age=600,
+    )
+
+
 RATE_LOCK = threading.Lock()
 RATE = {}
 
@@ -206,6 +246,12 @@ async def auth(request: Request, authorization: str | None = Header(default=None
     if operating_mode() == "pilot":
         path = request.url.path
         collection = "branding" if "/audits" in path else "sales"
+        if path.endswith("/knowledge") and request.query_params.get("collection") in (
+            "sales",
+            "branding",
+            "specialists",
+        ):
+            collection = request.query_params["collection"]
         gated = path.endswith(
             ("/diagnose", "/guide", "/sdr/plan", "/assistant/chat", "/knowledge")
         ) or (request.method == "POST" and "/audits" in path)
@@ -246,6 +292,7 @@ def health():
         "workspace_mode": "token_isolated" if configured_tokens() else "single_operator",
         "semantic_configured": semantic_configured() and index_ready(),
         "knowledge_mode": operating_mode(),
+        "rag": "remote" if rag_client.configured() else "embedded",
     }
 
 
@@ -254,6 +301,7 @@ def readiness():
     with DB.connect() as conn:
         DB.sql(conn, "SELECT 1")
     embeddings_available = semantic_configured() and index_ready()
+    remote = rag_client.status() if rag_client.configured() else None
     llm_enabled = os.getenv("NORIA_LLM_ENABLED", "0") == "1"
     model_available = ollama_ready() if llm_enabled else False
     # Lexical retrieval and controlled drafting are supported without optional models.
@@ -267,7 +315,16 @@ def readiness():
             "status": "ready" if ready else "degraded",
             "database": True,
             "local_embeddings": embeddings_available,
-            "retrieval_mode": "hybrid" if embeddings_available else "lexical",
+            "retrieval_mode": (
+                "remote_hybrid"
+                if remote["semantic"]
+                else "remote_lexical"
+                if remote["connected"]
+                else "lexical_rag_unavailable"
+            )
+            if remote is not None
+            else ("hybrid" if embeddings_available else "lexical"),
+            "rag": remote,
             "llm_enabled": llm_enabled,
             "knowledge_mode": operating_mode(),
             "knowledge_ready": knowledge_ready,
@@ -830,7 +887,7 @@ def segments():
 def knowledge(
     q: str = Query("qualificação prospecção", min_length=1, max_length=200),
     strategy: Literal["baseline", "decomposed"] = "baseline",
-    collection: Literal["sales", "specialists"] = "sales",
+    collection: Literal["sales", "branding", "specialists"] = "sales",
 ):
     if guarded(q):
         raise HTTPException(422, "Entrada bloqueada.")
@@ -842,8 +899,12 @@ def knowledge(
             "reference_ids": c["reference_ids"],
             "retrieval_mode": c["retrieval_mode"],
         }
-        for c in (KNOWLEDGE if collection == "sales" else specialists.KNOWLEDGE).search(
-            q, 8, strategy=strategy, semantic=collection == "sales"
+        for c in {
+            "sales": KNOWLEDGE,
+            "branding": BRAND_KNOWLEDGE,
+            "specialists": specialists.KNOWLEDGE,
+        }[collection].search(
+            q, 8, strategy=strategy, semantic=collection != "specialists" or rag_client.configured()
         )
         if eligible(collection, c["chunk_id"])
     ]

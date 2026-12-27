@@ -4,6 +4,7 @@ import json
 from .config import DATA
 from .governance import eligible
 from .retrieval import Knowledge
+from . import rag_client
 
 REFERENCES = {
     r["reference_id"]: r
@@ -37,7 +38,7 @@ def select(service_id, query="", limit=2):
     if not domain:
         return []
     # Only public authorial knowledge receives the controlled query; no transcript index.
-    ranked = KNOWLEDGE.search(query + " " + domain, k=len(CARDS), semantic=False)
+    ranked = KNOWLEDGE.search(query + " " + domain, k=len(CARDS), semantic=rag_client.configured())
     matching = [c for c in ranked if c["domain"] == domain]
     matching += [
         c

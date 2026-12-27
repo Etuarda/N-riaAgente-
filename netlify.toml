@@ -1,0 +1,14 @@
+[build]
+  base = "frontend"
+  command = "npm run build && node scripts/netlify-headers.mjs"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+  HUSKY = "0"
+  NPM_FLAGS = "--ignore-scripts"
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

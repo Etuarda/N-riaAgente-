@@ -7,7 +7,9 @@ export function Knowledge() {
   const [catalog, setCatalog] = useState<Service[]>([]),
     [q, setQ] = useState("prospecção qualificação"),
     [strategy, setStrategy] = useState<"baseline" | "decomposed">("baseline"),
-    [collection, setCollection] = useState<"sales" | "specialists">("sales"),
+    [collection, setCollection] = useState<
+      "sales" | "branding" | "specialists"
+    >("sales"),
     [cards, setCards] = useState<
       {
         chunk_id: string;
@@ -111,10 +113,13 @@ export function Knowledge() {
             aria-label="Coleção"
             value={collection}
             onChange={(e) =>
-              setCollection(e.target.value as "sales" | "specialists")
+              setCollection(
+                e.target.value as "sales" | "branding" | "specialists",
+              )
             }
           >
             <option value="sales">Vendas</option>
+            <option value="branding">Branding</option>
             <option value="specialists">Nove pilares especializados</option>
           </select>
           <input

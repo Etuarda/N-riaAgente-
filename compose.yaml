@@ -53,6 +53,7 @@ services:
     volumes:
       - e5_models:/srv/instance/models
       - branding_index:/srv/instance/branding_index
+      - specialists_index:/srv/instance/specialists_index
     depends_on:
       db:
         condition: service_healthy
@@ -77,6 +78,7 @@ services:
     volumes:
       - e5_models:/srv/instance/models:ro
       - branding_index:/srv/instance/branding_index:ro
+      - specialists_index:/srv/instance/specialists_index:ro
     depends_on:
       db:
         condition: service_healthy
@@ -111,3 +113,4 @@ volumes:
   ollama_models:
   e5_models:
   branding_index:
+  specialists_index:

@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import argparse, urllib.request, os, tempfile
+from app.collections import COLLECTIONS
 from app.semantic import (
     MODEL_REVISION,
     MODEL_ID,
@@ -43,11 +44,11 @@ def prepare_model():
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--pg", action="store_true")
-    p.add_argument("--collection", choices=["sales", "branding", "all"], default="sales")
+    p.add_argument("--collection", choices=[*COLLECTIONS, "all"], default="sales")
     p.add_argument("--force-index", action="store_true")
     args = p.parse_args()
     prepare_model()
-    for collection in ("sales", "branding") if args.collection == "all" else (args.collection,):
+    for collection in tuple(COLLECTIONS) if args.collection == "all" else (args.collection,):
         if args.force_index or not index_ready(collection):
             print(collection, "Local index:", build_local_index(collection))
         else:

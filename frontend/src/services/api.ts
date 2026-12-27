@@ -1,3 +1,5 @@
+// Empty for embedded frontend; for a split deployment the build defines the API origin.
+const BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 function validationDetail(detail: unknown): string {
   if (!Array.isArray(detail)) return "Entrada inválida. Confira os campos.";
   const messages = detail
@@ -28,7 +30,7 @@ function validationDetail(detail: unknown): string {
 }
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const token = sessionStorage.getItem("noria-token");
-  const res = await fetch("/api" + path, {
+  const res = await fetch(BASE + "/api" + path, {
     ...options,
     headers: {
       "Content-Type": "application/json",
