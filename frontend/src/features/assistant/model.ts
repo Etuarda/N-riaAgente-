@@ -12,7 +12,48 @@ export type Source = {
   principle: string;
   references: Reference[];
 };
+export type CommercialState = {
+  stage: string;
+  objection: string;
+  service_id: string;
+  revision: number;
+  followup_pending: boolean;
+  due_at: string | null;
+  blocked: boolean;
+  hold: { signal: "refusal" | "review"; created_at: string } | null;
+  last_event: {
+    stage: string;
+    channel: string;
+    objection: string;
+    created_at: string;
+  } | null;
+  source: string;
+};
 export type SalesReply = {
+  conversation_revision?: string;
+  evidence?: {
+    message_id: string;
+    occurred_at: string;
+    excerpt: string;
+    service_id: string;
+  }[];
+  suggested_assets?: {
+    dimension: string;
+    presence: "present" | "absent" | "review";
+    message_id: string;
+    occurred_at: string;
+    excerpt: string;
+  }[];
+  suggested_services?: { id: string; name: string; status: string }[];
+  commercial_state?: CommercialState | null;
+  corpus_mode?: string;
+  discovery?: {
+    stage: string;
+    coverage: number;
+    accounting: string;
+    recommendations: { service_id: string; name: string; reason: string }[];
+  };
+  contact_signal?: "none" | "refusal" | "review";
   status: string;
   answer: string;
   draft: string;

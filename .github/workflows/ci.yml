@@ -1,10 +1,18 @@
 name: validate
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   quality:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,7 +26,12 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check app tests scripts && ruff format --check app tests scripts
       - run: python -m unittest discover -s tests -v
-      - run: python -m scripts.prepare_semantic
+      - run: python -m scripts.validate_corpus
+      - run: python -m scripts.evaluate_specialists
+      - run: python -m scripts.evaluate_contact_policy
+      - run: python -m scripts.evaluate_retrieval_experimental
+      - run: python -m scripts.prepare_semantic --collection all
+      - run: python -m scripts.evaluate_branding
       - run: python -m scripts.evaluate_retrieval
       - run: HUSKY=0 npm ci --ignore-scripts && npm run lint && npm run typecheck && npm run format:check && npm run build
         working-directory: frontend
@@ -30,7 +43,120 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
         working-directory: frontend
       - name: Upload evaluation results
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: retrieval-evaluation
-          path: docs/retrieval_evaluation_v03.json
+          path: |
+            docs/retrieval_evaluation_v03.json
+            docs/branding_retrieval_v07.json
+            docs/*-preview.png
+            docs/e2e-failure.png
+          if-no-files-found: warn
+
+  postgres-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: noria
+          POSTGRES_PASSWORD: ci_fixture_only
+          POSTGRES_DB: noria_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noria -d noria_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NORIA_TEST_DATABASE_URL: postgresql://noria:ci_fixture_only@localhost:5432/noria_ci
+      NORIA_SEED_REFERENCE: '0'
+      NORIA_SEMANTIC_ENABLED: '0'
+      NORIA_LLM_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m scripts.check_postgres_adaptive
+
+  delivery-compose:
+    # Ephemeral CD on the runner. Never deploy or expose a production environment.
+    needs: [quality, postgres-contract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROJECT_NAME: noria-ci
+      NORIA_CI_DISPOSABLE: '1'
+      POSTGRES_PASSWORD: ci_fixture_only
+      NORIA_API_TOKEN: ci_fixture_only_never_production_token
+      NORIA_WORKSPACE_TOKENS_JSON: '{"ci-workspace-a":"ci_fixture_workspace_a_token_001","ci-workspace-b":"ci_fixture_workspace_b_token_002"}'
+      NORIA_PUBLIC: '0'
+      NORIA_KNOWLEDGE_MODE: lab
+      NORIA_SEED_REFERENCE: '0'
+      NORIA_SEMANTIC_ENABLED: '0'
+      NORIA_LLM_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and deploy isolated staging
+        run: docker compose up -d --build --wait --wait-timeout 180
+      - name: Authenticated API and import contract
+        run: python3 -m scripts.check_compose_delivery seed --state "$RUNNER_TEMP/noria-fixture.json"
+      - name: Recreate application and restart PostgreSQL
+        run: |
+          docker compose restart db
+          docker compose up -d --wait --wait-timeout 120 db
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
+          python3 -m scripts.check_compose_delivery verify --state "$RUNNER_TEMP/noria-fixture.json"
+      - name: Backup and restore to separate database
+        run: |
+          set -euo pipefail
+          docker compose exec -T db pg_dump -U noria -d noria --format=custom > "$RUNNER_TEMP/noria-fixture.dump"
+          test -s "$RUNNER_TEMP/noria-fixture.dump"
+          docker compose exec -T db createdb -U noria noria_restore
+          docker compose exec -T db pg_restore -U noria --exit-on-error -d noria_restore < "$RUNNER_TEMP/noria-fixture.dump"
+          for database in noria noria_restore; do
+            docker compose exec -T db psql -U noria -d "$database" -At -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM crm_contacts)||':'||(SELECT count(*) FROM wa_messages)||':'||(SELECT count(*) FROM wa_imports)||':'||(SELECT max(version) FROM schema_versions)" > "$RUNNER_TEMP/$database.verify"
+          done
+          diff -u "$RUNNER_TEMP/noria.verify" "$RUNNER_TEMP/noria_restore.verify"
+          grep -Fx '1:3:1:10' "$RUNNER_TEMP/noria_restore.verify"
+          for database in noria noria_restore; do
+            docker compose exec -T db psql -U noria -d "$database" -At -v ON_ERROR_STOP=1 -c "SELECT md5(string_agg(row_to_json(m)::text, '' ORDER BY id)) FROM wa_messages m" > "$RUNNER_TEMP/$database.digest"
+          done
+          diff -u "$RUNNER_TEMP/noria.digest" "$RUNNER_TEMP/noria_restore.digest"
+      - name: Verify pilot with the approved version-bound corpus
+        run: |
+          NORIA_KNOWLEDGE_MODE=pilot docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
+          python3 -m scripts.check_compose_delivery pilot-approved --state "$RUNNER_TEMP/noria-fixture.json"
+      - name: Verify pilot fails closed without approval
+        run: |
+          set -euo pipefail
+          printf '%s\n' '{"schema_version":2,"status":"pending_owner_review","collections":{}}' > "$RUNNER_TEMP/noria-no-approval.json"
+          chmod 644 "$RUNNER_TEMP/noria-no-approval.json"
+          export NORIA_CI_APPROVAL_FIXTURE="$RUNNER_TEMP/noria-no-approval.json"
+          cat > "$RUNNER_TEMP/noria-no-approval.yaml" <<'YAML'
+          services:
+            app:
+              volumes:
+                - type: bind
+                  source: ${NORIA_CI_APPROVAL_FIXTURE:?configure}
+                  target: /srv/data/corpus_approvals.json
+                  read_only: true
+          YAML
+          NORIA_KNOWLEDGE_MODE=pilot docker compose -f compose.yaml -f "$RUNNER_TEMP/noria-no-approval.yaml" up -d --no-deps --force-recreate --wait --wait-timeout 180 app
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
+          python3 -m scripts.check_compose_delivery pilot-unapproved --state "$RUNNER_TEMP/noria-fixture.json"
+      - name: Diagnostics (synthetic staging only)
+        if: failure()
+        run: docker compose ps && docker compose logs --tail=100 app db gateway
+      - name: Tear down disposable staging
+        if: always()
+        run: |
+          docker compose down --volumes --remove-orphans
+          rm -f "$RUNNER_TEMP/noria-no-approval.json" "$RUNNER_TEMP/noria-no-approval.yaml" "$RUNNER_TEMP/noria-fixture.dump" "$RUNNER_TEMP/noria-fixture.json" "$RUNNER_TEMP/noria.verify" "$RUNNER_TEMP/noria_restore.verify" "$RUNNER_TEMP/noria.digest" "$RUNNER_TEMP/noria_restore.digest"

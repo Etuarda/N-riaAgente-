@@ -1,0 +1,18 @@
+{"query":"Marca não comunica o diferencial para o público", "domain":"branding", "service_id":"BR-01"}
+{"query":"Logotipo paleta tipografia e aplicações inconsistentes", "domain":"branding", "service_id":"BR-02"}
+{"query":"Criativos para Instagram e ação desejada", "domain":"marketing", "service_id":"MK-01"}
+{"query":"Calendário editorial e dúvidas frequentes de conteúdo", "domain":"marketing", "service_id":"MK-02"}
+{"query":"Site institucional com navegação e contato confusos", "domain":"web", "service_id":"PD-01"}
+{"query":"Informações desatualizadas na busca local", "domain":"web", "service_id":"PD-02"}
+{"query":"Origem dos pedidos e dependência de indicação", "domain":"conversion", "service_id":"CD-01"}
+{"query":"Oferta gratuita para coletar pedidos de orçamento", "domain":"conversion", "service_id":"CD-01"}
+{"query":"Tarefas repetitivas com etapas manuais e erros", "domain":"automation", "service_id":"OI-01"}
+{"query":"Clientes sem acompanhamento após a entrega", "domain":"automation", "service_id":"CD-02"}
+{"query":"Requisitos de sistema sob medida e critérios de aceitação", "domain":"software", "service_id":"OI-03"}
+{"query":"Painel gerencial, dados e atualização de indicadores", "domain":"software", "service_id":"OI-03"}
+{"query":"Assistente de IA com RAG precisa de avaliação de respostas", "domain":"ai", "service_id":"OI-02"}
+{"query":"Histórico privado e autorização de corpus de IA", "domain":"ai", "service_id":"OI-02"}
+{"query":"Cliente quer conversar sobre declaração de imposto de renda", "domain":"accounting", "service_id":"AC-01"}
+{"query":"Encaminhar dúvida fiscal e exercício vigente ao contador", "domain":"accounting", "service_id":"AC-01"}
+{"query":"Anúncios Meta Ads, verba de mídia e captação", "domain":"paid_media", "service_id":"PM-01"}
+{"query":"ROAS, CAC, eventos e teste A/B de campanhas", "domain":"paid_media", "service_id":"PM-02"}

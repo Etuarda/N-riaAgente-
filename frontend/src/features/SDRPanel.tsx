@@ -105,7 +105,7 @@ export function SDRPanel({
       const p = await post<Plan>(root + "/sdr/plan", {
         purpose,
         channel,
-        llm_consent: useModel,
+        llm_consent: llm && useModel,
       });
       setPlan(p);
       setMessage(p.draft || "");

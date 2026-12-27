@@ -18,7 +18,15 @@ export function DataAssistant({
     [column, setColumn] = useState(active.headers[0] || ""),
     [output, setOutput] = useState<Ask | null>(null),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(false);
+    [loading, setLoading] = useState(false),
+    [segment, setSegment] = useState(""),
+    [city, setCity] = useState(""),
+    [adaptiveResult, setAdaptiveResult] = useState<{
+      answer: string;
+      total?: number;
+      source?: string;
+      plan: { status: string; routes: string[] };
+    } | null>(null);
   async function ask(text = query, op = mode) {
     if (!text.trim()) return;
     setLoading(true);
@@ -129,6 +137,62 @@ export function DataAssistant({
             </button>
           </div>
         </form>
+      </section>
+      <section className="card">
+        <h2>Contagem com filtros estruturados</h2>
+        <div className="crm-form-grid">
+          <label>
+            Segmento exato
+            <input
+              value={segment}
+              onChange={(e) => {
+                setSegment(e.target.value);
+                setAdaptiveResult(null);
+              }}
+            />
+          </label>
+          <label>
+            Cidade exata
+            <input
+              value={city}
+              onChange={(e) => {
+                setCity(e.target.value);
+                setAdaptiveResult(null);
+              }}
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          className="secondary"
+          disabled={loading}
+          onClick={async () => {
+            setLoading(true);
+            setError("");
+            try {
+              setAdaptiveResult(
+                await post("/assistant/adaptive", {
+                  query: "Contagem com filtros selecionados",
+                  operation: "count",
+                  dataset_id: active.id,
+                  segment,
+                  city,
+                }),
+              );
+            } catch (e) {
+              setError(err(e));
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
+          Contar registros
+        </button>
+        {adaptiveResult && (
+          <p>
+            {adaptiveResult.answer} · {adaptiveResult.source}
+          </p>
+        )}
       </section>
       {error && <div className="error">{error}</div>}
       {output && (

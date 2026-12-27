@@ -15,6 +15,7 @@ services:
       retries: 20
     networks: [private]
   ollama:
+    profiles: ["llm"]
     image: ollama/ollama:0.40.24
     restart: unless-stopped
     environment:
@@ -33,6 +34,7 @@ services:
       retries: 30
     networks: [private, bootstrap]
   ollama-init:
+    profiles: ["llm"]
     image: ollama/ollama:0.40.24
     entrypoint: ["ollama", "pull", "qwen2.5:1.5b-instruct"]
     environment:
@@ -42,13 +44,15 @@ services:
         condition: service_healthy
     networks: [private]
   semantic-init:
+    profiles: ["semantic"]
     build: .
-    command: ["python", "-m", "scripts.prepare_semantic", "--pg"]
+    command: ["python", "-m", "scripts.prepare_semantic", "--pg", "--collection", "all"]
     environment:
       DATABASE_URL: postgresql://noria:${POSTGRES_PASSWORD}@db:5432/noria
       NORIA_E5_MODEL_DIR: /srv/instance/models/multilingual-e5-small
     volumes:
       - e5_models:/srv/instance/models
+      - branding_index:/srv/instance/branding_index
     depends_on:
       db:
         condition: service_healthy
@@ -56,13 +60,14 @@ services:
   app:
     build: .
     restart: unless-stopped
-    ports: ["127.0.0.1:8000:8000"]
     environment:
       DATABASE_URL: postgresql://noria:${POSTGRES_PASSWORD}@db:5432/noria
       NORIA_API_TOKEN: ${NORIA_API_TOKEN:?configure}
-      NORIA_PUBLIC: "1"
+      NORIA_PUBLIC: ${NORIA_PUBLIC:-0}
+      NORIA_KNOWLEDGE_MODE: ${NORIA_KNOWLEDGE_MODE:-lab}
+      NORIA_SEMANTIC_ENABLED: ${NORIA_SEMANTIC_ENABLED:-0}
       NORIA_WORKSPACE_TOKENS_JSON: ${NORIA_WORKSPACE_TOKENS_JSON:-}
-      NORIA_LLM_ENABLED: "1"
+      NORIA_LLM_ENABLED: ${NORIA_LLM_ENABLED:-0}
       NORIA_LLM_BASE_URL: http://ollama:11434
       NORIA_LLM_MODEL: qwen2.5:1.5b-instruct
       NORIA_WEB_ENABLED: "0"
@@ -71,24 +76,38 @@ services:
       NORIA_RATE_LIMIT: "120"
     volumes:
       - e5_models:/srv/instance/models:ro
+      - branding_index:/srv/instance/branding_index:ro
     depends_on:
       db:
         condition: service_healthy
-      ollama-init:
-        condition: service_completed_successfully
-      semantic-init:
-        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
       interval: 15s
       timeout: 5s
       retries: 10
     networks: [private]
+  gateway:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8080"]
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [private, ingress]
 networks:
   private:
     internal: true
   bootstrap: {}
+  ingress: {}
 volumes:
   dbdata:
   ollama_models:
   e5_models:
+  branding_index:

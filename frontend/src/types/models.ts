@@ -35,6 +35,7 @@ export type Stats = {
   researched: number;
 };
 export type Service = {
+  scope_status?: string;
   id: string;
   name: string;
   family: string;
@@ -104,6 +105,8 @@ export type Ask = {
   source: string;
 };
 export type Health = {
+  version?: string;
+  branding_semantic_configured?: boolean;
   llm_configured: boolean;
   web_configured: boolean;
   database: string;

@@ -1,6 +1,9 @@
 """Browser end-to-end with synthetic CSV exclusively in temporary database."""
 
 import os, tempfile, subprocess, time, sys, pathlib, urllib.request
+from io import BytesIO
+from zipfile import ZipFile
+from playwright.sync_api import expect
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -12,6 +15,9 @@ with tempfile.TemporaryDirectory() as scratch:
         "NORIA_WORKSPACE_TOKENS_JSON": "",
         "NORIA_PUBLIC": "0",
         "NORIA_LLM_ENABLED": "0",
+        "NORIA_SEED_REFERENCE": "1",
+        "NORIA_KNOWLEDGE_MODE": "lab",
+        "DATABASE_URL": "",
     }
     server = subprocess.Popen(
         [
@@ -30,7 +36,7 @@ with tempfile.TemporaryDirectory() as scratch:
         stderr=subprocess.DEVNULL,
     )
     try:
-        for _ in range(50):
+        for _ in range(100):
             try:
                 urllib.request.urlopen("http://127.0.0.1:8765/api/health", timeout=1)
                 break
@@ -67,6 +73,16 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("ACME TEST FIXTURE", exact=True).wait_for()
             page.get_by_role("button", name="Analisar ACME TEST FIXTURE").click()
             page.get_by_role("heading", name="ACME TEST FIXTURE").wait_for()
+            # R64–R69: adaptive discovery starts with an unknown inventory and remains local.
+            page.get_by_label("Objetivo da empresa", exact=True).fill("Organizar atendimento")
+            page.get_by_label("Principal área a investigar").select_option("conversion")
+            page.get_by_role("button", name="Salvar diagnóstico e próxima pergunta").click()
+            page.get_by_role("heading", name="Próxima pergunta SPIN").wait_for()
+            expect(
+                page.get_by_role("heading", name="Próxima pergunta SPIN").locator(
+                    "xpath=following-sibling::p[1]"
+                )
+            ).to_have_text("Como a equipe acompanha solicitações até a decisão do cliente?")
             # R22–R25: SDR fixture. Intercept both external destinations; never send or open a real account.
             links = []
 
@@ -212,11 +228,159 @@ with tempfile.TemporaryDirectory() as scratch:
             assert links[-1].startswith("https://wa.me/5583900000000?")
             popup.close()
             page.screenshot(path=str(ROOT / "docs" / "chat-preview.png"), full_page=True)
+            # R37–R41: textual branding workspace, approved handoff and no network fetch.
+            page.get_by_role("button", name="Branding", exact=True).click()
+            page.get_by_role("button", name="Nova marca", exact=True).click()
+            page.get_by_label("Nome da marca", exact=True).fill("MARCA E2E FIXTURE")
+            page.get_by_label("Objetivo do projeto", exact=True).fill(
+                "Facilitar pedidos de orçamento"
+            )
+            page.get_by_label("Vincular contato do CRM (opcional)").select_option(
+                label="EMPRESA E2E FIXTURE · CRM E2E FIXTURE"
+            )
+            page.get_by_role("button", name="Salvar marca").click()
+            page.get_by_role("heading", name="MARCA E2E FIXTURE").wait_for()
+            page.get_by_label("O que deseja analisar?").fill("Analise a marca pelo site")
+            page.get_by_role("button", name="Gerar análise de marca").click()
+            page.get_by_text("Não há material analisável.", exact=False).wait_for()
+            assert page.get_by_role("button", name="Aprovar diagnóstico").count() == 0
+            page.get_by_role("button", name="Adicionar evidência").click()
+            page.get_by_label("Tipo de evidência").select_option("bio")
+            page.get_by_label("Título da evidência").fill("Bio fixture")
+            page.get_by_label("Material colado / descrição").fill(
+                "Qualidade, inovação e excelência"
+            )
+            page.get_by_label("Origem declarada (texto ou URL)").fill(
+                "https://exemplo.invalid/fixture"
+            )
+            page.get_by_role("button", name="Salvar evidência").click()
+            page.get_by_text("Evidência registrada e versionada.").wait_for()
+            page.get_by_label("O que deseja analisar?").fill(
+                "Qual a prioridade para melhorar a bio?"
+            )
+            page.get_by_role("button", name="Gerar análise de marca").click()
+            page.get_by_role("heading", name="Clareza da oferta no recorte").wait_for()
+            page.get_by_role("heading", name="Fontes conceituais").wait_for()
+            assert page.get_by_text("Sem nota", exact=True).is_visible()
+            page.get_by_label("Revisei as evidências e as recomendações.").check()
+            page.get_by_role("button", name="Aprovar diagnóstico").click()
+            page.get_by_role("button", name="Levar contexto ao chat comercial").wait_for()
+            page.screenshot(path=str(ROOT / "docs" / "branding-preview.png"), full_page=True)
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(350)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            page.get_by_role("button", name="Levar contexto ao chat comercial").click()
+            page.get_by_text(
+                "Contexto do diagnóstico revisado de branding.", exact=False
+            ).wait_for()
+            assert (
+                "Facilitar pedidos de orçamento"
+                in page.get_by_label("Mensagem ao assistente").input_value()
+            )
+            assert (
+                "CRM E2E FIXTURE"
+                in page.get_by_label("Contato do CRM").locator("option:checked").inner_text()
+            )
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_label("Mensagem comercial pronta").wait_for()
+            assert "marca" in page.get_by_label("Mensagem comercial pronta").input_value()
+            # No real destination opened by branding or handoff; the existing manual link gate remains.
+            assert page.get_by_role("button", name="Preparar link do WhatsApp").is_disabled()
+            # R42/R44: an indirect refusal suppresses old drafts and blocks future messages.
+            page.get_by_label("Mensagem ao assistente").fill(
+                "O cliente pediu para não ser mais contatado."
+            )
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
+            assert page.get_by_label("Mensagem comercial pronta").count() == 0
+            assert page.get_by_role("link", name="Abrir WhatsApp com mensagem").count() == 0
+            page.get_by_role("button", name="Nova conversa").click()
+            page.get_by_label("Mensagem ao assistente").fill("Prepare outra mensagem")
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
+            assert page.get_by_label("Mensagem comercial pronta").count() == 0
+            # Persisted project and report survive reload.
+            page.reload(wait_until="networkidle")
+            page.get_by_role("button", name="Assistente", exact=True).click()
+            page.get_by_role("button", name="Branding", exact=True).click()
+            page.get_by_label("Selecionar marca").select_option(label="MARCA E2E FIXTURE")
+            page.get_by_role("heading", name="MARCA E2E FIXTURE").wait_for()
+            page.get_by_role("heading", name="Clareza da oferta no recorte").wait_for()
+            page.get_by_role("button", name="Chat comercial", exact=True).click()
             # Verify chat remains available and responsive on mobile.
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
             page.set_viewport_size({"width": 1440, "height": 900})
+            # R70–R76: separate synthetic contact; repeated TXT re-export, contextual reply, no real sending.
+            page.get_by_role("button", name="CRM", exact=True).click()
+            page.get_by_role("button", name="Novo contato").click()
+            page.get_by_label("Nome do contato", exact=True).fill("CONVERSA E2E FIXTURE")
+            page.get_by_label("Empresa", exact=True).fill("EMPRESA CONVERSA FIXTURE")
+            page.get_by_label("Resumo da interação já realizada").fill(
+                "Histórico sintético autorizado"
+            )
+            page.get_by_role("button", name="Salvar contato", exact=True).click()
+            page.get_by_role("heading", name="Copiloto WhatsApp").wait_for()
+            history_txt = "01/12/2026 09:00 - Operador Fixture: Olá\n01/12/2026 09:01 - Cliente Fixture: Acho caro o tráfego pago.\n".encode()
+
+            def import_history(name, content=history_txt):
+                page.get_by_label("Arquivo de conversa").set_input_files(
+                    {
+                        "name": name,
+                        "mimeType": "application/zip" if name.endswith(".zip") else "text/plain",
+                        "buffer": content,
+                    }
+                )
+                page.get_by_role("button", name="Conferir arquivo").click()
+                page.get_by_label("Qual participante é o cliente?").select_option("Cliente Fixture")
+                page.get_by_label(
+                    "Confirmo identidade, fuso, papel dos participantes e autorização para armazenamento privado desta conversa."
+                ).check()
+                page.get_by_role("button", name="Importar e atualizar memória").click()
+
+            import_history("chat.txt")
+            page.get_by_text("2 novas · 0 já conhecidas · 2 únicas no CRM").wait_for()
+            import_history("reexport.txt")
+            page.get_by_text("0 novas · 2 já conhecidas · 2 únicas no CRM").wait_for()
+            extended = (
+                history_txt
+                + "01/12/2026 09:02 - Cliente Fixture: Preciso entender o investimento.\n".encode()
+            )
+            buf = BytesIO()
+            with ZipFile(buf, "w") as archive:
+                archive.writestr("historico.txt", extended)
+            import_history("reexport.zip", buf.getvalue())
+            page.get_by_text("1 novas · 2 já conhecidas · 3 únicas no CRM").wait_for()
+            import_history("reexport-renomeado.zip", buf.getvalue())
+            page.get_by_text("0 novas · 3 já conhecidas · 3 únicas no CRM").wait_for()
+            page.get_by_role("button", name="Ver mensagens").click()
+            page.get_by_text("Preciso entender o investimento.", exact=True).wait_for()
+            page.get_by_role("button", name="Analisar conversa e preparar orientação").click()
+            page.get_by_label("Mensagem pronta para revisão").wait_for()
+            assert "investimento" in page.get_by_label("Mensagem pronta para revisão").input_value()
+            assert page.get_by_role("button", name="Abrir WhatsApp", exact=True).is_disabled()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(250)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            page.set_viewport_size({"width": 1440, "height": 900})
+            refusal = (
+                extended
+                + "01/12/2026 09:03 - Cliente Fixture: Não me mande mais mensagens.\n".encode()
+            )
+            import_history("recusa.txt", refusal)
+            page.get_by_text("1 novas · 3 já conhecidas · 4 únicas no CRM").wait_for()
+            page.get_by_text("Contato bloqueado ou em revisão.", exact=False).wait_for()
+            assert page.get_by_role(
+                "button", name="Analisar conversa e preparar orientação"
+            ).is_disabled()
+            assert page.get_by_label("Mensagem pronta para revisão").count() == 0
+            page.get_by_text("Excluir histórico importado", exact=True).click()
+            page.get_by_label("Confirmo a exclusão do histórico.").check()
+            page.get_by_role("button", name="Excluir histórico", exact=True).click()
+            page.get_by_text("0 mensagens", exact=True).wait_for()
+            page.get_by_text("Contato bloqueado ou em revisão.", exact=False).wait_for()
             page.get_by_role("button", name="Visão geral", exact=True).click()
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
@@ -228,8 +392,16 @@ with tempfile.TemporaryDirectory() as scratch:
             browser.close()
             assert not errors, errors
         print(
-            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno, chat comercial multi-turn com referências e link autorizado e mobile sem overflow."
+            "PASS E2E: referência 5000, importação CSV, busca, diagnóstico, interação real simulada apenas no fixture, consulta delimitada por base, retorno à referência, busca experimental, SDR e CRM autorizados (links interceptados), guia de objeção, lembrete interno, chat comercial multi-turn com referências, link autorizado, workspace branding, abstenção, revisão, handoff e persistência; mobile sem overflow."
         )
+    except Exception:
+        # Synthetic-only screenshot; do not emit DOM dumps containing real data.
+        if "page" in locals() and not page.is_closed():
+            try:
+                page.screenshot(path=str(ROOT / "docs" / "e2e-failure.png"), full_page=True)
+            except Exception:
+                pass
+        raise
     finally:
         server.terminate()
         server.wait(timeout=5)

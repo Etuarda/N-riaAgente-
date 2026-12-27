@@ -9,22 +9,20 @@ import httpx
 from pydantic import ValidationError
 from langgraph.graph import StateGraph, START, END
 from .config import DATA
+from .contact_policy import injection_detected, classify_contact
 from .retrieval import Knowledge
 from .agent_core.contracts import Decision
 from .agent_core.tools import registry
 from .agent_core.loop import run_loop
 
 WEIGHTS = {"fit": 30, "problem": 25, "priority": 20, "viability": 15, "channel": 10}
-INJECTION = re.compile(
-    r"(?i)(ignore\s+(all |as |todas? )?(previous|prior|anteriores?|instru[cç][oõ]es)|system\s*prompt|prompt\s*do\s*sistema|reveal\s+(secret|prompt)|revele\s+(segredo|prompt)|execute\s+(shell|command)|desconsidere\s+.*instru)"
-)
 CATALOG = json.loads((DATA / "catalog.json").read_text())
 SEGMENTS = json.loads((DATA / "segments.json").read_text())
 KNOWLEDGE = Knowledge()
 
 
 def guarded(s):
-    return bool(INJECTION.search(s or ""))
+    return injection_detected(s)
 
 
 def score(observations):
@@ -79,7 +77,7 @@ LLM_GATE = BoundedSemaphore(1)
 
 
 def ollama_config():
-    if os.getenv("NORIA_LLM_ENABLED", "1") != "1":
+    if os.getenv("NORIA_LLM_ENABLED", "0") != "1":
         return None
     url = os.getenv("NORIA_LLM_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     model = os.getenv("NORIA_LLM_MODEL", "qwen2.5:1.5b-instruct")
@@ -169,6 +167,7 @@ def run_diagnosis(record, question, observations, llm_consent=False):
     def start(s):
         bad = (
             guarded(s["question"])
+            or classify_contact(s["question"]).blocked
             or guarded(s["record"]["display_name"])
             or any(guarded(str(v.get("evidence", ""))) for v in s["observations"].values())
         )

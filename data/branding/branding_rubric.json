@@ -1,0 +1,186 @@
+{
+  "rubric_id": "noria_brand_score",
+  "version": "0.1.0",
+  "status": "draft_pending_owner_review",
+  "scale": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "minimum_coverage": 0.7,
+  "minimum_evaluated_criteria": 4,
+  "criteria": [
+    {
+      "criterion_id": "positioning",
+      "label": "Posicionamento",
+      "weight": 20,
+      "evidence_requirements": [
+        "briefing de oferta e público",
+        "amostra de comunicação"
+      ],
+      "anchors": {
+        "0": "Oferta contraditória ou categoria comprovadamente indefinida",
+        "1": "Oferta identificável, mas público ou contexto incoerente",
+        "2": "Categoria e público identificáveis, ainda genéricos",
+        "3": "Categoria, público e contexto claros e coerentes",
+        "4": "Foco claro, consistente em amostras e validado por evidência de público"
+      },
+      "card_ids": [
+        "POS-01",
+        "POS-04"
+      ]
+    },
+    {
+      "criterion_id": "value",
+      "label": "Proposta de valor",
+      "weight": 15,
+      "evidence_requirements": [
+        "oferta declarada",
+        "mensagem e prova se houver"
+      ],
+      "anchors": {
+        "0": "Benefício explicitamente incompatível com a oferta",
+        "1": "Lista de atributos sem benefício claro",
+        "2": "Benefício compreensível, sem evidência ou delimitação suficiente",
+        "3": "Benefício relevante e condicionado a capacidade real",
+        "4": "Benefício claro, verificável e validado com evidência pertinente"
+      },
+      "card_ids": [
+        "POS-03"
+      ]
+    },
+    {
+      "criterion_id": "visual",
+      "label": "Identidade visual",
+      "weight": 15,
+      "evidence_requirements": [
+        "ao menos duas peças comparáveis",
+        "guia existente se disponível"
+      ],
+      "anchors": {
+        "0": "Conflito observado grave com guia ou leitura de elemento essencial",
+        "1": "Variações observadas tornam reconhecimento difícil",
+        "2": "Há sinais reconhecíveis, com inconsistências localizadas",
+        "3": "Aplicações coerentes e hierarquia adequada no material",
+        "4": "Aplicações coerentes e legíveis em formatos testados"
+      },
+      "card_ids": [
+        "VIS-01",
+        "VIS-02",
+        "VIS-03"
+      ]
+    },
+    {
+      "criterion_id": "verbal",
+      "label": "Identidade verbal",
+      "weight": 10,
+      "evidence_requirements": [
+        "duas amostras textuais",
+        "tom declarado ou briefing"
+      ],
+      "anchors": {
+        "0": "Mensagens essenciais explicitamente contraditórias",
+        "1": "Textos vagos ou inconsistentes nas amostras",
+        "2": "Tom reconhecível com lacunas de clareza",
+        "3": "Tom e promessas consistentes com objetivo",
+        "4": "Regras replicáveis, amostras consistentes e teste de compreensão"
+      },
+      "card_ids": [
+        "VER-01",
+        "VER-03",
+        "VER-04"
+      ]
+    },
+    {
+      "criterion_id": "presence",
+      "label": "Presença digital",
+      "weight": 10,
+      "evidence_requirements": [
+        "capturas fornecidas dos canais em escopo",
+        "objetivo dos canais"
+      ],
+      "anchors": {
+        "0": "Artefatos mostram informação essencial contraditória",
+        "1": "Informação essencial observada é difícil de localizar",
+        "2": "Serviço/canal reconhecível, caminho incompleto no recorte",
+        "3": "Informação e caminhos claros nos canais avaliados",
+        "4": "Canais coerentes e caminhos verificados por teste fornecido"
+      },
+      "card_ids": [
+        "DIG-B01",
+        "DIG-B02"
+      ]
+    },
+    {
+      "criterion_id": "differentiation",
+      "label": "Diferenciação",
+      "weight": 10,
+      "evidence_requirements": [
+        "oferta",
+        "alternativas declaradas ou materiais comparáveis"
+      ],
+      "anchors": {
+        "0": "Proposta contradiz fatos conhecidos sobre alternativas",
+        "1": "Diferencial reivindicado indistinguível no material comparado",
+        "2": "Diferencial candidato, relevância não validada",
+        "3": "Diferença clara e sustentada por capacidade informada",
+        "4": "Diferença relevante comprovada por validação contextual"
+      },
+      "card_ids": [
+        "POS-02",
+        "POS-03"
+      ]
+    },
+    {
+      "criterion_id": "journey",
+      "label": "Jornada e conversão",
+      "weight": 15,
+      "evidence_requirements": [
+        "fluxo ou capturas com ação de usuário",
+        "objetivo da jornada"
+      ],
+      "anchors": {
+        "0": "Fluxo completo observado impede ação principal",
+        "1": "Etapas observadas mostram barreira grave",
+        "2": "Caminho identificável, com fricção observada",
+        "3": "Caminho e CTA compatíveis com objetivo observado",
+        "4": "Caminho validado por teste ou métrica contextual fornecida"
+      },
+      "card_ids": [
+        "DIG-B02",
+        "DIG-B04"
+      ]
+    },
+    {
+      "criterion_id": "governance",
+      "label": "Consistência e governança",
+      "weight": 5,
+      "evidence_requirements": [
+        "materiais comparáveis",
+        "versão de guia ou decisões informadas"
+      ],
+      "anchors": {
+        "0": "Materiais demonstram conflito com decisões aprovadas",
+        "1": "Decisões conflitantes sem responsável identificado",
+        "2": "Regras básicas informadas com lacunas de aplicação",
+        "3": "Versões e regras claras nas amostras",
+        "4": "Regras, aprovação e revisão documentadas e aplicadas"
+      },
+      "card_ids": [
+        "STR-B04",
+        "GOV-B01"
+      ]
+    }
+  ],
+  "rules": {
+    "score": "100 * sum(weight*score/4 over evaluated) / sum(weight over evaluated)",
+    "coverage": "sum(weight over evaluated)/sum(weight over applicable)",
+    "unknown": "score=null, status=insufficient_evidence; counts toward applicable coverage denominator",
+    "not_applicable": "score=null, status=not_applicable; exclusion requires explicit scope justification and human confirmation; excluded from denominator",
+    "gate": "suppress global score unless coverage >= 0.70 AND >= 4 evaluated criteria AND denominator > 0",
+    "meaning": "Resumo descritivo exploratório, não probabilidade de compra, brand equity medido, conversão nem certificação. Nunca comparar avaliações com recortes/rubricas diferentes sem ressalva.",
+    "grading": "Cada critério avaliado: ID, nota inteira, evidências pertinentes, justificativa específica, data, versão e confiança qualitativa. Use menor âncora integralmente sustentada se houver dúvida; nota zero só para deficiência observada; ausência não é zero. Não premiar afirmativas do modelo."
+  }
+}

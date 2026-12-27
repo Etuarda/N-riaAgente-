@@ -1,0 +1,31 @@
+{
+  "version": "0.1.0",
+  "date": "2026-12-20",
+  "source": "Pacote autoral de branding fornecido e autorizado pela proprietária, com links internos removidos.",
+  "approval_status": "candidato; uso exploratório e revisão humana",
+  "index_only": [
+    "data/branding/branding_knowledge.jsonl"
+  ],
+  "files": [
+    {
+      "name": "data/branding/branding_knowledge.jsonl",
+      "sha256": "dea87a689a1e7f2813eee04e4fa0f8e2f2cc0fdab8d7e24449b516efa8925a25"
+    },
+    {
+      "name": "data/branding/branding_knowledge_schema.json",
+      "sha256": "eebeddbe0aa77f790cd415c4f6772c7c3d16ad70407216d094a8877e5f2e0673"
+    },
+    {
+      "name": "data/branding/branding_rubric.json",
+      "sha256": "e8549e0a2914f08a2fbe46e392eb4064ab3297399cb7dcd771030705239377ac"
+    },
+    {
+      "name": "data/branding/branding_references.json",
+      "sha256": "dd8409a611db75cf6001eeafa49484b9b3aa0735f7d3af9ac672f81099b1014e"
+    },
+    {
+      "name": "tests/fixtures/branding_golden.jsonl",
+      "sha256": "d9a4c323d5c8238c68bbd63c8e4b714dab42c9e8049b59b43ad7a3f6766ccf4a"
+    }
+  ]
+}

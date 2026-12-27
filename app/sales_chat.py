@@ -4,22 +4,27 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Literal
 import json
+import os
 import re
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from .agent import KNOWLEDGE, LLM_GATE, guarded, ollama_config
 from .config import DATA
+from .contact_policy import classify_contact
 from .crm import SERVICES
 from .storage import norm
+from .governance import eligible, operating_mode
+from . import specialists
 
 REFERENCES = {
     r["reference_id"]: r
     for r in json.loads((DATA / "noria_references_v1.json").read_text())["references"]
 }
+REFERENCES.update(specialists.REFERENCES)
 BOOKS = {
     i
     for i, r in REFERENCES.items()
-    if r["reference_kind"] == "bibliografia_comercial_sem_texto_integral"
+    if r.get("reference_kind") == "bibliografia_comercial_sem_texto_integral"
 }
 CARDS = {c["chunk_id"]: c for c in KNOWLEDGE.cards}
 PROMPT = (Path(__file__).parent / "agent_core" / "prompts" / "sales_chat_v1.txt").read_text()
@@ -35,6 +40,7 @@ class ChatInput(BaseModel):
     crm_contact_id: str = Field(default="", max_length=80)
     channel: Literal["whatsapp", "instagram", "email", "other"] = "whatsapp"
     llm_consent: bool = True
+    use_conversation: bool = True
 
 
 class Recommendation(BaseModel):
@@ -73,6 +79,16 @@ INTENTS = {
     "strategy": ("EST-02", "estratégia vendas perfil cliente ideal valor"),
 }
 SERVICE_QUERY = (
+    (("imposto de renda", "declaracao de renda", "contabil", "contador", "irpf"), "AC-01"),
+    (("auditoria de campanha", "roas", "custo por lead", "cpl", "mensuracao de campanha"), "PM-02"),
+    (
+        ("trafego pago", "meta ads", "google ads", "anuncios", "campanha paga", "remarketing"),
+        "PM-01",
+    ),
+    (("planejamento editorial", "ebook", "e-book", "planejamento de conteudo"), "MK-02"),
+    (("seo local", "perfil da empresa", "google meu negocio"), "PD-02"),
+    (("identidade visual", "direcao de arte", "brand book"), "BR-02"),
+    (("branding", "posicionamento de marca", "estrategia de marca"), "BR-01"),
     (("criativ", "arte para", "posts", "conteudo visual", "social media"), "MK-01"),
     (("landing page", "site", "pagina de vendas"), "PD-01"),
     (("trafego", "captacao de leads", "captacao digital", "landing de campanha"), "CD-01"),
@@ -90,13 +106,7 @@ def input_safe(payload: ChatInput):
 
 
 def refusal(text):
-    # Detect explicit opt-out, not ordinary purchase objection.
-    return bool(
-        re.search(
-            r"\b(nao (?:me )?(?:contate|contatar|mande|envie|enviar|ligue)|pare de (?:mandar|enviar|entrar em contato)|retire meu (?:numero|contato)|remova meu (?:numero|contato)|nao quero receber|nao tenho interesse em (?:novas mensagens|receber)|stop messaging|opt.out)\b",
-            norm(text),
-        )
-    )
+    return classify_contact(text).blocked
 
 
 def detect(question, history, contact):
@@ -146,6 +156,16 @@ def detect(question, history, contact):
         ),
     )
     intent = next((i for i, terms in rules if any(t in text for t in terms)), "strategy")
+    if current.startswith("crie uma abordagem consultiva de qualificacao"):
+        intent = "discovery"
+    if intent == "strategy" and contact:
+        intent = {
+            "price": "price",
+            "time": "time",
+            "trust": "trust",
+            "provider": "provider",
+            "priority": "time",
+        }.get(contact.get("objection"), intent)
     if intent == "strategy" and contact:
         intent = {
             "proposta": "followup",
@@ -169,7 +189,8 @@ def retrieve(payload, intent, service):
     query = " ".join(
         [theme, (service or {}).get("name", ""), *payload.history[-2:], payload.question]
     )[-2500:]
-    retrieved = KNOWLEDGE.search(query, k=8)
+    strategy = "diverse" if os.getenv("NORIA_CHAT_RETRIEVAL") == "diverse" else "baseline"
+    retrieved = KNOWLEDGE.search(query, k=8, strategy=strategy)
     ids = list(
         dict.fromkeys(
             [anchor, *[c["chunk_id"] for c in retrieved if BOOKS.intersection(c["reference_ids"])]]
@@ -199,6 +220,13 @@ def citation(card):
 
 # Value statements of actual service scope, not unsupported results.
 BENEFIT = {
+    "MK-02": "avaliar necessidades de planejamento e materiais de comunicação",
+    "PM-01": "avaliar a estrutura de aquisição e o atendimento antes de investir em mídia",
+    "PM-02": "entender como as campanhas são medidas e onde investigar gargalos",
+    "AC-01": "entender se existe interesse em encaminhamento a um profissional contábil",
+    "PD-02": "avaliar descoberta local e mensuração",
+    "BR-01": "entender como a marca apresenta sua oferta e clarear o posicionamento",
+    "BR-02": "avaliar uma direção visual coerente com os objetivos declarados",
     "MK-01": "planejar peças visuais alinhadas ao objetivo da comunicação",
     "PD-01": "organizar a apresentação dos serviços e facilitar o caminho de contato",
     "CD-01": "estruturar uma jornada de captação e acompanhamento",
@@ -395,13 +423,17 @@ def model_compose(payload, intent, service, cards, contact):
         LLM_GATE.release()
 
 
-def chat(payload: ChatInput, contact=None, blocked=False):
+def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None):
     if not input_safe(payload):
         raise ValueError("Entrada bloqueada ou histórico inválido.")
-    if blocked or refusal(" ".join([*payload.history, payload.question])):
+    contact_signal = classify_contact(" ".join([*payload.history, payload.question])).signal
+    if blocked or contact_signal != "none":
         return {
             "status": "blocked",
-            "answer": "O contato está bloqueado ou solicitou que não seja contatado. Respeite a decisão; nenhuma mensagem comercial será preparada.",
+            "answer": "Há bloqueio ou sinal de recusa de contato. Nenhuma mensagem comercial será preparada; registre ou revise a decisão no CRM.",
+            "contact_signal": contact_signal,
+            "commercial_state": commercial_state,
+            "crm_contact_id": payload.crm_contact_id,
             "draft": "",
             "recommendations": [],
             "sources": [citation(CARDS["OBJ-06"])],
@@ -411,6 +443,36 @@ def chat(payload: ChatInput, contact=None, blocked=False):
         }
     intent, service, revise = detect(payload.question, payload.history, contact)
     cards, retrieval_mode = retrieve(payload, intent, service)
+    if not cards or not all(eligible("sales", c["chunk_id"]) for c in cards):
+        return {
+            "status": "approval_required",
+            "answer": "O corpus precisa de aprovação para uso no piloto.",
+            "draft": "",
+            "recommendations": [],
+            "sources": [],
+            "draft_card_ids": [],
+            "mode": "blocked",
+            "next_question": "",
+            "crm_contact_id": payload.crm_contact_id,
+            "commercial_state": commercial_state,
+        }
+    if (
+        service
+        and operating_mode() == "pilot"
+        and not specialists.select(service["id"], service["name"], 1)
+    ):
+        return {
+            "status": "approval_required",
+            "answer": "Corpus especializado aguarda aprovação para este serviço.",
+            "draft": "",
+            "recommendations": [],
+            "sources": [],
+            "draft_card_ids": [],
+            "mode": "blocked",
+            "next_question": "",
+            "crm_contact_id": payload.crm_contact_id,
+            "commercial_state": commercial_state,
+        }
     result, mode = model_compose(payload, intent, service, cards, contact)
     if result is None:
         result = fallback(payload, intent, service, cards, revise)
@@ -423,6 +485,7 @@ def chat(payload: ChatInput, contact=None, blocked=False):
     data.update(
         {
             "status": "review_required",
+            "corpus_mode": operating_mode(),
             "mode": mode if mode == "llm_validated" else "rag_fallback",
             "model_status": mode,
             "intent": intent,
@@ -431,6 +494,34 @@ def chat(payload: ChatInput, contact=None, blocked=False):
             "reference_policy": "Orientações autorais do playbook NÓRIA fundamentadas em referências conceituais; os textos integrais dos livros não foram indexados.",
             "prompt_version": PROMPT_VERSION,
             "crm_contact_id": payload.crm_contact_id,
+            "commercial_state": commercial_state,
+            "contact_signal": contact_signal,
         }
     )
+    if service:
+        expert_cards = specialists.select(service["id"], INTENTS[intent][1] + " " + service["name"])
+        # Additional guidance remains visibly separate from evidence and approved deliverables.
+        if expert_cards:
+            data["sources"].extend(specialists.citation(c) for c in expert_cards)
+            data["answer"] += " Orientação especializada: " + expert_cards[0]["principle"]
+            if intent == "discovery" and not revise:
+                data["next_question"] = expert_cards[0]["question"]
+        if service.get("scope_status") != "approved_working_scope":
+            data["answer"] += (
+                " Escopo proposto: confirme capacidade e responsabilidades antes de ofertar."
+            )
+            if service["id"] == "AC-01":
+                data["draft"] = (
+                    "Você gostaria de conversar com um profissional contábil sobre a sua necessidade? Posso verificar a possibilidade de encaminhamento, se for do seu interesse."
+                )
+            elif service["id"].startswith("PM-") and intent in (
+                "proposal",
+                "closing",
+                "initial",
+                "discovery",
+                "strategy",
+            ):
+                data["draft"] = (
+                    "Antes de sugerir investimento em anúncios, gostaria de entender como funciona a captação e o acompanhamento de contatos hoje. Podemos conversar sobre isso?"
+                )
     return data

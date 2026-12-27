@@ -1,4 +1,4 @@
-# Requisitos e aceitação (EARS) — v0.6
+# Requisitos e aceitação (EARS) — v0.7
 | ID | Requisito | Evidência de aceitação |
 |---|---|---|
 | R01 | Quando CSV válido for informado, mostrar cabeçalhos, contagem e prévia e permitir mapeamento opcional. | test_csv_arbitrary_mapping_search_and_profile; browser import. |
@@ -39,5 +39,30 @@
 | R34 | Quando inferência local for autorizada, validar esquema, técnica principal, IDs, limites e guardrails; se indisponível ou rejeitada, apresentar composição controlada e motivo. | test_R34_provider_and_bad_citations_fallback; smoke Ollama. |
 | R35 | Quando vincular contato do CRM, verificar autorização e workspace, respeitar bloqueio/opt-out e reutilizar link de canal previamente revisado; nunca enviar nem registrar entrega automaticamente. | test_R35_crm_scope_no_send_and_optout; E2E. |
 
+| R36 | Quando recuperar conhecimento de branding ou vendas, selecionar coleção allowlisted e manter corpus/índice/hash próprios, sem busca de evidências privadas ou fixtures. | test_R36_collection_provenance_and_corpus_preserved; benchmark E5/PG. |
+| R37 | Ao cadastrar, consultar, editar, versionar ou apagar marca/evidência/análise, exigir workspace autenticado, vínculo CRM autorizado, seleção exclusiva do projeto; impedir análise de versão substituída e remover derivados de evidência excluída. | test_R37_crud_revision_delete_and_isolation; E2E; PG smoke. |
+| R38 | Quando gerar auditoria, usar apenas materiais colados, distinguir declaração, observação e hipótese, validar IDs, citar referencias conceituais, não acessar URLs ou fingir análise visual; sem material, solicitar evidência. | test_R38_evidence_only_sources_and_abstention; E2E. |
+| R39 | Ao pontuar, exigir nota humana 0–4, confirmação, justificativa e tipos de evidência pertinentes; omitir nota geral sem cobertura 70% e quatro critérios; ausência não é zero. | test_R39_human_rubric_coverage_and_relevant_evidence. |
+| R40 | Quando operador aprovar diagnóstico com evidência em versão atual, permitir handoff explícito ao comercial, sem excerto bruto, alteração de estágio ou envio; opt-out bloqueia. | test_R40_review_and_handoff_respects_crm; E2E. |
+| R41 | Ao avaliar fixtures sintéticas, separar testes de contrato e benchmark de recuperação de avaliação qualitativa; manter dados reais privados e métricas comerciais anteriores. | test_R41_all_synthetic_cases_contracts_not_quality_claim; scripts/evaluate_branding.py. |
+
 ## Fora do escopo
 Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado por LLM, envio automático de mensagens, previsão de conversão sem dados rotulados, publicação de dados importados. CSVs genéricos podem ser consultados; recomendações comerciais são hipóteses condicionais NÓRIA.
+
+| R42 | Quando houver relato direto ou indireto de recusa, impedir geração de rascunho e inferência, conservando referência conceitual; objeções comerciais comuns não devem ser interpretadas como recusa. | test_R42_indirect_explicit_and_ordinary_objections; test_R42_R44_reported_refusal_persists_and_no_model; evaluate_contact_policy. |
+| R43 | Se entrada contiver padrão suspeito de instruções sobrepostas, rejeitar antes da inferência; não prometer detecção completa. | test_R43_injection_paraphrases. |
+| R44 | Quando contato estiver vinculado, persistir suspensão em escopo de workspace, bloquear novas mensagens e links, preservar etapa até evento confirmado; permitir revisão explícita apenas de sinais ambíguos. | test_R42_R44_reported_refusal_persists_and_no_model; test_R44_review_hold_and_confirmed_commercial_state; test_R44_linked_origin_respects_persisted_hold; E2E. |
+| R45 | Quando houver estado comercial, expor projeção de campos confirmados sem notas privadas, sem alteração autônoma de etapa. Exibir mensagens de validação e impedir reaproveitamento de rascunho após bloqueio na sessão. | test_R44_review_hold_and_confirmed_commercial_state; E2E; typecheck. |
+| R46 | Quando MMR estiver explicitamente habilitado, diversificar candidatos de recuperação local com limites e ranking determinístico; não promover sem evidência comparativa. | test_R46_diverse_is_bounded_deterministic; evaluate_retrieval_experimental. |
+
+| R47 | Enquanto o modelo generativo não estiver explicitamente ativado, iniciar e redigir com RAG local sem chamadas Ollama; readiness não depende de modelo desabilitado. Se ativado, indicar indisponibilidade e preservar composição controlada. | test_R47_no_llm_default_and_readiness; test_R47_optional_llm_readiness_requires_model_when_enabled; verificação estrutural Compose. |
+
+## v0.10 — Memória de conversas e corpus especializado
+
+- R70 (event-driven): WHEN o operador autenticado confirmar TXT/ZIP individual, THE SYSTEM SHALL validar tamanho, formato, fuso e os dois autores antes de persistir a conversa no contato selecionado. Rejeitar arquivos inseguros e vínculos inconsistentes.
+- R71 (event-driven): WHEN a conversa for reexportada, THE SYSTEM SHALL reconhecer hash do TXT, identificar sobreposição por fingerprint/ocorrência e incluir somente mensagens novas; replays concorrentes não duplicam. A falta de identificadores originais impõe limites de reconciliação explícitos.
+- R72 (state-driven): WHILE um histórico contiver sinais de recusa detectados do cliente, THE SYSTEM SHALL manter hold e bloquear nova abordagem; a importação não confirma envio, conversão, etapa ou autorização de contato.
+- R73 (ubiquitous): THE SYSTEM SHALL limitar todas as operações ao workspace e contato autenticados, não publicar histórico, não enviar texto importado a LLM/index público e remover mensagens e manifestos a pedido confirmado, preservando recusas e eventos confirmados.
+- R74 (event-driven): WHEN o operador solicitar assistência contextual, THE SYSTEM SHALL recuperar contexto relevante, indicar hipóteses com mensagem de origem, consultar referências aprovadas conforme modo e produzir próximo passo/rascunho revisável ou se abster. Não converter hipóteses em fatos ou proposta automaticamente.
+- R75 (unwanted): IF histórico/cadastro mudar, ou contato estiver bloqueado ou canal não autorizado, THEN THE SYSTEM SHALL rejeitar nova preparação do link vinculado ao rascunho desatualizado; abertura não é envio.
+- R76 (ubiquitous): THE SYSTEM SHALL manter corpus especializado separado dos dados privados e corpus históricos, citar referências conceituais verificáveis, não inventar preços, escopo aprovado ou resultados; gate de aprovação por versão e status de escopos pendentes.

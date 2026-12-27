@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-import os, sqlite3, json, uuid, csv, datetime, unicodedata, re
+import os, sqlite3, json, uuid, csv, datetime, unicodedata, re, hashlib, collections
 from .config import *
 
 
@@ -63,7 +63,11 @@ class Database:
 
     def init(self):
         ddl = [
+            "CREATE TABLE IF NOT EXISTS discovery_snapshots(owner_id TEXT NOT NULL,kind TEXT NOT NULL,scope_id TEXT NOT NULL,target_id TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(owner_id,kind,scope_id,target_id))",
+            "CREATE TABLE IF NOT EXISTS record_holds(owner_id TEXT NOT NULL,identity_key TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(owner_id,identity_key))",
+            "CREATE TABLE IF NOT EXISTS schema_versions(version INTEGER PRIMARY KEY,applied_at TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS datasets(id TEXT PRIMARY KEY,name TEXT NOT NULL,created_at TEXT NOT NULL,source TEXT NOT NULL,headers TEXT NOT NULL,mapping TEXT NOT NULL,rows_count INTEGER NOT NULL,origin TEXT NOT NULL,owner_id TEXT NOT NULL DEFAULT 'local')",
+            "CREATE TABLE IF NOT EXISTS dataset_manifests(dataset_id TEXT PRIMARY KEY REFERENCES datasets(id),payload TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS records(dataset_id TEXT NOT NULL REFERENCES datasets(id),record_id TEXT NOT NULL,ordinal INTEGER NOT NULL,display_name TEXT NOT NULL,segment TEXT NOT NULL,city TEXT NOT NULL,cnpj TEXT,raw TEXT NOT NULL,search_text TEXT NOT NULL,PRIMARY KEY(dataset_id,record_id))",
             "CREATE INDEX IF NOT EXISTS idx_records_ds_segment ON records(dataset_id,segment)",
             "CREATE INDEX IF NOT EXISTS idx_records_ds_ordinal ON records(dataset_id,ordinal)",
@@ -75,6 +79,18 @@ class Database:
             "CREATE INDEX IF NOT EXISTS idx_crm_owner_due ON crm_contacts(owner_id,due_at)",
             "CREATE TABLE IF NOT EXISTS crm_events(id TEXT PRIMARY KEY,contact_id TEXT NOT NULL REFERENCES crm_contacts(id),stage TEXT NOT NULL,channel TEXT NOT NULL,note TEXT NOT NULL,objection TEXT NOT NULL,created_at TEXT NOT NULL,schedule TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS idx_crm_events_contact ON crm_events(contact_id,created_at)",
+            "CREATE TABLE IF NOT EXISTS crm_confirmed_events(event_id TEXT PRIMARY KEY REFERENCES crm_events(id),contact_id TEXT NOT NULL REFERENCES crm_contacts(id),channel TEXT NOT NULL,event_type TEXT NOT NULL,occurred_at TEXT NOT NULL,confirmed_by TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_confirmed_events_contact_time ON crm_confirmed_events(contact_id,occurred_at,channel,event_type)",
+            "CREATE TABLE IF NOT EXISTS crm_contact_holds(contact_id TEXT PRIMARY KEY REFERENCES crm_contacts(id),signal TEXT NOT NULL,created_at TEXT NOT NULL,resolved_at TEXT)",
+            "CREATE TABLE IF NOT EXISTS wa_imports(owner_id TEXT NOT NULL,contact_id TEXT NOT NULL REFERENCES crm_contacts(id) ON DELETE CASCADE,file_hash TEXT NOT NULL,config_hash TEXT NOT NULL,created_at TEXT NOT NULL,parsed_count INTEGER NOT NULL,inserted_count INTEGER NOT NULL,PRIMARY KEY(owner_id,file_hash))",
+            "CREATE TABLE IF NOT EXISTS wa_messages(owner_id TEXT NOT NULL,contact_id TEXT NOT NULL REFERENCES crm_contacts(id) ON DELETE CASCADE,id TEXT NOT NULL,occurred_at TEXT NOT NULL,role TEXT NOT NULL,body TEXT NOT NULL,fingerprint TEXT NOT NULL,occurrence INTEGER NOT NULL,position INTEGER NOT NULL,PRIMARY KEY(owner_id,contact_id,id),UNIQUE(owner_id,contact_id,fingerprint,occurrence))",
+            "CREATE INDEX IF NOT EXISTS idx_wa_messages_timeline ON wa_messages(owner_id,contact_id,occurred_at,position)",
+            "CREATE TABLE IF NOT EXISTS brands(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,name TEXT NOT NULL,objective TEXT NOT NULL,crm_contact_id TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0)",
+            "CREATE INDEX IF NOT EXISTS idx_brands_owner ON brands(owner_id,updated_at)",
+            "CREATE TABLE IF NOT EXISTS brand_evidence(id TEXT PRIMARY KEY,brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,kind TEXT NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,source TEXT NOT NULL,captured_on TEXT,supersedes_id TEXT NOT NULL,created_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_brand_evidence ON brand_evidence(brand_id,created_at)",
+            "CREATE TABLE IF NOT EXISTS brand_audits(id TEXT PRIMARY KEY,brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,revision INTEGER NOT NULL,question TEXT NOT NULL,mode TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,approved_at TEXT)",
+            "CREATE INDEX IF NOT EXISTS idx_brand_audits ON brand_audits(brand_id,created_at)",
             "CREATE TABLE IF NOT EXISTS analyses(id TEXT PRIMARY KEY,dataset_id TEXT NOT NULL,record_id TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,FOREIGN KEY(dataset_id,record_id) REFERENCES records(dataset_id,record_id))",
         ]
         with self.connect() as db:
@@ -92,6 +108,9 @@ class Database:
                     db,
                     "ALTER TABLE datasets ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'local'",
                 )
+            self.sql(
+                db, "INSERT INTO schema_versions VALUES (?,?) ON CONFLICT DO NOTHING", (10, now())
+            )
             exists = self.sql(
                 db, "SELECT id FROM datasets WHERE id=?", (DEFAULT_DATASET,)
             ).fetchone()
@@ -176,6 +195,25 @@ class Database:
                         norm(" ".join(str(v) for v in r.values())),
                     )
                 )
+            ids = collections.Counter(row[6] for row in payload if row[6])
+            supplied_cnpj = mapping.get("cnpj")
+            metadata = {
+                "schema_version": 1,
+                "content_sha256": hashlib.sha256(
+                    j({"headers": headers, "rows": rows, "mapping": mapping}).encode()
+                ).hexdigest(),
+                "row_count": len(rows),
+                "valid_cnpj_count": sum(ids.values()),
+                "invalid_cnpj_count": sum(
+                    bool(r.get(supplied_cnpj, "")) and not valid_cnpj(str(r.get(supplied_cnpj)))
+                    for r in rows
+                )
+                if supplied_cnpj
+                else None,
+                "duplicate_cnpj_rows": sum(n - 1 for n in ids.values() if n > 1),
+                "source": source,
+            }
+            self.sql(db, "INSERT INTO dataset_manifests VALUES (?,?)", (did, j(metadata)))
             sql = "INSERT INTO records VALUES (?,?,?,?,?,?,?,?,?)"
             if self.url:
                 with db.cursor() as cur:

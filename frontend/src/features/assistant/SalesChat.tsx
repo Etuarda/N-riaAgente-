@@ -13,18 +13,26 @@ const examples = [
   "Como aplicar perguntas SPIN em uma reunião de descoberta?",
 ];
 
-export function SalesChat({ llmConfigured }: { llmConfigured: boolean }) {
+export function SalesChat({
+  llmConfigured,
+  initial,
+}: {
+  llmConfigured: boolean;
+  initial?: { question: string; crm_contact_id: string };
+}) {
   const [turns, setTurns] = useState<Turn[]>([]),
-    [query, setQuery] = useState(""),
+    [query, setQuery] = useState(initial?.question || ""),
     [contacts, setContacts] = useState<Contact[]>([]),
-    [contactId, setContactId] = useState(""),
+    [contactId, setContactId] = useState(initial?.crm_contact_id || ""),
     [channel, setChannel] = useState<Channel>("whatsapp"),
-    [useModel, setUseModel] = useState(llmConfigured),
+    [useModel, setUseModel] = useState(false),
+    [useConversation, setUseConversation] = useState(true),
     [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
     [draft, setDraft] = useState("");
   const sequence = useRef(0);
   const latest = useRef<HTMLDivElement>(null);
+  const threadBlocked = turns.some((t) => t.response.status === "blocked");
   const contact = contacts.find((c) => c.id === contactId);
   useEffect(() => {
     let alive = true;
@@ -55,7 +63,8 @@ export function SalesChat({ llmConfigured }: { llmConfigured: boolean }) {
         previous_draft: draft,
         crm_contact_id: contactId,
         channel,
-        llm_consent: useModel,
+        llm_consent: llmConfigured && useModel,
+        use_conversation: useConversation,
       });
       const id = ++sequence.current;
       setTurns((old) => [
@@ -129,18 +138,44 @@ export function SalesChat({ llmConfigured }: { llmConfigured: boolean }) {
             </select>
           </label>
         </div>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={useModel}
-            disabled={!llmConfigured || loading}
-            onChange={(e) => setUseModel(e.target.checked)}
-          />
-          Usar Ollama local para redigir (sem API externa)
-        </label>
+        {contactId && channel === "whatsapp" && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={useConversation}
+              disabled={loading}
+              onChange={(e) => {
+                setUseConversation(e.target.checked);
+                clear();
+              }}
+            />{" "}
+            Usar histórico importado deste contato (quando disponível)
+          </label>
+        )}
+        {llmConfigured ? (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={useModel}
+              disabled={loading}
+              onChange={(e) => setUseModel(e.target.checked)}
+            />
+            Usar modelo local opcional para redigir (sem API externa)
+          </label>
+        ) : (
+          <p className="note">
+            Modo local: RAG e playbook comercial, sem modelo generativo.
+          </p>
+        )}
+        {initial && !turns.length && (
+          <p className="note">
+            Contexto do diagnóstico revisado de branding. Confira a pergunta e o
+            contato antes de enviar ao assistente.
+          </p>
+        )}
         <small className="muted">
-          Se o modelo estiver indisponível, a NÓRIA usa o playbook local. Não
-          cole informações de pacientes ou dados sensíveis de terceiros.
+          As respostas usam o playbook comercial e exigem revisão. Não cole
+          informações de pacientes ou dados sensíveis de terceiros.
         </small>
       </div>
       {!turns.length && (
@@ -178,6 +213,8 @@ export function SalesChat({ llmConfigured }: { llmConfigured: boolean }) {
               contact={contact}
               latest={i === turns.length - 1}
               onDraft={setDraft}
+              threadBlocked={threadBlocked}
+              onHoldResolved={clear}
             />
           </div>
         ))}

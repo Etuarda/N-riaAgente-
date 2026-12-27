@@ -1,7 +1,7 @@
 """Hybrid retrieval with two independently ranked lexical indexes; optional semantic vectors."""
 
 import math, re, collections, json, os
-from .config import DATA
+from .collections import corpus_path
 from .storage import norm
 from .query_analysis import analyze_query
 
@@ -11,9 +11,12 @@ def tokens(t):
 
 
 class Knowledge:
-    def __init__(self):
+    def __init__(self, collection="sales"):
+        self.collection = collection
         self.cards = [
-            json.loads(l) for l in (DATA / "knowledge.jsonl").read_text().splitlines() if l.strip()
+            json.loads(l)
+            for l in corpus_path(collection).read_text(encoding="utf-8").splitlines()
+            if l.strip()
         ]
         self.docs = [tokens(c["title"] + " " + c["text"]) for c in self.cards]
         self.N = len(self.docs)
@@ -33,6 +36,8 @@ class Knowledge:
     def search(self, q, k=5, semantic=True, semantic_only=False, strategy="baseline"):
         if strategy == "decomposed":
             return self.decomposed(q, k, semantic)
+        if strategy == "diverse":
+            return self.diverse(q, k, semantic)
         if strategy != "baseline":
             raise ValueError("Unknown retrieval strategy")
         ts = tokens(q)
@@ -62,7 +67,7 @@ class Knowledge:
             from .semantic import rank
 
             try:
-                results, backend = rank(q, limit=20)
+                results, backend = rank(q, limit=20, collection=self.collection)
                 idx = {c["chunk_id"]: i for i, c in enumerate(self.cards)}
                 if results:
                     for rank_pos, (cid, similarity) in enumerate(results, 1):
@@ -129,3 +134,40 @@ class Knowledge:
             }
             for i, cid in enumerate(order)
         ]
+
+    def diverse(self, query, k=5, semantic=True):
+        """Experimental MMR over bounded multi-query candidates; no additional model or network."""
+        candidates = self.decomposed(query, min(20, self.N), semantic)
+        if not candidates or k <= 0:
+            return []
+        by_id = {c["chunk_id"]: i for i, c in enumerate(self.cards)}
+        vectors = {c["chunk_id"]: self.vecs[by_id[c["chunk_id"]]] for c in candidates}
+        relevance = {
+            c["chunk_id"]: (len(candidates) - i) / len(candidates) for i, c in enumerate(candidates)
+        }
+        chosen = []
+        result = []
+        remaining = {c["chunk_id"]: c for c in candidates}
+
+        def similarity(a, b):
+            return sum(v * vectors[b].get(t, 0) for t, v in vectors[a].items())
+
+        while remaining and len(chosen) < k:
+
+            def mmr(cid):
+                redundancy = max((similarity(cid, item) for item in chosen), default=0.0)
+                return 0.8 * relevance[cid] - 0.2 * redundancy
+
+            cid = min(remaining, key=lambda key: (-mmr(key), key))
+            score = mmr(cid)
+            card = remaining.pop(cid)
+            chosen.append(cid)
+            result.append(
+                {
+                    **card,
+                    "rank": len(chosen),
+                    "retrieval_mode": "mmr_" + card["retrieval_mode"],
+                    "mmr_score": round(score, 6),
+                }
+            )
+        return result
