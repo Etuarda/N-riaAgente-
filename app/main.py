@@ -32,6 +32,7 @@ from .crm import (
     link as crm_link,
 )
 from .sales_chat import ChatInput, chat as sales_chat
+from .branding import BrandStore, BrandInput, EvidenceInput, AuditInput, ApprovalInput, RUBRIC
 from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
 DB = Database()
@@ -71,7 +72,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.6.0",
+    version="0.7.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -199,6 +200,8 @@ def rec(did, rid):
 def health():
     return {
         "status": "ok",
+        "version": app.version,
+        "branding_semantic_configured": semantic_configured() and index_ready("branding"),
         "llm_configured": bool(ollama_config()),
         "web_configured": os.getenv("NORIA_WEB_ENABLED", "0") == "1"
         and bool(os.getenv("BRAVE_SEARCH_API_KEY")),
@@ -432,6 +435,88 @@ def crm_open(cid: str, payload: SDROpenInput):
     store, contact = crm_contact(cid)
     url = crm_write(crm_link, contact, store.blocked(WORKSPACE.get(), contact), payload)
     return {"url": url, "sent": False}
+
+
+# Brand intelligence: explicit workspace/project scope, no external search.
+def brand_write(fn, *args):
+    try:
+        return fn(*args)
+    except LookupError as exc:
+        raise HTTPException(404, "Marca, evidência ou análise não encontrada.") from exc
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+def brand_contact_check(payload):
+    if payload.crm_contact_id:
+        crm_contact(payload.crm_contact_id)
+
+
+@app.get("/api/brands", dependencies=[Depends(auth)])
+def brands_list():
+    return BrandStore(DB).list(WORKSPACE.get())
+
+
+@app.get("/api/branding/rubric", dependencies=[Depends(auth)])
+def branding_rubric():
+    return RUBRIC
+
+
+@app.post("/api/brands", dependencies=[Depends(auth)])
+def brand_create(payload: BrandInput):
+    brand_contact_check(payload)
+    return brand_write(BrandStore(DB).create, WORKSPACE.get(), payload)
+
+
+@app.get("/api/brands/{bid}", dependencies=[Depends(auth)])
+def brand_detail(bid: str):
+    return brand_write(BrandStore(DB).detail, WORKSPACE.get(), bid)
+
+
+@app.put("/api/brands/{bid}", dependencies=[Depends(auth)])
+def brand_update(bid: str, payload: BrandInput):
+    brand_contact_check(payload)
+    return brand_write(BrandStore(DB).update, WORKSPACE.get(), bid, payload)
+
+
+@app.delete("/api/brands/{bid}", dependencies=[Depends(auth)])
+def brand_delete(bid: str):
+    return brand_write(BrandStore(DB).delete, WORKSPACE.get(), bid)
+
+
+@app.post("/api/brands/{bid}/evidence", dependencies=[Depends(auth)])
+def brand_evidence_create(bid: str, payload: EvidenceInput):
+    return brand_write(BrandStore(DB).add_evidence, WORKSPACE.get(), bid, payload)
+
+
+@app.delete("/api/brands/{bid}/evidence/{eid}", dependencies=[Depends(auth)])
+def brand_evidence_delete(bid: str, eid: str):
+    return brand_write(BrandStore(DB).delete_evidence, WORKSPACE.get(), bid, eid)
+
+
+@app.post("/api/brands/{bid}/audits", dependencies=[Depends(auth)])
+def brand_audit(bid: str, payload: AuditInput):
+    return brand_write(BrandStore(DB).run, WORKSPACE.get(), bid, payload)
+
+
+@app.delete("/api/brands/{bid}/audits/{aid}", dependencies=[Depends(auth)])
+def brand_audit_delete(bid: str, aid: str):
+    return brand_write(BrandStore(DB).delete_audit, WORKSPACE.get(), bid, aid)
+
+
+@app.post("/api/brands/{bid}/audits/{aid}/approve", dependencies=[Depends(auth)])
+def brand_approve(bid: str, aid: str, payload: ApprovalInput):
+    return brand_write(BrandStore(DB).approve, WORKSPACE.get(), bid, aid)
+
+
+@app.post("/api/brands/{bid}/audits/{aid}/handoff", dependencies=[Depends(auth)])
+def brand_handoff(bid: str, aid: str, payload: ApprovalInput):
+    context = brand_write(BrandStore(DB).handoff, WORKSPACE.get(), bid, aid)
+    if context["crm_contact_id"]:
+        store, contact = crm_contact(context["crm_contact_id"])
+        if store.blocked(WORKSPACE.get(), contact):
+            raise HTTPException(422, "Contato bloqueado; não preparar abordagem comercial.")
+    return context
 
 
 @app.post("/api/assistant/chat", dependencies=[Depends(auth)])

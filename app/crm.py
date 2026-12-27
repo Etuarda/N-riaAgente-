@@ -30,7 +30,53 @@ CREATIVE = {
     "price_brl": None,
     "scope_status": "proposed_scope_confirm_before_sale",
 }
-SERVICES = {c["id"]: c for c in [CREATIVE, *CATALOG]}
+# Proposed own-brand services (not an approved price list or promise of delivery).
+BRANDING_SERVICES = [
+    {
+        "id": "BR-01",
+        "name": "Branding e posicionamento",
+        "family": "Marketing",
+        "problem": "Esclarecer oferta, público e posicionamento",
+        "deliverables": [
+            "Briefing e diagnóstico textual",
+            "Proposta de posicionamento",
+            "Plano priorizado sujeito à revisão",
+        ],
+        "prerequisites": ["Materiais e objetivos fornecidos", "Escopo aprovado pelo operador"],
+        "exclusions": [
+            "Pesquisa externa automática",
+            "Garantia de aumento de conversão",
+            "Identidade visual sem escopo",
+        ],
+        "pricing_model": "orçamento por escopo",
+        "price_brl": None,
+        "scope_status": "proposed_scope_confirm_before_sale",
+    },
+    {
+        "id": "BR-02",
+        "name": "Identidade visual e direção de arte",
+        "family": "Marketing",
+        "problem": "Traduzir estratégia em aplicações coerentes",
+        "deliverables": [
+            "Direção de arte proposta",
+            "Identidade e aplicações conforme escopo contratado",
+            "Regras de uso e revisão",
+        ],
+        "prerequisites": [
+            "Estratégia, referências e objetivos aprovados",
+            "Capacidade de produção confirmada",
+        ],
+        "exclusions": [
+            "Reprodução de marcas de terceiros",
+            "Certificação visual por descrição textual",
+            "Garantia de resultados",
+        ],
+        "pricing_model": "orçamento por escopo",
+        "price_brl": None,
+        "scope_status": "proposed_scope_confirm_before_sale",
+    },
+]
+SERVICES = {c["id"]: c for c in [CREATIVE, *BRANDING_SERVICES, *CATALOG]}
 
 
 class CRMInput(BaseModel):
@@ -394,6 +440,8 @@ def guide(contact, blocked):
         linked += f"Faz sentido priorizarmos {focus}? "
     difference = {
         "MK-01": "Briefing e peças alinhadas ao objetivo, com formatos e revisões definidos.",
+        "BR-01": "Diagnóstico com evidências e proposta de posicionamento sujeita à revisão.",
+        "BR-02": "Direção original fundamentada na estratégia e escopo de aplicações confirmado.",
         "PD-01": "Site responsivo com caminho de contato e mensuração quando configurada.",
         "OI-01": "Mapeamento do processo, automação autorizada e teste antes da entrega.",
         "CD-02": "Pipeline, lembretes e critérios de acompanhamento claros.",

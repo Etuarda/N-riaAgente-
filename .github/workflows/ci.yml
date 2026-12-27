@@ -18,7 +18,8 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check app tests scripts && ruff format --check app tests scripts
       - run: python -m unittest discover -s tests -v
-      - run: python -m scripts.prepare_semantic
+      - run: python -m scripts.prepare_semantic --collection all
+      - run: python -m scripts.evaluate_branding
       - run: python -m scripts.evaluate_retrieval
       - run: HUSKY=0 npm ci --ignore-scripts && npm run lint && npm run typecheck && npm run format:check && npm run build
         working-directory: frontend
@@ -33,4 +34,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: retrieval-evaluation
-          path: docs/retrieval_evaluation_v03.json
+          path: |
+            docs/retrieval_evaluation_v03.json
+            docs/branding_retrieval_v07.json

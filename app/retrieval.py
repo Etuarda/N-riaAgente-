@@ -1,7 +1,7 @@
 """Hybrid retrieval with two independently ranked lexical indexes; optional semantic vectors."""
 
 import math, re, collections, json, os
-from .config import DATA
+from .collections import corpus_path
 from .storage import norm
 from .query_analysis import analyze_query
 
@@ -11,9 +11,12 @@ def tokens(t):
 
 
 class Knowledge:
-    def __init__(self):
+    def __init__(self, collection="sales"):
+        self.collection = collection
         self.cards = [
-            json.loads(l) for l in (DATA / "knowledge.jsonl").read_text().splitlines() if l.strip()
+            json.loads(l)
+            for l in corpus_path(collection).read_text(encoding="utf-8").splitlines()
+            if l.strip()
         ]
         self.docs = [tokens(c["title"] + " " + c["text"]) for c in self.cards]
         self.N = len(self.docs)
@@ -62,7 +65,7 @@ class Knowledge:
             from .semantic import rank
 
             try:
-                results, backend = rank(q, limit=20)
+                results, backend = rank(q, limit=20, collection=self.collection)
                 idx = {c["chunk_id"]: i for i, c in enumerate(self.cards)}
                 if results:
                     for rank_pos, (cid, similarity) in enumerate(results, 1):

@@ -2,6 +2,8 @@ import { useState } from "react";
 import type { Dataset, Row } from "../types/models";
 import { DataAssistant } from "./assistant/DataAssistant";
 import { SalesChat } from "./assistant/SalesChat";
+import { BrandWorkspace } from "./branding/BrandWorkspace";
+import type { Handoff } from "./branding/model";
 export function Assistant({
   base,
   active,
@@ -13,15 +15,17 @@ export function Assistant({
   open: (r: Row) => void;
   llmConfigured: boolean;
 }) {
-  const [mode, setMode] = useState<"sales" | "data">("sales");
+  const [mode, setMode] = useState<"sales" | "data" | "branding">("sales");
+  const [handoff, setHandoff] = useState<Handoff | undefined>();
+  const [salesSession, setSalesSession] = useState(0);
   return (
     <>
       <div className="page-heading">
         <div>
           <h1>Assistente NÓRIA</h1>
           <p>
-            Inteligência comercial com respostas fundamentadas e mensagens
-            personalizadas.
+            Inteligência comercial e de marca, com evidências e referências
+            fundamentadas.
           </p>
         </div>
       </div>
@@ -33,6 +37,12 @@ export function Assistant({
           Chat comercial
         </button>
         <button
+          className={mode === "branding" ? "primary" : "secondary"}
+          onClick={() => setMode("branding")}
+        >
+          Branding
+        </button>
+        <button
           className={mode === "data" ? "primary" : "secondary"}
           disabled={!active}
           onClick={() => setMode("data")}
@@ -41,7 +51,20 @@ export function Assistant({
         </button>
       </div>
       <div hidden={mode !== "sales"}>
-        <SalesChat llmConfigured={llmConfigured} />
+        <SalesChat
+          key={salesSession}
+          llmConfigured={llmConfigured}
+          initial={handoff}
+        />
+      </div>
+      <div hidden={mode !== "branding"}>
+        <BrandWorkspace
+          onHandoff={(h) => {
+            setHandoff(h);
+            setSalesSession((n) => n + 1);
+            setMode("sales");
+          }}
+        />
       </div>
       {mode === "data" && active && (
         <DataAssistant base={base} active={active} open={open} />

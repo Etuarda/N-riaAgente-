@@ -13,11 +13,17 @@ const examples = [
   "Como aplicar perguntas SPIN em uma reunião de descoberta?",
 ];
 
-export function SalesChat({ llmConfigured }: { llmConfigured: boolean }) {
+export function SalesChat({
+  llmConfigured,
+  initial,
+}: {
+  llmConfigured: boolean;
+  initial?: { question: string; crm_contact_id: string };
+}) {
   const [turns, setTurns] = useState<Turn[]>([]),
-    [query, setQuery] = useState(""),
+    [query, setQuery] = useState(initial?.question || ""),
     [contacts, setContacts] = useState<Contact[]>([]),
-    [contactId, setContactId] = useState(""),
+    [contactId, setContactId] = useState(initial?.crm_contact_id || ""),
     [channel, setChannel] = useState<Channel>("whatsapp"),
     [useModel, setUseModel] = useState(llmConfigured),
     [loading, setLoading] = useState(false),
@@ -138,6 +144,12 @@ export function SalesChat({ llmConfigured }: { llmConfigured: boolean }) {
           />
           Usar Ollama local para redigir (sem API externa)
         </label>
+        {initial && !turns.length && (
+          <p className="note">
+            Contexto do diagnóstico revisado de branding. Confira a pergunta e o
+            contato antes de enviar ao assistente.
+          </p>
+        )}
         <small className="muted">
           Se o modelo estiver indisponível, a NÓRIA usa o playbook local. Não
           cole informações de pacientes ou dados sensíveis de terceiros.

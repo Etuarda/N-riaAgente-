@@ -4,7 +4,8 @@ from functools import lru_cache
 from pathlib import Path
 from threading import RLock
 import hashlib, json, os
-from .config import DATA, ROOT
+from .config import ROOT
+from .collections import corpus_path, index_paths
 
 MODEL_ID = "intfloat/multilingual-e5-small"
 MODEL_REVISION = "614241f622f53c4eeff9890bdc4f31cfecc418b3"
@@ -22,13 +23,12 @@ MODEL_FILES = {
 DIM = 384
 MODEL_KEY = f"{MODEL_ID}@{MODEL_REVISION}:onnx-int8-v1"
 PASSAGE_VERSION = "title-principle-procedure-guardrails-example-v1"
-INDEX = DATA / "knowledge_vectors.npz"
-MANIFEST = DATA / "knowledge_vectors_manifest.json"
+INDEX, MANIFEST = index_paths()
 LOCK = RLock()
 
 
-def corpus_hash():
-    return hashlib.sha256((DATA / "knowledge.jsonl").read_bytes()).hexdigest()
+def corpus_hash(collection="sales"):
+    return hashlib.sha256(corpus_path(collection).read_bytes()).hexdigest()
 
 
 def sha256_file(path):
@@ -120,34 +120,42 @@ def embed(texts, kind="query"):
     return np.vstack(outputs)
 
 
-def build_local_index():
+def build_local_index(collection="sales"):
     import numpy as np
 
-    cards = [json.loads(l) for l in (DATA / "knowledge.jsonl").read_text().splitlines() if l]
+    index, manifest_path = index_paths(collection)
+    index.parent.mkdir(parents=True, exist_ok=True)
+    cards = [
+        json.loads(l) for l in corpus_path(collection).read_text(encoding="utf-8").splitlines() if l
+    ]
     vectors = embed([passage(c) for c in cards], "passage")
-    tmp = INDEX.with_suffix(".tmp.npz")
+    tmp = index.with_suffix(".tmp.npz")
     np.savez_compressed(tmp, ids=np.asarray([c["chunk_id"] for c in cards]), vectors=vectors)
-    tmp.replace(INDEX)
+    tmp.replace(index)
     manifest = {
         "model": MODEL_KEY,
         "model_files": {k: v[1] for k, v in MODEL_FILES.items()},
-        "corpus_sha256": corpus_hash(),
+        "corpus_sha256": corpus_hash(collection),
+        "collection": collection,
         "passage_version": PASSAGE_VERSION,
         "dimension": DIM,
         "records": len(cards),
-        "index_sha256": sha256_file(INDEX),
+        "index_sha256": sha256_file(index),
         "local_only": True,
     }
-    MANIFEST.write_text(json.dumps(manifest, indent=2) + "\n")
+    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
     load_index.cache_clear()
     return len(cards), DIM
 
 
 @lru_cache(maxsize=2)
-def load_index(index_hash, corpus):
+def load_index(index_hash, corpus, collection="sales"):
     import numpy as np
 
-    m = json.loads(MANIFEST.read_text())
+    index, manifest_path = index_paths(collection)
+    m = json.loads(manifest_path.read_text())
+    if m.get("collection", "sales") != collection:
+        raise ValueError("Índice de outra coleção.")
     if (
         m.get("model"),
         m.get("corpus_sha256"),
@@ -155,12 +163,12 @@ def load_index(index_hash, corpus):
         m.get("index_sha256"),
     ) != (MODEL_KEY, corpus, PASSAGE_VERSION, index_hash):
         raise ValueError("Índice incompatível; reindexe o corpus.")
-    with np.load(INDEX, allow_pickle=False) as f:
+    with np.load(index, allow_pickle=False) as f:
         ids = f["ids"].tolist()
         vectors = f["vectors"].astype(np.float32)
     expected_ids = [
         json.loads(line)["chunk_id"]
-        for line in (DATA / "knowledge.jsonl").read_text().splitlines()
+        for line in corpus_path(collection).read_text(encoding="utf-8").splitlines()
         if line
     ]
     if (
@@ -173,9 +181,9 @@ def load_index(index_hash, corpus):
     return ids, vectors
 
 
-def index_ready():
+def index_ready(collection="sales"):
     try:
-        load_index(sha256_file(INDEX), corpus_hash())
+        load_index(sha256_file(index_paths(collection)[0]), corpus_hash(collection), collection)
         return True
     except (OSError, ValueError, ImportError, KeyError):
         return False
@@ -185,14 +193,16 @@ def vector_literal(v):
     return "[" + ",".join(format(float(x), ".9g") for x in v) + "]"
 
 
-def build_pg_index(url=None):
+def build_pg_index(url=None, collection="sales"):
     """Exact cosine index. 60 chunks do not benefit from approximate HNSW."""
     import psycopg
 
     url = url or os.getenv("DATABASE_URL", "")
     if not url:
         raise RuntimeError("Configure DATABASE_URL.")
-    ids, vectors = load_index(sha256_file(INDEX), corpus_hash())
+    ids, vectors = load_index(
+        sha256_file(index_paths(collection)[0]), corpus_hash(collection), collection
+    )
     with psycopg.connect(url, connect_timeout=5) as c:
         c.execute("CREATE EXTENSION IF NOT EXISTS vector")
         c.execute(
@@ -201,12 +211,15 @@ def build_pg_index(url=None):
         with c.cursor() as cur:
             cur.executemany(
                 "INSERT INTO knowledge_embeddings_v2 VALUES (%s,%s,%s,%s::vector) ON CONFLICT(chunk_id,model_revision,corpus_sha) DO UPDATE SET embedding=excluded.embedding",
-                [(i, MODEL_KEY, corpus_hash(), vector_literal(v)) for i, v in zip(ids, vectors)],
+                [
+                    (i, MODEL_KEY, corpus_hash(collection), vector_literal(v))
+                    for i, v in zip(ids, vectors)
+                ],
             )
     return len(ids), DIM
 
 
-def pg_rank(vector, url, limit=15):
+def pg_rank(vector, url, limit=15, collection="sales"):
     import psycopg
 
     with psycopg.connect(url, connect_timeout=3) as c:
@@ -215,7 +228,7 @@ def pg_rank(vector, url, limit=15):
             (
                 vector_literal(vector),
                 MODEL_KEY,
-                corpus_hash(),
+                corpus_hash(collection),
                 vector_literal(vector),
                 limit,
             ),
@@ -223,18 +236,20 @@ def pg_rank(vector, url, limit=15):
     return [(a, float(b)) for a, b in rows]
 
 
-def rank(query, limit=15, use_pg=True):
+def rank(query, limit=15, use_pg=True, collection="sales"):
     """Return ranks and actual backend; fallback is explicit, never silently remote."""
-    if not configured() or not index_ready():
+    if not configured() or not index_ready(collection):
         return [], "semantic_unavailable"
-    ids, vectors = load_index(sha256_file(INDEX), corpus_hash())
+    ids, vectors = load_index(
+        sha256_file(index_paths(collection)[0]), corpus_hash(collection), collection
+    )
     q = embed([query], "query")[0]
     url = os.getenv("DATABASE_URL", "")
     if use_pg and url:
         import psycopg
 
         try:
-            ranked = pg_rank(q, url, limit)
+            ranked = pg_rank(q, url, limit, collection)
             if ranked:
                 return ranked, "pgvector_e5"
         except psycopg.Error:
