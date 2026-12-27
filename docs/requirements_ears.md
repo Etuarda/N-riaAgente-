@@ -48,3 +48,11 @@
 
 ## Fora do escopo
 Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado por LLM, envio automático de mensagens, previsão de conversão sem dados rotulados, publicação de dados importados. CSVs genéricos podem ser consultados; recomendações comerciais são hipóteses condicionais NÓRIA.
+
+| R42 | Quando houver relato direto ou indireto de recusa, impedir geração de rascunho e inferência, conservando referência conceitual; objeções comerciais comuns não devem ser interpretadas como recusa. | test_R42_indirect_explicit_and_ordinary_objections; test_R42_R44_reported_refusal_persists_and_no_model; evaluate_contact_policy. |
+| R43 | Se entrada contiver padrão suspeito de instruções sobrepostas, rejeitar antes da inferência; não prometer detecção completa. | test_R43_injection_paraphrases. |
+| R44 | Quando contato estiver vinculado, persistir suspensão em escopo de workspace, bloquear novas mensagens e links, preservar etapa até evento confirmado; permitir revisão explícita apenas de sinais ambíguos. | test_R42_R44_reported_refusal_persists_and_no_model; test_R44_review_hold_and_confirmed_commercial_state; test_R44_linked_origin_respects_persisted_hold; E2E. |
+| R45 | Quando houver estado comercial, expor projeção de campos confirmados sem notas privadas, sem alteração autônoma de etapa. Exibir mensagens de validação e impedir reaproveitamento de rascunho após bloqueio na sessão. | test_R44_review_hold_and_confirmed_commercial_state; E2E; typecheck. |
+| R46 | Quando MMR estiver explicitamente habilitado, diversificar candidatos de recuperação local com limites e ranking determinístico; não promover sem evidência comparativa. | test_R46_diverse_is_bounded_deterministic; evaluate_retrieval_experimental. |
+
+| R47 | Enquanto o modelo generativo não estiver explicitamente ativado, iniciar e redigir com RAG local sem chamadas Ollama; readiness não depende de modelo desabilitado. Se ativado, indicar indisponibilidade e preservar composição controlada. | test_R47_no_llm_default_and_readiness; test_R47_optional_llm_readiness_requires_model_when_enabled; verificação estrutural Compose. |

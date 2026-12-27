@@ -67,9 +67,11 @@ def main():
         "total": len(rows),
         "note": "Structure, tool loop and refusal only. No claim of commercial quality.",
     }
-    (ROOT / "docs" / "ollama_agent_v03.json").write_text(
+    (ROOT / "docs" / "ollama_agent_v08.json").write_text(
         json.dumps(out, ensure_ascii=False, indent=2)
     )
+    if out["passed"] != out["total"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,31 @@
+function validationDetail(detail: unknown): string {
+  if (!Array.isArray(detail)) return "Entrada inválida. Confira os campos.";
+  const messages = detail
+    .slice(0, 5)
+    .map((issue: unknown) => {
+      if (
+        !issue ||
+        typeof issue !== "object" ||
+        !("msg" in issue) ||
+        typeof issue.msg !== "string"
+      )
+        return "";
+      const loc =
+        "loc" in issue && Array.isArray(issue.loc)
+          ? issue.loc
+              .filter(
+                (part) =>
+                  part !== "body" &&
+                  (typeof part === "string" || typeof part === "number"),
+              )
+              .join(".")
+          : "";
+      const msg = issue.msg.replace(/^Value error, /, "");
+      return loc ? loc + ": " + msg : msg;
+    })
+    .filter(Boolean);
+  return messages.join(" · ") || "Entrada inválida. Confira os campos.";
+}
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const token = sessionStorage.getItem("noria-token");
   const res = await fetch("/api" + path, {
@@ -18,7 +46,7 @@ export async function api<T>(path: string, options?: RequestInit): Promise<T> {
       typeof p.detail === "string"
         ? p.detail
         : res.status === 422
-          ? "Entrada inválida. Confira os campos."
+          ? validationDetail(p.detail)
           : "Erro de requisição: " + res.status,
     );
   }

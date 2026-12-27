@@ -67,6 +67,14 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("ACME TEST FIXTURE", exact=True).wait_for()
             page.get_by_role("button", name="Analisar ACME TEST FIXTURE").click()
             page.get_by_role("heading", name="ACME TEST FIXTURE").wait_for()
+            # R64–R69: adaptive discovery starts with an unknown inventory and remains local.
+            page.get_by_label("Objetivo da empresa", exact=True).fill("Organizar atendimento")
+            page.get_by_label("Principal área a investigar").select_option("conversion")
+            page.get_by_role("button", name="Salvar diagnóstico e próxima pergunta").click()
+            page.get_by_role("heading", name="Próxima pergunta SPIN").wait_for()
+            page.get_by_text(
+                "Como a equipe acompanha solicitações até a decisão do cliente?", exact=True
+            ).wait_for()
             # R22–R25: SDR fixture. Intercept both external destinations; never send or open a real account.
             links = []
 
@@ -271,6 +279,19 @@ with tempfile.TemporaryDirectory() as scratch:
             assert "marca" in page.get_by_label("Mensagem comercial pronta").input_value()
             # No real destination opened by branding or handoff; the existing manual link gate remains.
             assert page.get_by_role("button", name="Preparar link do WhatsApp").is_disabled()
+            # R42/R44: an indirect refusal suppresses old drafts and blocks future messages.
+            page.get_by_label("Mensagem ao assistente").fill(
+                "O cliente pediu para não ser mais contatado."
+            )
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
+            assert page.get_by_label("Mensagem comercial pronta").count() == 0
+            assert page.get_by_role("link", name="Abrir WhatsApp com mensagem").count() == 0
+            page.get_by_role("button", name="Nova conversa").click()
+            page.get_by_label("Mensagem ao assistente").fill("Prepare outra mensagem")
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
+            assert page.get_by_label("Mensagem comercial pronta").count() == 0
             # Persisted project and report survive reload.
             page.reload(wait_until="networkidle")
             page.get_by_role("button", name="Assistente", exact=True).click()

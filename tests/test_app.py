@@ -221,6 +221,7 @@ class SystemTests(unittest.TestCase):
             patch.dict(
                 os.environ,
                 {
+                    "NORIA_LLM_ENABLED": "1",
                     "NORIA_LLM_BASE_URL": "http://127.0.0.1:11434",
                     "NORIA_LLM_MODEL": "fixture",
                 },
@@ -247,8 +248,49 @@ class SystemTests(unittest.TestCase):
             provider.assert_not_called()
         from app.agent import safe_llm
 
-        with patch.dict(os.environ, {"NORIA_LLM_BASE_URL": "https://example.com/v1"}):
+        with patch.dict(
+            os.environ, {"NORIA_LLM_ENABLED": "1", "NORIA_LLM_BASE_URL": "https://example.com/v1"}
+        ):
             self.assertEqual(safe_llm({}, ["PD-01"], ["K-1"]), (None, "not_configured"))
+
+    def test_R47_no_llm_default_and_readiness(self):
+        from app.agent import ollama_config
+
+        with (
+            patch.dict(os.environ, {"NORIA_SEMANTIC_ENABLED": "0"}),
+            patch("app.agent.httpx.Client") as provider,
+            patch("app.main.ollama_ready") as readiness_probe,
+        ):
+            os.environ.pop("NORIA_LLM_ENABLED", None)
+            self.assertIsNone(ollama_config())
+            self.assertFalse(self.client.get("/api/health").json()["llm_configured"])
+            ready = self.client.get("/api/readiness")
+            self.assertEqual(ready.status_code, 200, ready.text)
+            self.assertEqual(ready.json()["retrieval_mode"], "lexical")
+            self.assertFalse(ready.json()["llm_enabled"])
+            chat = self.post(
+                "/assistant/chat", {"question": "Cliente achou caro o site.", "llm_consent": True}
+            )
+            self.assertEqual(chat.status_code, 200, chat.text)
+            self.assertTrue(chat.json()["draft"])
+            self.assertTrue(chat.json()["sources"])
+            self.assertEqual(chat.json()["mode"], "rag_fallback")
+            provider.assert_not_called()
+            readiness_probe.assert_not_called()
+
+    def test_R47_optional_llm_readiness_requires_model_when_enabled(self):
+        with (
+            patch.dict(os.environ, {"NORIA_LLM_ENABLED": "1", "NORIA_SEMANTIC_ENABLED": "0"}),
+            patch("app.main.ollama_ready", return_value=False),
+        ):
+            self.assertEqual(self.client.get("/api/readiness").status_code, 503)
+        with (
+            patch.dict(os.environ, {"NORIA_LLM_ENABLED": "1", "NORIA_SEMANTIC_ENABLED": "0"}),
+            patch("app.main.ollama_ready", return_value=True),
+        ):
+            r = self.client.get("/api/readiness")
+            self.assertEqual(r.status_code, 200, r.text)
+            self.assertTrue(r.json()["ollama_model"])
 
     def test_request_limits_and_headers(self):
         rr = self.client.get("/api/health")

@@ -3,6 +3,7 @@ import { ArrowUpRight, PanelRightClose, Loader2, Sparkles } from "lucide-react";
 import type { Row, Diagnosis } from "../types/models";
 import { STAGES, EVID, DIMS, err } from "../lib/constants";
 import { api, post } from "../services/api";
+import { DiscoveryPanel } from "./discovery/DiscoveryPanel";
 import { SDRPanel } from "./SDRPanel";
 export function Detail({
   row,
@@ -48,7 +49,7 @@ export function Detail({
       const a = await post<Diagnosis>(root + "/diagnose", {
         question,
         observations,
-        llm_consent: consent,
+        llm_consent: llm && consent,
       });
       setDiagnosis(a);
     } catch (e) {
@@ -92,6 +93,7 @@ export function Detail({
           {row.cnpj || row.record_id} · {row.segment}
         </p>
         {error && <div className="error">{error}</div>}
+        <DiscoveryPanel key={root} root={root} />
         <section className="detail-card">
           <h3>Evidência digital</h3>
           {e ? (

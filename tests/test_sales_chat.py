@@ -187,3 +187,96 @@ class SalesChatTests(unittest.TestCase):
             ).status_code,
             422,
         )
+
+    def test_R42_R44_reported_refusal_persists_and_no_model(self):
+        c = self.client.post(
+            "/api/crm/contacts",
+            headers=self.a,
+            json={
+                "name": "Fixture",
+                "company": "Empresa fixture",
+                "initial_note": "Conversa registrada",
+                "profile": {
+                    "whatsapp": "5583900000000",
+                    "whatsapp_permission": True,
+                    "permission_source": "Fixture",
+                },
+            },
+        ).json()
+        root = "/api/crm/contacts/" + c["id"]
+        with patch("app.sales_chat.model_compose") as compose:
+            out = self.send("O cliente pediu para não ser mais contatado.", crm_contact_id=c["id"])
+            compose.assert_not_called()
+        self.assertEqual(out["status"], "blocked")
+        self.assertEqual(out["draft"], "")
+        self.assertEqual(out["commercial_state"]["stage"], "contatado")
+        self.assertEqual(out["commercial_state"]["hold"]["signal"], "refusal")
+        self.assertEqual(
+            self.send("Escreva outra mensagem", crm_contact_id=c["id"])["status"], "blocked"
+        )
+        self.assertEqual(self.client.get(root + "/state", headers=self.b).status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                root + "/hold/review", json={"confirmed_false_positive": True}, headers=self.a
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.post(
+                root + "/open",
+                json={"channel": "whatsapp", "message": "Fixture", "reviewed": True},
+                headers=self.a,
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.post(root + "/guide", json={}, headers=self.a).json()["status"], "blocked"
+        )
+        self.assertEqual(len(self.client.get(root + "/history", headers=self.a).json()), 1)
+        self.assertEqual(
+            self.send("Como qualificar uma oportunidade?")["status"], "review_required"
+        )
+
+    def test_R44_review_hold_and_confirmed_commercial_state(self):
+        c = self.client.post(
+            "/api/crm/contacts",
+            headers=self.a,
+            json={
+                "name": "Fixture",
+                "company": "Empresa fixture",
+                "initial_note": "Conversa registrada",
+                "service_id": "MK-01",
+            },
+        ).json()
+        root = "/api/crm/contacts/" + c["id"]
+        interaction = self.client.post(
+            root + "/events",
+            headers=self.a,
+            json={"stage": "proposta", "note": "Valor em avaliação", "objection": "price"},
+        )
+        self.assertEqual(interaction.status_code, 200)
+        out = self.send("O que devo fazer?", crm_contact_id=c["id"], llm_consent=False)
+        self.assertEqual(out["intent"], "price")
+        self.assertEqual(out["commercial_state"]["stage"], "proposta")
+        self.assertEqual(out["commercial_state"]["objection"], "price")
+        self.assertNotIn("Valor em avaliação", str(out["commercial_state"]))
+        out = self.send("Cliente pediu para não insistir", crm_contact_id=c["id"])
+        self.assertEqual(out["commercial_state"]["hold"]["signal"], "review")
+        self.assertEqual(
+            self.client.post(
+                root + "/hold/review", headers=self.a, json={"confirmed_false_positive": False}
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.post(
+                root + "/hold/review", headers=self.b, json={"confirmed_false_positive": True}
+            ).status_code,
+            404,
+        )
+        r = self.client.post(
+            root + "/hold/review", headers=self.a, json={"confirmed_false_positive": True}
+        )
+        self.assertEqual(r.status_code, 200, r.text)
+        self.assertFalse(r.json()["blocked"])
+        self.assertEqual(self.send("O que devo fazer?", crm_contact_id=c["id"])["intent"], "price")

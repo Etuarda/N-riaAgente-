@@ -16,8 +16,19 @@ export function Knowledge() {
         retrieval_mode: string;
       }[]
     >([]),
-    [error, setError] = useState("");
+    [error, setError] = useState(""),
+    [governance, setGovernance] = useState<{
+      mode: string;
+      collections: {
+        collection: string;
+        count: number;
+        approved_count: number;
+      }[];
+    } | null>(null);
   useEffect(() => {
+    api<NonNullable<typeof governance>>("/knowledge/status")
+      .then(setGovernance)
+      .catch((e) => setError(err(e)));
     api<Service[]>("/catalog")
       .then(setCatalog)
       .catch((e) => setError(err(e)));
@@ -37,6 +48,21 @@ export function Knowledge() {
         </div>
       </div>
       {error && <div className="error">{error}</div>}
+      {governance && (
+        <section className="card">
+          <h2>Estado das bases de conhecimento</h2>
+          <p>
+            {governance.mode === "lab"
+              ? "Laboratório: conteúdo autoral aguarda aprovação."
+              : "Piloto: somente conteúdo aprovado."}
+          </p>
+          {governance.collections.map((c) => (
+            <p key={c.collection}>
+              {c.collection}: {c.approved_count}/{c.count} cards aprovados
+            </p>
+          ))}
+        </section>
+      )}
       <div className="service-grid">
         {catalog.map((c) => (
           <section className="card" key={c.id}>
