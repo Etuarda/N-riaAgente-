@@ -30,6 +30,21 @@ export type CommercialState = {
   source: string;
 };
 export type SalesReply = {
+  conversation_revision?: string;
+  evidence?: {
+    message_id: string;
+    occurred_at: string;
+    excerpt: string;
+    service_id: string;
+  }[];
+  suggested_assets?: {
+    dimension: string;
+    presence: "present" | "absent" | "review";
+    message_id: string;
+    occurred_at: string;
+    excerpt: string;
+  }[];
+  suggested_services?: { id: string; name: string; status: string }[];
   commercial_state?: CommercialState | null;
   corpus_mode?: string;
   discovery?: {

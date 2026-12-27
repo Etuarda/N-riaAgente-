@@ -5,6 +5,8 @@ from urllib.parse import urlparse
 import httpx
 from fastapi import FastAPI, HTTPException, Header, Query, Request, Depends
 from fastapi.responses import JSONResponse, FileResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.staticfiles import StaticFiles
 from .api_models import CSVInput, ImportInput, DiagnoseInput, LeadInput, AskInput, WebInput
 from typing import Literal
@@ -36,7 +38,16 @@ from .sales_chat import ChatInput, chat as sales_chat, input_safe
 from .contact_policy import classify_contact
 from .discovery import DiscoveryInput, DiscoveryStore, analyze as analyze_discovery
 from .adaptive import AdaptiveInput, execute as execute_adaptive, corpus_status
-from .governance import operating_mode, approved_ids, inventory
+from .governance import operating_mode, approved_ids, inventory, eligible
+from . import specialists
+from .conversation import (
+    ConversationStore,
+    ExportInput as ConversationExport,
+    ImportInput as ConversationImport,
+    AdviceInput as ConversationAdvice,
+    OpenInput as ConversationOpen,
+    DeleteInput as ConversationDelete,
+)
 from .branding import BrandStore, BrandInput, EvidenceInput, AuditInput, ApprovalInput, RUBRIC
 from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
@@ -77,12 +88,25 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.8.0",
+    version="0.10.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
     openapi_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/openapi.json",
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def safe_validation_error(request: Request, exc: RequestValidationError):
+    if "/conversation/" in request.url.path:
+        # Pydantic's default detail can echo imported chat content/base64 on invalid requests.
+        return JSONResponse(
+            {
+                "detail": "Dados da conversa inválidos. Confira arquivo, participantes e confirmação."
+            },
+            status_code=422,
+        )
+    return await request_validation_exception_handler(request, exc)
 
 
 class BodyLimitMiddleware:
@@ -234,7 +258,8 @@ def readiness():
     model_available = ollama_ready() if llm_enabled else False
     # Lexical retrieval and controlled drafting are supported without optional models.
     knowledge_ready = operating_mode() == "lab" or all(
-        set(inventory(c)["card_ids"]) == approved_ids(c) for c in ("sales", "branding")
+        set(inventory(c)["card_ids"]) == approved_ids(c)
+        for c in ("sales", "branding", "specialists")
     )
     ready = (not llm_enabled or model_available) and knowledge_ready
     return JSONResponse(
@@ -481,6 +506,51 @@ def crm_open(cid: str, payload: SDROpenInput):
     return {"url": url, "sent": False}
 
 
+# Private conversation exports; authenticated workspace/contact scope, never external model.
+@app.get("/api/crm/contacts/{cid}/conversation", dependencies=[Depends(auth)])
+def conversation_status(cid: str):
+    crm_contact(cid)
+    return crm_write(ConversationStore(DB).status, WORKSPACE.get(), cid)
+
+
+@app.post("/api/crm/contacts/{cid}/conversation/preview", dependencies=[Depends(auth)])
+def conversation_preview(cid: str, payload: ConversationExport):
+    crm_contact(cid)
+    return crm_write(ConversationStore(DB).preview, WORKSPACE.get(), cid, payload)
+
+
+@app.post("/api/crm/contacts/{cid}/conversation/import", dependencies=[Depends(auth)])
+def conversation_import(cid: str, payload: ConversationImport):
+    crm_contact(cid)
+    return crm_write(ConversationStore(DB).ingest, WORKSPACE.get(), cid, payload)
+
+
+@app.get("/api/crm/contacts/{cid}/conversation/messages", dependencies=[Depends(auth)])
+def conversation_messages(
+    cid: str, limit: int = Query(30, ge=1, le=100), offset: int = Query(0, ge=0, le=100000)
+):
+    crm_contact(cid)
+    return crm_write(ConversationStore(DB).timeline, WORKSPACE.get(), cid, limit, offset)
+
+
+@app.post("/api/crm/contacts/{cid}/conversation/advice", dependencies=[Depends(auth)])
+def conversation_advice(cid: str, payload: ConversationAdvice):
+    crm_contact(cid)
+    return crm_write(ConversationStore(DB).advice, WORKSPACE.get(), cid, payload)
+
+
+@app.post("/api/crm/contacts/{cid}/conversation/open", dependencies=[Depends(auth)])
+def conversation_open(cid: str, payload: ConversationOpen):
+    crm_contact(cid)
+    return crm_write(ConversationStore(DB).prepare, WORKSPACE.get(), cid, payload)
+
+
+@app.post("/api/crm/contacts/{cid}/conversation/delete", dependencies=[Depends(auth)])
+def conversation_delete(cid: str, payload: ConversationDelete):
+    crm_contact(cid)
+    return crm_write(ConversationStore(DB).delete, WORKSPACE.get(), cid)
+
+
 # Discovery snapshots are explicitly saved by the operator; never change CRM stage.
 @app.get("/api/crm/contacts/{cid}/discovery", dependencies=[Depends(auth)])
 def get_crm_discovery(cid: str):
@@ -644,6 +714,22 @@ def assistant_chat(payload: ChatInput):
                 store.place_hold(WORKSPACE.get(), contact["id"], signal)
             state = store.state(WORKSPACE.get(), contact)
             blocked = state["blocked"]
+            if payload.channel == "whatsapp" and payload.use_conversation:
+                memory = ConversationStore(DB)
+                if memory.status(WORKSPACE.get(), contact["id"])["total"]:
+                    goal = (
+                        "followup"
+                        if any(
+                            t in norm(payload.question)
+                            for t in ("follow-up", "follow up", "retomar", "retorno")
+                        )
+                        else "reply"
+                    )
+                    return memory.advice(
+                        WORKSPACE.get(),
+                        contact["id"],
+                        ConversationAdvice(goal=goal, question=payload.question[:600]),
+                    )
         result = sales_chat(payload, contact, blocked, state)
         if contact and result.get("intent") == "discovery":
             snapshot, stamp = DiscoveryStore(DB).get(
@@ -732,7 +818,7 @@ def ask(did: str, payload: AskInput):
 
 @app.get("/api/catalog", dependencies=[Depends(auth)])
 def catalog():
-    return CATALOG
+    return list(SERVICES.values())
 
 
 @app.get("/api/segments", dependencies=[Depends(auth)])
@@ -744,6 +830,7 @@ def segments():
 def knowledge(
     q: str = Query("qualificação prospecção", min_length=1, max_length=200),
     strategy: Literal["baseline", "decomposed"] = "baseline",
+    collection: Literal["sales", "specialists"] = "sales",
 ):
     if guarded(q):
         raise HTTPException(422, "Entrada bloqueada.")
@@ -755,7 +842,10 @@ def knowledge(
             "reference_ids": c["reference_ids"],
             "retrieval_mode": c["retrieval_mode"],
         }
-        for c in KNOWLEDGE.search(q, 8, strategy=strategy)
+        for c in (KNOWLEDGE if collection == "sales" else specialists.KNOWLEDGE).search(
+            q, 8, strategy=strategy, semantic=collection == "sales"
+        )
+        if eligible(collection, c["chunk_id"])
     ]
 
 

@@ -305,6 +305,41 @@ with tempfile.TemporaryDirectory() as scratch:
             page.wait_for_timeout(350)
             assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
             page.set_viewport_size({"width": 1440, "height": 900})
+            # R70–R76: separate synthetic contact; repeated TXT re-export, contextual reply, no real sending.
+            page.get_by_role("button", name="CRM", exact=True).click()
+            page.get_by_role("button", name="Novo contato").click()
+            page.get_by_label("Nome do contato", exact=True).fill("CONVERSA E2E FIXTURE")
+            page.get_by_label("Empresa", exact=True).fill("EMPRESA CONVERSA FIXTURE")
+            page.get_by_label("Resumo da interação já realizada").fill(
+                "Histórico sintético autorizado"
+            )
+            page.get_by_role("button", name="Salvar contato", exact=True).click()
+            page.get_by_role("heading", name="Copiloto WhatsApp").wait_for()
+            history_txt = "01/12/2026 09:00 - Operador Fixture: Olá\n01/12/2026 09:01 - Cliente Fixture: Acho caro o tráfego pago.\n".encode()
+
+            def import_history(name):
+                page.get_by_label("Arquivo de conversa").set_input_files(
+                    {"name": name, "mimeType": "text/plain", "buffer": history_txt}
+                )
+                page.get_by_role("button", name="Conferir arquivo").click()
+                page.get_by_label("Qual participante é o cliente?").select_option("Cliente Fixture")
+                page.get_by_label(
+                    "Confirmo identidade, fuso, papel dos participantes e autorização para armazenamento privado desta conversa."
+                ).check()
+                page.get_by_role("button", name="Importar e atualizar memória").click()
+
+            import_history("chat.txt")
+            page.get_by_text("2 novas · 0 já conhecidas · 2 únicas no CRM").wait_for()
+            import_history("reexport.txt")
+            page.get_by_text("0 novas · 2 já conhecidas · 2 únicas no CRM").wait_for()
+            page.get_by_role("button", name="Analisar conversa e preparar orientação").click()
+            page.get_by_label("Mensagem pronta para revisão").wait_for()
+            assert "investimento" in page.get_by_label("Mensagem pronta para revisão").input_value()
+            assert page.get_by_role("button", name="Abrir WhatsApp", exact=True).is_disabled()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.wait_for_timeout(250)
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            page.set_viewport_size({"width": 1440, "height": 900})
             page.get_by_role("button", name="Visão geral", exact=True).click()
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)

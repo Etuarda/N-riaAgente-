@@ -56,3 +56,13 @@ Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado po
 | R46 | Quando MMR estiver explicitamente habilitado, diversificar candidatos de recuperação local com limites e ranking determinístico; não promover sem evidência comparativa. | test_R46_diverse_is_bounded_deterministic; evaluate_retrieval_experimental. |
 
 | R47 | Enquanto o modelo generativo não estiver explicitamente ativado, iniciar e redigir com RAG local sem chamadas Ollama; readiness não depende de modelo desabilitado. Se ativado, indicar indisponibilidade e preservar composição controlada. | test_R47_no_llm_default_and_readiness; test_R47_optional_llm_readiness_requires_model_when_enabled; verificação estrutural Compose. |
+
+## v0.10 — Memória de conversas e corpus especializado
+
+- R70 (event-driven): WHEN o operador autenticado confirmar TXT/ZIP individual, THE SYSTEM SHALL validar tamanho, formato, fuso e os dois autores antes de persistir a conversa no contato selecionado. Rejeitar arquivos inseguros e vínculos inconsistentes.
+- R71 (event-driven): WHEN a conversa for reexportada, THE SYSTEM SHALL reconhecer hash do TXT, identificar sobreposição por fingerprint/ocorrência e incluir somente mensagens novas; replays concorrentes não duplicam. A falta de identificadores originais impõe limites de reconciliação explícitos.
+- R72 (state-driven): WHILE um histórico contiver sinais de recusa detectados do cliente, THE SYSTEM SHALL manter hold e bloquear nova abordagem; a importação não confirma envio, conversão, etapa ou autorização de contato.
+- R73 (ubiquitous): THE SYSTEM SHALL limitar todas as operações ao workspace e contato autenticados, não publicar histórico, não enviar texto importado a LLM/index público e remover mensagens e manifestos a pedido confirmado, preservando recusas e eventos confirmados.
+- R74 (event-driven): WHEN o operador solicitar assistência contextual, THE SYSTEM SHALL recuperar contexto relevante, indicar hipóteses com mensagem de origem, consultar referências aprovadas conforme modo e produzir próximo passo/rascunho revisável ou se abster. Não converter hipóteses em fatos ou proposta automaticamente.
+- R75 (unwanted): IF histórico/cadastro mudar, ou contato estiver bloqueado ou canal não autorizado, THEN THE SYSTEM SHALL rejeitar nova preparação do link vinculado ao rascunho desatualizado; abertura não é envio.
+- R76 (ubiquitous): THE SYSTEM SHALL manter corpus especializado separado dos dados privados e corpus históricos, citar referências conceituais verificáveis, não inventar preços, escopo aprovado ou resultados; gate de aprovação por versão e status de escopos pendentes.

@@ -1,6 +1,8 @@
 """Offline PostgreSQL contract smoke for a dedicated, empty CI database only."""
 
 import os
+import base64
+from app.conversation import ConversationStore, ImportInput
 from datetime import datetime, timezone, timedelta
 from app.storage import Database
 from app.crm import CRMStore, CRMCreate, CRMEvent
@@ -52,6 +54,24 @@ def main():
     r = metrics(db, "ci", t - timedelta(days=1), t)
     assert r["channels"][0]["sent_contacts"] == 1
     assert metrics(db, "foreign", t - timedelta(days=1), t)["no_confirmed_sends"]
+    export = "01/12/2026 09:00 - Operador Fixture: Olá\n01/12/2026 09:01 - Cliente Fixture: Tenho interesse em tráfego pago.\n"
+    memory = ConversationStore(db)
+    payload = ImportInput(
+        content_b64=base64.b64encode(export.encode()).decode(),
+        customer="Cliente Fixture",
+        operator="Operador Fixture",
+        confirmed=True,
+    )
+    assert memory.ingest("ci", c["id"], payload)["inserted"] == 2
+    assert memory.ingest("ci", c["id"], payload)["inserted"] == 0
+    assert memory.status("ci", c["id"])["total"] == 2
+    try:
+        memory.status("foreign", c["id"])
+    except LookupError:
+        pass
+    else:
+        raise AssertionError("Conversation isolation failed")
+    assert memory.delete("ci", c["id"])["total"] == 0
     print("PostgreSQL contract smoke passed")
 
 

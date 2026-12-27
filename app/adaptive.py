@@ -248,6 +248,6 @@ def corpus_status():
                 **{k: v for k, v in inventory(c).items() if k != "card_ids"},
                 "approved_count": len(approved_ids(c)),
             }
-            for c in ("sales", "branding")
+            for c in ("sales", "branding", "specialists")
         ],
     }

@@ -7,6 +7,7 @@ from .config import DATA, ROOT
 COLLECTIONS = {
     "sales": DATA / "knowledge.jsonl",
     "branding": DATA / "branding" / "branding_knowledge.jsonl",
+    "specialists": DATA / "specialists" / "knowledge.jsonl",
 }
 
 
@@ -20,6 +21,11 @@ def index_paths(collection="sales"):
     corpus_path(collection)
     if collection == "sales":
         return DATA / "knowledge_vectors.npz", DATA / "knowledge_vectors_manifest.json"
+    if collection == "specialists":
+        return (
+            ROOT / "instance" / "specialists_vectors.npz",
+            ROOT / "instance" / "specialists_vectors_manifest.json",
+        )
     directory = Path(
         os.getenv("NORIA_BRANDING_INDEX_DIR", str(ROOT / "instance" / "branding_index"))
     )

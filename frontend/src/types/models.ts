@@ -35,6 +35,7 @@ export type Stats = {
   researched: number;
 };
 export type Service = {
+  scope_status?: string;
   id: string;
   name: string;
   family: string;

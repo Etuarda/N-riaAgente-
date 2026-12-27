@@ -19,6 +19,7 @@ jobs:
       - run: ruff check app tests scripts && ruff format --check app tests scripts
       - run: python -m unittest discover -s tests -v
       - run: python -m scripts.validate_corpus
+      - run: python -m scripts.evaluate_specialists
       - run: python -m scripts.evaluate_contact_policy
       - run: python -m scripts.evaluate_retrieval_experimental
       - run: python -m scripts.prepare_semantic --collection all

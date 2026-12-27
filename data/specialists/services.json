@@ -1,0 +1,101 @@
+[
+  {
+    "id": "MK-02",
+    "family": "Marketing",
+    "name": "Planejamento editorial e materiais digitais",
+    "problem": "Organizar conteúdo e comunicação comercial",
+    "deliverables": [
+      "Planejamento de conteúdo",
+      "Estratégia editorial",
+      "E-books e materiais digitais conforme contrato",
+      "Briefing e revisão"
+    ],
+    "prerequisites": [
+      "Público e oferta definidos",
+      "Identidade e materiais autorizados"
+    ],
+    "exclusions": [
+      "Publicação recorrente sem contrato",
+      "Gestão de mídia sem escopo",
+      "Resultados garantidos"
+    ],
+    "pricing_model": "diagnóstico e orçamento por escopo",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "proposed_scope_confirm_before_sale"
+  },
+  {
+    "id": "PM-01",
+    "family": "Tráfego pago",
+    "name": "Gestão de tráfego pago e criativos de campanha",
+    "problem": "Avaliar aquisição paga com critérios de captação e conversão",
+    "deliverables": [
+      "Planejamento Meta Ads / Google Ads conforme escopo",
+      "Segmentação, criativos e copy de campanhas",
+      "Configuração, otimização e relatórios conforme orçamento"
+    ],
+    "prerequisites": [
+      "Conta de anúncios e acesso autorizados",
+      "Oferta, destino, atendimento e verba definidos",
+      "Capacidade de operação e políticas confirmadas"
+    ],
+    "exclusions": [
+      "Verba de mídia incluída automaticamente",
+      "ROAS, leads ou vendas garantidos",
+      "Ativação sem revisão e autorização"
+    ],
+    "pricing_model": "diagnóstico e orçamento por escopo",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "proposed_scope_confirm_before_sale"
+  },
+  {
+    "id": "PM-02",
+    "family": "Tráfego pago",
+    "name": "Auditoria de campanhas e mensuração",
+    "problem": "Investigar desempenho e gargalos com dados reais",
+    "deliverables": [
+      "Auditoria de eventos e dados fornecidos",
+      "Indicadores e rastreamento conforme escopo",
+      "Hipóteses de testes A/B e relatório"
+    ],
+    "prerequisites": [
+      "Exportações autorizadas e período",
+      "Definição de eventos e custos",
+      "Acessos e consentimentos aplicáveis"
+    ],
+    "exclusions": [
+      "Atribuição causal sem evidência",
+      "Alteração automática de verba",
+      "Coleta indiscriminada de dados"
+    ],
+    "pricing_model": "diagnóstico e orçamento por escopo",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "proposed_scope_confirm_before_sale"
+  },
+  {
+    "id": "AC-01",
+    "family": "Contabilidade",
+    "name": "Encaminhamento contábil e declaração de renda",
+    "problem": "Identificar demanda declarada e encaminhar a atendimento especializado",
+    "deliverables": [
+      "Triagem comercial mínima",
+      "Encaminhamento para profissional habilitado após aprovação de escopo"
+    ],
+    "prerequisites": [
+      "Interesse explícito",
+      "Profissional responsável e escopo confirmados",
+      "Ambiente próprio para eventual documentação"
+    ],
+    "exclusions": [
+      "Coleta de dados fiscais no agente",
+      "Cálculo, parecer ou preenchimento automático",
+      "Economia tributária garantida"
+    ],
+    "pricing_model": "diagnóstico e orçamento por escopo",
+    "price_brl": null,
+    "price_status": "quote_required",
+    "scope_status": "proposed_scope_confirm_before_sale"
+  }
+]

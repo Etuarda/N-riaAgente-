@@ -3,6 +3,10 @@ import { api, post } from "../../services/api";
 import { err } from "../../lib/constants";
 import type { Source } from "../assistant/model";
 const dimensions = {
+  branding: "Marca e posicionamento",
+  paid_media: "Tráfego pago",
+  ai: "Inteligência artificial e dados",
+  seo: "Descoberta local e SEO",
   instagram: "Instagram e conteúdo",
   landing: "Landing page",
   website: "Site institucional",

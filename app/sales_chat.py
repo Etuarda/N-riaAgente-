@@ -14,15 +14,17 @@ from .contact_policy import classify_contact
 from .crm import SERVICES
 from .storage import norm
 from .governance import eligible, operating_mode
+from . import specialists
 
 REFERENCES = {
     r["reference_id"]: r
     for r in json.loads((DATA / "noria_references_v1.json").read_text())["references"]
 }
+REFERENCES.update(specialists.REFERENCES)
 BOOKS = {
     i
     for i, r in REFERENCES.items()
-    if r["reference_kind"] == "bibliografia_comercial_sem_texto_integral"
+    if r.get("reference_kind") == "bibliografia_comercial_sem_texto_integral"
 }
 CARDS = {c["chunk_id"]: c for c in KNOWLEDGE.cards}
 PROMPT = (Path(__file__).parent / "agent_core" / "prompts" / "sales_chat_v1.txt").read_text()
@@ -38,6 +40,7 @@ class ChatInput(BaseModel):
     crm_contact_id: str = Field(default="", max_length=80)
     channel: Literal["whatsapp", "instagram", "email", "other"] = "whatsapp"
     llm_consent: bool = True
+    use_conversation: bool = True
 
 
 class Recommendation(BaseModel):
@@ -76,6 +79,14 @@ INTENTS = {
     "strategy": ("EST-02", "estratégia vendas perfil cliente ideal valor"),
 }
 SERVICE_QUERY = (
+    (("imposto de renda", "declaracao de renda", "contabil", "contador", "irpf"), "AC-01"),
+    (("auditoria de campanha", "roas", "custo por lead", "cpl", "mensuracao de campanha"), "PM-02"),
+    (
+        ("trafego pago", "meta ads", "google ads", "anuncios", "campanha paga", "remarketing"),
+        "PM-01",
+    ),
+    (("planejamento editorial", "ebook", "e-book", "planejamento de conteudo"), "MK-02"),
+    (("seo local", "perfil da empresa", "google meu negocio"), "PD-02"),
     (("identidade visual", "direcao de arte", "brand book"), "BR-02"),
     (("branding", "posicionamento de marca", "estrategia de marca"), "BR-01"),
     (("criativ", "arte para", "posts", "conteudo visual", "social media"), "MK-01"),
@@ -209,6 +220,11 @@ def citation(card):
 
 # Value statements of actual service scope, not unsupported results.
 BENEFIT = {
+    "MK-02": "avaliar necessidades de planejamento e materiais de comunicação",
+    "PM-01": "avaliar a estrutura de aquisição e o atendimento antes de investir em mídia",
+    "PM-02": "entender como as campanhas são medidas e onde investigar gargalos",
+    "AC-01": "entender se existe interesse em encaminhamento a um profissional contábil",
+    "PD-02": "avaliar descoberta local e mensuração",
     "BR-01": "entender como a marca apresenta sua oferta e clarear o posicionamento",
     "BR-02": "avaliar uma direção visual coerente com os objetivos declarados",
     "MK-01": "planejar peças visuais alinhadas ao objetivo da comunicação",
@@ -440,6 +456,23 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
             "crm_contact_id": payload.crm_contact_id,
             "commercial_state": commercial_state,
         }
+    if (
+        service
+        and operating_mode() == "pilot"
+        and not specialists.select(service["id"], service["name"], 1)
+    ):
+        return {
+            "status": "approval_required",
+            "answer": "Corpus especializado aguarda aprovação para este serviço.",
+            "draft": "",
+            "recommendations": [],
+            "sources": [],
+            "draft_card_ids": [],
+            "mode": "blocked",
+            "next_question": "",
+            "crm_contact_id": payload.crm_contact_id,
+            "commercial_state": commercial_state,
+        }
     result, mode = model_compose(payload, intent, service, cards, contact)
     if result is None:
         result = fallback(payload, intent, service, cards, revise)
@@ -465,4 +498,30 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
             "contact_signal": contact_signal,
         }
     )
+    if service:
+        expert_cards = specialists.select(service["id"], INTENTS[intent][1] + " " + service["name"])
+        # Additional guidance remains visibly separate from evidence and approved deliverables.
+        if expert_cards:
+            data["sources"].extend(specialists.citation(c) for c in expert_cards)
+            data["answer"] += " Orientação especializada: " + expert_cards[0]["principle"]
+            if intent == "discovery" and not revise:
+                data["next_question"] = expert_cards[0]["question"]
+        if service.get("scope_status") != "approved_working_scope":
+            data["answer"] += (
+                " Escopo proposto: confirme capacidade e responsabilidades antes de ofertar."
+            )
+            if service["id"] == "AC-01":
+                data["draft"] = (
+                    "Você gostaria de conversar com um profissional contábil sobre a sua necessidade? Posso verificar a possibilidade de encaminhamento, se for do seu interesse."
+                )
+            elif service["id"].startswith("PM-") and intent in (
+                "proposal",
+                "closing",
+                "initial",
+                "discovery",
+                "strategy",
+            ):
+                data["draft"] = (
+                    "Antes de sugerir investimento em anúncios, gostaria de entender como funciona a captação e o acompanhamento de contatos hoje. Podemos conversar sobre isso?"
+                )
     return data

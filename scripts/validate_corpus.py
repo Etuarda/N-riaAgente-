@@ -8,7 +8,7 @@ from app.config import DATA
 
 def main():
     results = []
-    for collection in ("sales", "branding"):
+    for collection in ("sales", "branding", "specialists"):
         info = inventory(collection)
         cards = [
             json.loads(line)
@@ -19,9 +19,11 @@ def main():
             (
                 DATA
                 / (
-                    "noria_references_v1.json"
-                    if collection == "sales"
-                    else "branding/branding_references.json"
+                    {
+                        "sales": "noria_references_v1.json",
+                        "branding": "branding/branding_references.json",
+                        "specialists": "specialists/references.json",
+                    }[collection]
                 )
             ).read_text(encoding="utf-8")
         )

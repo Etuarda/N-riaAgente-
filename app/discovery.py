@@ -13,11 +13,43 @@ from .crm import SERVICES
 from .sales_chat import CARDS, citation
 from .storage import j, now
 from .governance import eligible, operating_mode
+from . import specialists
 
 Dimension = Literal[
-    "instagram", "landing", "website", "automation", "systems", "capture", "conversion", "retention"
+    "instagram",
+    "landing",
+    "website",
+    "automation",
+    "systems",
+    "capture",
+    "conversion",
+    "retention",
+    "branding",
+    "paid_media",
+    "ai",
+    "seo",
 ]
 DIMENSIONS = {
+    "branding": (
+        "Marca e posicionamento",
+        "BR-01",
+        "Como vocês apresentam a oferta e os diferenciais da marca hoje?",
+    ),
+    "paid_media": (
+        "Tráfego pago",
+        "PM-01",
+        "Vocês investem em anúncios e acompanham os resultados?",
+    ),
+    "ai": (
+        "Inteligência artificial e dados",
+        "OI-02",
+        "Que tipo de informação ou tarefa poderia ser melhor apoiada por tecnologia?",
+    ),
+    "seo": (
+        "Descoberta local e SEO",
+        "PD-02",
+        "Como clientes localizam informações sobre a empresa?",
+    ),
     "instagram": (
         "Instagram e conteúdo",
         "MK-01",
@@ -77,7 +109,7 @@ class Asset(Strict):
 
 class DiscoveryInput(Strict):
     revision: int = Field(default=0, ge=0)
-    assets: dict[Dimension, Asset] = Field(default_factory=dict, max_length=8)
+    assets: dict[Dimension, Asset] = Field(default_factory=dict, max_length=len(DIMENSIONS))
     objective: str = Field(default="", max_length=350)
     focus: Dimension | None = None
     problem: str = Field(default="", max_length=350)
@@ -259,6 +291,8 @@ def analyze(p: DiscoveryInput, blocked=False, updated_at=None):
                 )
             else:
                 pending.append(service["id"])
+    if p.accounting_interest == "requested" and not blocked:
+        pending.append("AC-01")
     card = CARDS[card_id]
     authorized = eligible("sales", card_id)
     if not authorized and status not in ("blocked", "paused"):
@@ -295,7 +329,19 @@ def analyze(p: DiscoveryInput, blocked=False, updated_at=None):
         "accounting": "Encaminhamento indisponível até aprovação de profissional e escopo."
         if p.accounting_interest == "requested"
         else "Nenhuma indicação contábil automática.",
-        "sources": [citation(card)] if authorized else [],
+        "sources": (
+            [citation(card)]
+            + (
+                [
+                    specialists.citation(c)
+                    for c in specialists.select(DIMENSIONS[focus][1], DIMENSIONS[focus][0], 1)
+                ]
+                if focus and status not in ("blocked", "paused", "approval_required")
+                else []
+            )
+        )
+        if authorized
+        else [],
         "corpus_mode": operating_mode(),
         "review_required": True,
         "delivery": {"sent": False},

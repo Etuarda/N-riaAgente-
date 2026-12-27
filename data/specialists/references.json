@@ -1,0 +1,205 @@
+{
+  "version": "1.0.0",
+  "references": [
+    {
+      "reference_id": "BR-W",
+      "author": "Alina Wheeler; Rob Meyerson",
+      "title": "Designing Brand Identity",
+      "url": "https://www.wiley.com/en-us/shop/graphic-design/designing-brand-identity-a-comprehensive-guide-to-the-world-of-brands-and-branding-6th-edition-p-9781119984825",
+      "basis": "Referência conceitual: Identidade, estratégia e gestão de pontos de contato. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "BR-N",
+      "author": "Marty Neumeier",
+      "title": "The Brand Gap",
+      "url": "",
+      "basis": "Referência conceitual: Coerência e diferenciação de marca. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "BR-D",
+      "author": "April Dunford",
+      "title": "Obviously Awesome",
+      "url": "",
+      "basis": "Referência conceitual: Posicionamento competitivo. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "MK-K",
+      "author": "Philip Kotler e colaboradores",
+      "title": "Marketing Management",
+      "url": "",
+      "basis": "Referência conceitual: Segmentação, proposta de valor e estratégia. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "MK-H",
+      "author": "Ann Handley",
+      "title": "Everybody Writes",
+      "url": "",
+      "basis": "Referência conceitual: Clareza editorial e conteúdo. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "MK-B",
+      "author": "Jonah Berger",
+      "title": "Contagious",
+      "url": "",
+      "basis": "Referência conceitual: Compartilhamento de ideias. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "WEB-K",
+      "author": "Steve Krug",
+      "title": "Don’t Make Me Think",
+      "url": "",
+      "basis": "Referência conceitual: Usabilidade e clareza da navegação. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "WEB-N",
+      "author": "Don Norman",
+      "title": "The Design of Everyday Things",
+      "url": "",
+      "basis": "Referência conceitual: Design centrado na pessoa e feedback. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "GROW-T",
+      "author": "Gabriel Weinberg; Justin Mares",
+      "title": "Traction",
+      "url": "",
+      "basis": "Referência conceitual: Exploração de canais de aquisição. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "GROW-L",
+      "author": "Alistair Croll; Benjamin Yoskovitz",
+      "title": "Lean Analytics",
+      "url": "",
+      "basis": "Referência conceitual: Métricas de desempenho por etapa. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "DIG-K",
+      "author": "Simon Kingsnorth",
+      "title": "Digital Marketing Strategy",
+      "url": "https://www.koganpage.com/marketing-communications/digital-marketing-strategy-9781398622067",
+      "basis": "Referência conceitual: Planejamento digital, aquisição, conteúdo, retenção e mensuração. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "CRM-CS",
+      "author": "Nick Mehta; Dan Steinman; Lincoln Murphy",
+      "title": "Customer Success",
+      "url": "",
+      "basis": "Referência conceitual: Relacionamento, resultados esperados e retenção. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "CRM-E",
+      "author": "Matthew Dixon; Nick Toman; Rick DeLisi",
+      "title": "The Effortless Experience",
+      "url": "",
+      "basis": "Referência conceitual: Redução de atrito no atendimento. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "BPM-D",
+      "author": "Marlon Dumas e colaboradores",
+      "title": "Fundamentals of Business Process Management",
+      "url": "",
+      "basis": "Referência conceitual: Mapeamento e melhoria de processos. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "SW-R",
+      "author": "Mark Richards; Neal Ford",
+      "title": "Fundamentals of Software Architecture",
+      "url": "",
+      "basis": "Referência conceitual: Trade-offs, requisitos e arquitetura. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "SW-K",
+      "author": "Martin Kleppmann",
+      "title": "Designing Data-Intensive Applications (1ª ed.)",
+      "url": "",
+      "basis": "Referência conceitual: Confiabilidade, dados e evolução de sistemas. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "AI-H",
+      "author": "Chip Huyen",
+      "title": "AI Engineering",
+      "url": "https://www.oreilly.com/library/view/ai-engineering/9781098166298/",
+      "basis": "Referência conceitual: Engenharia, avaliação e manutenção de aplicações de IA. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "AI-P",
+      "author": "Foster Provost; Tom Fawcett",
+      "title": "Data Science for Business",
+      "url": "",
+      "basis": "Referência conceitual: Decisões baseadas em dados. Identificação bibliográfica; edição/link a conferir na revisão.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "AC-I",
+      "author": "Equipe FEA-USP; coord. Sérgio de Iudícibus",
+      "title": "Contabilidade Introdutória",
+      "url": "https://rp.grupogen.com.br/livro-contabilidade-introdutoria-livro-texto-fea-usp-editora-atlas-9788597019926",
+      "basis": "Referência conceitual: Fundamentos contábeis, sem inferir obrigações fiscais. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "AC-F",
+      "author": "FIPECAFI",
+      "title": "Manual de Contabilidade Societária",
+      "url": "https://www.grupogen.com.br/livro-manual-de-contabilidade-societaria-capa-dura-fipecafi-editora-atlas-9786559772490",
+      "basis": "Referência conceitual: Conceitos contábeis e demonstrações. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "AC-R",
+      "author": "Receita Federal do Brasil",
+      "title": "Meu Imposto de Renda",
+      "url": "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/",
+      "basis": "Referência conceitual: Portal oficial: consultar vigência, não fixar regras tributárias no corpus. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "PM-F",
+      "author": "Paul Farris e colaboradores",
+      "title": "Marketing Metrics",
+      "url": "https://www.pearson.com/en-us/subject-catalog/p/marketing-metrics/P200000000122?view=educator",
+      "basis": "Referência conceitual: Mensuração de investimentos e desempenho. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "PM-X",
+      "author": "Ron Kohavi; Diane Tang; Ya Xu",
+      "title": "Trustworthy Online Controlled Experiments",
+      "url": "https://www.cambridge.org/core/books/trustworthy-online-controlled-experiments/D97B26382EB0EB2DC2019A7A7B518F59",
+      "basis": "Referência conceitual: Experimentação controlada e métricas confiáveis. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "PM-M",
+      "author": "Meta",
+      "title": "Meta Blueprint — publicidade",
+      "url": "https://business.facebook.com/business/learn/courses/advertising",
+      "basis": "Referência conceitual: Fonte técnica oficial, sujeita a atualização. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    },
+    {
+      "reference_id": "PM-G",
+      "author": "Google",
+      "title": "Treinamento Google Ads na Skillshop",
+      "url": "https://support.google.com/google-ads/answer/7539883?hl=pt-BR",
+      "basis": "Referência conceitual: Fonte técnica oficial, sujeita a atualização. Link público consultado; texto integral não ingerido.",
+      "ingested_full_text": false
+    }
+  ]
+}

@@ -63,8 +63,17 @@ export function ReplyCard({
     setUrl("");
     try {
       const r = await post<{ url: string; sent: false }>(
-        "/crm/contacts/" + encodeURIComponent(contact.id) + "/open",
-        { channel, message: draft, reviewed },
+        "/crm/contacts/" +
+          encodeURIComponent(contact.id) +
+          (response.conversation_revision ? "/conversation/open" : "/open"),
+        {
+          channel,
+          message: draft,
+          reviewed,
+          ...(response.conversation_revision
+            ? { conversation_revision: response.conversation_revision }
+            : {}),
+        },
       );
       setUrl(r.url);
     } catch (e) {
@@ -105,6 +114,39 @@ export function ReplyCard({
         <p className="note">{modelNotice[response.model_status]}</p>
       )}
       <p className="chat-text">{response.answer}</p>
+      {!!response.suggested_assets?.length && (
+        <details>
+          <summary>Inventário sugerido: confirmar no diagnóstico</summary>
+          {response.suggested_assets.map((a) => (
+            <p key={a.dimension}>
+              <strong>
+                {a.dimension} ·{" "}
+                {a.presence === "present"
+                  ? "Relato de existência"
+                  : a.presence === "absent"
+                    ? "Relato de ausência"
+                    : "Relatos conflitantes"}
+              </strong>
+              <br />
+              {a.excerpt}
+            </p>
+          ))}
+        </details>
+      )}
+      {!!response.evidence?.length && (
+        <details>
+          <summary>Evidências privadas da conversa</summary>
+          {response.evidence.map((e) => (
+            <p key={e.message_id}>
+              <small>
+                {e.occurred_at} · {e.message_id.slice(0, 8)}
+              </small>
+              <br />
+              {e.excerpt}
+            </p>
+          ))}
+        </details>
+      )}
       {response.corpus_mode === "lab" && (
         <p className="muted">Playbook em revisão; uso de laboratório.</p>
       )}
@@ -308,9 +350,15 @@ export function ReplyCard({
               <ul>
                 {s.references.map((r) => (
                   <li key={r.reference_id}>
-                    <a href={r.url} target="_blank" rel="noopener noreferrer">
-                      {r.author} — {r.title}
-                    </a>
+                    {r.url ? (
+                      <a href={r.url} target="_blank" rel="noopener noreferrer">
+                        {r.author} — {r.title}
+                      </a>
+                    ) : (
+                      <span>
+                        {r.author} — {r.title}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

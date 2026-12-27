@@ -10,6 +10,11 @@ from .agent import CATALOG, KNOWLEDGE, guarded
 from .contact_policy import classify_contact, Signal
 from .storage import Database, j, now
 from .sdr import SDRProfile, SDROpenInput, prepare_link
+from .specialists import (
+    SERVICES_EXTENSION,
+    select as select_experts,
+    REFERENCES as EXPERT_REFERENCES,
+)
 
 Stage = Literal[
     "contatado", "qualificado", "reuniao", "proposta", "ganho", "perdido", "nao_contatar"
@@ -25,7 +30,12 @@ CREATIVE = {
     "name": "Criativos e conteúdo visual",
     "family": "Marketing",
     "problem": "Comunicar uma oferta com clareza e consistência",
-    "deliverables": ["Briefing", "Peças no formato contratado", "Revisão conforme escopo"],
+    "deliverables": [
+        "Briefing",
+        "Criativos para Instagram: posts, carrosséis e stories conforme escopo",
+        "Criativos para anúncios e peças comerciais conforme escopo",
+        "Revisão conforme escopo",
+    ],
     "prerequisites": ["Objetivo, público, identidade e materiais aprovados"],
     "exclusions": ["Mídia paga, volume ilimitado, resultado de vendas garantido"],
     "pricing_model": "orçamento por escopo",
@@ -61,7 +71,8 @@ BRANDING_SERVICES = [
         "problem": "Traduzir estratégia em aplicações coerentes",
         "deliverables": [
             "Direção de arte proposta",
-            "Identidade e aplicações conforme escopo contratado",
+            "Logotipo, identidade visual e aplicações conforme escopo contratado",
+            "Manual de marca conforme escopo",
             "Regras de uso e revisão",
         ],
         "prerequisites": [
@@ -78,7 +89,7 @@ BRANDING_SERVICES = [
         "scope_status": "proposed_scope_confirm_before_sale",
     },
 ]
-SERVICES = {c["id"]: c for c in [CREATIVE, *BRANDING_SERVICES, *CATALOG]}
+SERVICES = {c["id"]: c for c in [CREATIVE, *BRANDING_SERVICES, *CATALOG, *SERVICES_EXTENSION]}
 
 
 class CRMInput(BaseModel):
@@ -634,6 +645,21 @@ def guide(contact, blocked):
         for i in ids
         if i in index
     ]
+    expert_cards = (
+        select_experts(service["id"], topic + " " + service["name"], 1) if service else []
+    )
+    sources.extend(
+        {
+            "id": c["chunk_id"],
+            "title": c["title"],
+            "principle": c["principle"],
+            "references": [
+                EXPERT_REFERENCES[r]["author"] + " — " + EXPERT_REFERENCES[r]["title"]
+                for r in c["reference_ids"]
+            ],
+        }
+        for c in expert_cards
+    )
     first = contact["name"].strip()[:90]
     intro = f"Olá, {first}! Sou da NÓRIA."
     linked = f" Sobre {service['name'].lower()} para {contact['company']}, " if service else " "
@@ -658,7 +684,8 @@ def guide(contact, blocked):
         "draft": intro + linked + body,
         "service": service,
         "differential": difference,
-        "steps": index.get(anchor, {}).get("procedure", [])[:4],
+        "steps": index.get(anchor, {}).get("procedure", [])[:3]
+        + ([expert_cards[0]["procedure"][0]] if expert_cards else []),
         "focus": focus,
         "context": contact["profile"]["observation"],
         "context_source": contact["profile"]["source"],

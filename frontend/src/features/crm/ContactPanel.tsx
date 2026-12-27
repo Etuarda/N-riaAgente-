@@ -1,3 +1,4 @@
+import { ConversationPanel } from "./ConversationPanel";
 import { DiscoveryPanel } from "../discovery/DiscoveryPanel";
 import { useState, useEffect } from "react";
 import { CalendarClock, ArrowUpRight } from "lucide-react";
@@ -291,6 +292,14 @@ export function ContactPanel({
           </button>
         </form>
       </section>
+      <ConversationPanel
+        key={root + "/conversation"}
+        root={root}
+        contact={contact}
+        onChange={() => {
+          doWork(async () => updated(await api<Contact>(root)));
+        }}
+      />
       <DiscoveryPanel key={root} root={root} />
       <section className="card crm-form">
         <div className="section-title">

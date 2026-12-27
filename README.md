@@ -1,4 +1,4 @@
-# NÓRIA Intelligence — v0.8.0
+# NÓRIA Intelligence — v0.10.0
 
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
@@ -171,3 +171,32 @@ quando solicitado diagnóstico de um contato com snapshot salvo.
   `NORIA_SEMANTIC_ENABLED=1` e recrie app. Não é necessário para executar o modo lexical.
 
 Acompanhe o escopo, resultados e limitações em [VALIDATION_V09](docs/VALIDATION_V09.md).
+
+## v0.10 — copiloto WhatsApp com importação incremental (laboratório)
+
+Em **CRM > contato > Copiloto WhatsApp**, selecione TXT/ZIP da conversa individual exportada
+sem mídias (UTF-8, até 5 MiB), confira o fuso e o formato da data, visualize os dois participantes,
+confirme qual é o cliente e autorize o armazenamento privado. Reimporte novas exportações no
+mesmo contato: o aplicativo reconhece TXT idêntico e adiciona somente ocorrências ainda não vistas.
+A tela mostra mensagens novas, duplicadas e únicas, além da timeline paginada. Exportações de
+WhatsApp não contêm IDs estáveis; sobreposição de textos idênticos no mesmo minuto, aliases,
+edições e grupos com apenas dois autores exigem atenção. Não confundir contagem com histórico
+completo garantido. Alterações de identidade/fuso não são mescladas automaticamente.
+
+Selecione resposta, diagnóstico ou follow-up; o copiloto recupera mensagens recentes e trechos
+relevantes, sugere temas/objeções/inventário para revisão e prepara uma resposta com referências
+comerciais e especializadas. O Assistente usa essa memória por padrão quando vinculado ao contato
+WhatsApp, com opção de desativar. A composição é local e controlada, sem LLM e sem envio de texto
+importado a modelos. A abertura do WhatsApp exige revisão e autorização, valida revisão atual da
+memória e não confirma envio. Nenhum bot conectado à Meta, API paga ou envio automático.
+
+O catálogo CRM agora tem 14 pacotes (quatro novos, sete de tecnologia preexistentes e três de
+criativos/branding preexistentes): nove domínios de conhecimento em `data/specialists/`.
+Tráfego pago, auditoria de campanhas, planejamento editorial e encaminhamento contábil têm
+escopo preliminar a confirmar, sem preços homologados; contabilidade é somente triagem e
+encaminhamento. Os 37 cards autorais (25 referências) aguardam revisão e aprovação de versão
+para piloto; livros integrais e conversas reais não são incluídos. `python -m scripts.evaluate_specialists`
+valida o benchmark sintético inicial; `python -m scripts.validate_corpus` verifica integridade.
+Importações, mensagens e inferências permanecem privadas; excluir histórico apaga dados ativos,
+mas respeita bloqueios e eventos confirmados. Veja [ADR-011](docs/ADR-011-conversation-memory-specialists.md)
+e [validação v0.10](docs/VALIDATION_V10.md).

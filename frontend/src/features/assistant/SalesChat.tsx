@@ -26,6 +26,7 @@ export function SalesChat({
     [contactId, setContactId] = useState(initial?.crm_contact_id || ""),
     [channel, setChannel] = useState<Channel>("whatsapp"),
     [useModel, setUseModel] = useState(false),
+    [useConversation, setUseConversation] = useState(true),
     [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
     [draft, setDraft] = useState("");
@@ -63,6 +64,7 @@ export function SalesChat({
         crm_contact_id: contactId,
         channel,
         llm_consent: llmConfigured && useModel,
+        use_conversation: useConversation,
       });
       const id = ++sequence.current;
       setTurns((old) => [
@@ -136,6 +138,20 @@ export function SalesChat({
             </select>
           </label>
         </div>
+        {contactId && channel === "whatsapp" && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={useConversation}
+              disabled={loading}
+              onChange={(e) => {
+                setUseConversation(e.target.checked);
+                clear();
+              }}
+            />{" "}
+            Usar histórico importado deste contato (quando disponível)
+          </label>
+        )}
         {llmConfigured ? (
           <label className="check">
             <input
