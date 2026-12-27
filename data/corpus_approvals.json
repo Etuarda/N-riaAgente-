@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "collections": {},
   "status": "pending_owner_review",
   "note": "No card approval recorded. Pilot mode abstains until explicit version-bound review."

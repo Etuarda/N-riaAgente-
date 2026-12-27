@@ -3,7 +3,7 @@
 import hashlib
 import json
 import os
-from .collections import corpus_path
+from .collections import corpus_path, reference_path
 from .config import DATA
 
 
@@ -32,11 +32,17 @@ def inventory(collection):
 def approved_ids(collection):
     info = inventory(collection)
     try:
-        spec = json.loads((DATA / "corpus_approvals.json").read_text(encoding="utf-8"))[
-            "collections"
-        ][collection]
+        manifest = json.loads((DATA / "corpus_approvals.json").read_text(encoding="utf-8"))
+        if (
+            manifest.get("status") != "approved_owner_applied"
+            or manifest.get("schema_version") != 2
+        ):
+            return set()
+        spec = manifest["collections"][collection]
         if (
             spec["sha256"] == info["sha256"]
+            and spec["references_sha256"]
+            == hashlib.sha256(reference_path(collection).read_bytes()).hexdigest()
             and spec["approved_by"].strip()
             and spec["approved_at"]
             and set(spec["card_ids"]) <= set(info["card_ids"])

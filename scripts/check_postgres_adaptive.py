@@ -2,6 +2,7 @@
 
 import os
 import base64
+from concurrent.futures import ThreadPoolExecutor
 from app.conversation import ConversationStore, ImportInput
 from datetime import datetime, timezone, timedelta
 from app.storage import Database
@@ -62,7 +63,9 @@ def main():
         operator="Operador Fixture",
         confirmed=True,
     )
-    assert memory.ingest("ci", c["id"], payload)["inserted"] == 2
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        outcomes = list(pool.map(lambda _: memory.ingest("ci", c["id"], payload), range(4)))
+    assert sorted(r["inserted"] for r in outcomes) == [0, 0, 0, 2]
     assert memory.ingest("ci", c["id"], payload)["inserted"] == 0
     assert memory.status("ci", c["id"])["total"] == 2
     try:
@@ -71,8 +74,15 @@ def main():
         pass
     else:
         raise AssertionError("Conversation isolation failed")
+    with db.connect() as conn:
+        extension = db.sql(conn, "CREATE EXTENSION IF NOT EXISTS vector")
+        assert extension is not None
+        assert db.sql(conn, "SELECT extversion FROM pg_extension WHERE extname='vector'").fetchone()
+        # Exercise the actual pgvector type/operator, not just the container tag.
+        distance = db.sql(conn, "SELECT '[1,0]'::vector <=> '[1,0]'::vector AS d").fetchone()["d"]
+        assert distance == 0
     assert memory.delete("ci", c["id"])["total"] == 0
-    print("PostgreSQL contract smoke passed")
+    print("PostgreSQL contract smoke passed: concurrent imports, isolation, pgvector and deletion")
 
 
 if __name__ == "__main__":

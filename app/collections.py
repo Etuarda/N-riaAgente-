@@ -17,6 +17,18 @@ def corpus_path(collection="sales"):
     return COLLECTIONS[collection]
 
 
+def reference_path(collection="sales"):
+    corpus_path(collection)
+    return (
+        DATA
+        / {
+            "sales": "noria_references_v1.json",
+            "branding": "branding/branding_references.json",
+            "specialists": "specialists/references.json",
+        }[collection]
+    )
+
+
 def index_paths(collection="sales"):
     corpus_path(collection)
     if collection == "sales":
