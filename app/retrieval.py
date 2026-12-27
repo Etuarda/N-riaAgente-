@@ -34,6 +34,10 @@ class Knowledge:
         return {k: x / mag for k, x in v.items()}
 
     def search(self, q, k=5, semantic=True, semantic_only=False, strategy="baseline"):
+        from . import rag_client
+
+        if semantic and not semantic_only and rag_client.configured():
+            return self.remote(q, k, strategy)
         if strategy == "decomposed":
             return self.decomposed(q, k, semantic)
         if strategy == "diverse":
@@ -87,6 +91,48 @@ class Knowledge:
                 "retrieval_mode": mode,
             }
             for n, i in enumerate(order)
+        ]
+
+    def remote(self, q, k, strategy):
+        """Fuse private lexical context locally with remote, public-topic ranks."""
+        from . import rag_client
+        from .rag_contract import SearchRequest, topics_for
+        from .governance import approved_ids
+
+        lexical = self.search(q, k=min(max(k, 20), self.N), semantic=False, strategy=strategy)
+        topics = topics_for(q)
+        if not topics or k <= 0:
+            return [
+                {**c, "retrieval_mode": c["retrieval_mode"] + "_remote_no_topic"}
+                for c in lexical[:k]
+            ]
+        result = rag_client.search(
+            SearchRequest(
+                collection=self.collection, topics=topics, k=min(20, max(1, k)), strategy=strategy
+            ),
+            approved_ids(self.collection),
+        )
+        if result is None:
+            return [
+                {**c, "retrieval_mode": c["retrieval_mode"] + "_rag_unavailable"}
+                for c in lexical[:k]
+            ]
+        # Consume only verified IDs/ranks, never server-provided text or scores.
+        by_id = {c["chunk_id"]: c for c in self.cards}
+        scores = collections.defaultdict(float)
+        for pos, card in enumerate(lexical, 1):
+            scores[card["chunk_id"]] += 1.0 / (60 + pos)
+        for item in result.items:
+            scores[item.chunk_id] += 1.0 / (60 + item.rank)
+        ordered = sorted(scores, key=lambda cid: (-scores[cid], cid))[:k]
+        return [
+            {
+                **by_id[cid],
+                "rank": pos,
+                "rrf": round(scores[cid], 6),
+                "retrieval_mode": "remote_topic_fused_" + result.mode,
+            }
+            for pos, cid in enumerate(ordered, 1)
         ]
 
     def decomposed(self, query, k=5, semantic=True):

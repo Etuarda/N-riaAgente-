@@ -1,0 +1,61 @@
+# Pilot blueprint. Nothing is provisioned until the owner connects accounts.
+# Free-tier RAG uses authenticated HTTPS; for a paid private service see docs/DEPLOY.md.
+services:
+  - type: web
+    name: noria-etuarda-rag
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./deploy/rag.Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NORIA_RAG_TOKEN
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false # separate Neon vectors-only database/role; never the CRM connection
+      - key: NORIA_SEMANTIC_ENABLED
+        value: "1"
+      - key: NORIA_SEMANTIC_REQUIRED
+        value: "1"
+  - type: web
+    name: noria-etuarda-api
+    runtime: docker
+    plan: free
+    region: virginia
+    dockerfilePath: ./deploy/api.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Neon CRM database/role distinct from RAG
+      - key: NORIA_API_TOKEN
+        generateValue: true
+      - key: NORIA_CORS_ORIGINS
+        sync: false
+      - key: NORIA_RAG_URL
+        fromService:
+          type: web
+          name: noria-etuarda-rag
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: NORIA_RAG_TOKEN
+        fromService:
+          type: web
+          name: noria-etuarda-rag
+          envVarKey: NORIA_RAG_TOKEN
+      - key: NORIA_RAG_TIMEOUT
+        value: "5"
+      - key: NORIA_PUBLIC
+        value: "1"
+      - key: NORIA_KNOWLEDGE_MODE
+        value: pilot
+      - key: NORIA_SEED_REFERENCE
+        value: "0"
+      - key: NORIA_LLM_ENABLED
+        value: "0"
+      - key: NORIA_SEMANTIC_ENABLED
+        value: "0"
+      - key: NORIA_WEB_ENABLED
+        value: "0"

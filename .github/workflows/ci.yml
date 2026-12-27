@@ -160,3 +160,71 @@ jobs:
         run: |
           docker compose down --volumes --remove-orphans
           rm -f "$RUNNER_TEMP/noria-no-approval.json" "$RUNNER_TEMP/noria-no-approval.yaml" "$RUNNER_TEMP/noria-fixture.dump" "$RUNNER_TEMP/noria-fixture.json" "$RUNNER_TEMP/noria.verify" "$RUNNER_TEMP/noria_restore.verify" "$RUNNER_TEMP/noria.digest" "$RUNNER_TEMP/noria_restore.digest"
+
+  split-delivery:
+    # Separate services, real sockets, two disposably isolated databases; no cloud credentials.
+    needs: [quality, postgres-contract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      COMPOSE_PROJECT_NAME: noria-split-ci
+      NORIA_CI_DISPOSABLE: "1"
+      POSTGRES_PASSWORD: ci_crm_fixture_only
+      RAG_POSTGRES_PASSWORD: ci_vectors_fixture_only
+      NORIA_API_TOKEN: ci_api_fixture_token_0123456789_only
+      NORIA_RAG_TOKEN: ci_rag_fixture_token_0123456789_only
+      NORIA_CORS_ORIGINS: http://127.0.0.1:4173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build split images and start real services
+        run: docker compose -f compose.split.yaml up -d --build --wait --wait-timeout 240
+      - name: HTTP contract and actual three-collection pgvector retrieval
+        run: python3 -m scripts.check_split_http --expect-pgvector
+      - name: Database and image isolation
+        run: |
+          set -euo pipefail
+          docker compose -f compose.split.yaml exec -T vectors psql -U vectors -d vectors -At -v ON_ERROR_STOP=1 -c "SELECT count(*) FROM knowledge_embeddings_v2" | grep -Fx '129'
+          docker compose -f compose.split.yaml exec -T vectors psql -U vectors -d vectors -At -v ON_ERROR_STOP=1 -c "SELECT to_regclass('crm_contacts') IS NULL AND to_regclass('wa_messages') IS NULL" | grep -Fx t
+          docker compose -f compose.split.yaml exec -T db psql -U noria -d noria -At -v ON_ERROR_STOP=1 -c "SELECT to_regclass('knowledge_embeddings_v2') IS NULL" | grep -Fx t
+          docker compose -f compose.split.yaml exec -T rag python -c "from pathlib import Path; assert not Path('/srv/data/companies.csv').exists(); assert not Path('/srv/data/companies.parquet').exists(); assert not Path('/srv/data/enrichment.json').exists()"
+          docker compose -f compose.split.yaml exec -T rag python -c "import socket; socket.getaddrinfo('vectors', 5432)"
+          if docker compose -f compose.split.yaml exec -T rag python -c "import socket; socket.getaddrinfo('db', 5432)"; then echo "CRM DNS unexpectedly accessible from RAG"; exit 1; fi
+      - name: Capture disposable container resource snapshot
+        run: docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
+      - name: Build separate browser bundle for the HTTP fixture
+        run: HUSKY=0 npm ci --ignore-scripts && VITE_API_URL=http://127.0.0.1:8000 npm run build
+        working-directory: frontend
+      - name: Chromium cross-origin browser E2E
+        run: |
+          pip install 'playwright>=1.49,<2'
+          python -m playwright install --with-deps chromium
+          python tests/e2e_split_browser.py
+      - name: Simulate RAG outage; API remains useful
+        run: |
+          docker compose -f compose.split.yaml stop rag
+          python3 -m scripts.check_split_http --phase down
+          docker compose -f compose.split.yaml up -d --wait --wait-timeout 180 rag
+          docker compose -f compose.split.yaml up -d --no-deps --force-recreate --wait --wait-timeout 180 api
+          docker compose -f compose.split.yaml up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
+          python3 -m scripts.check_split_http --expect-pgvector
+      - name: Validate Netlify HTTPS header generation
+        working-directory: frontend
+        run: |
+          VITE_API_URL=https://api.example.test npm run build
+          VITE_API_URL=https://api.example.test node scripts/netlify-headers.mjs
+          grep -F "connect-src 'self' https://api.example.test" dist/_headers
+          if VITE_API_URL=http://api.example.test node scripts/netlify-headers.mjs; then exit 1; fi
+      - name: Split diagnostics
+        if: failure()
+        run: docker compose -f compose.split.yaml ps && docker compose -f compose.split.yaml logs --tail=80
+      - name: Tear down split fixture
+        if: always()
+        run: docker compose -f compose.split.yaml down --volumes --remove-orphans

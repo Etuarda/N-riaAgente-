@@ -1,4 +1,4 @@
-# NÓRIA Intelligence — v0.10.0
+# NÓRIA Intelligence — v0.11.0
 
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
@@ -200,3 +200,9 @@ valida o benchmark sintético inicial; `python -m scripts.validate_corpus` verif
 Importações, mensagens e inferências permanecem privadas; excluir histórico apaga dados ativos,
 mas respeita bloqueios e eventos confirmados. Veja [ADR-011](docs/ADR-011-conversation-memory-specialists.md)
 e [validação v0.10](docs/VALIDATION_V10.md).
+
+## Deploy separado (v0.11)
+Frontend Netlify, API e RAG Render, PostgreSQL do CRM e banco vetorial Neon
+isolados. Veja [guia](docs/DEPLOY.md), [ADR-012](docs/ADR-012-split-deploy.md).
+O modo local permanece intacto; o contrato remoto recebe apenas temas predefinidos
+e preserva fallback lexical. Não habilitar dados reais antes de homologar.

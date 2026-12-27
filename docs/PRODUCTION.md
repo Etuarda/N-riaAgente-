@@ -58,3 +58,14 @@ Migração aditiva por bootstrap (schema 9) cria snapshots, manifests, holds e e
 confirmados; não destrói tabelas legadas. Faça backup antes de atualizar, valide em cópia,
 mantenha o dump protegido. A recuperação de SQLite foi coberta em teste sintético;
 Compose e recuperação de PostgreSQL não foram ensaiados neste ambiente.
+
+## v0.11 — alternativa de deploy separado
+O CI da v0.10 já verificou Compose descartável e restore PostgreSQL, não
+homologação persistente. O manifesto atual tem 129/129 cards autorizados em
+lote pela responsável, vinculado a hashes; referências/escopos ainda exigem
+conferência individual e avaliação humana. Veja [RELEASE_VALIDATION](RELEASE_VALIDATION.md).
+A v0.11 adiciona [deploy separado e controle de dados por tema](DEPLOY.md),
+dois bancos isolados e o job split-delivery. O caminho de produção continua
+dependendo da verificação do novo CI, capacidade real dos serviços, segurança,
+política de dados e validação de conversas autorizadas. Não confundir publicação
+de código com aplicação hospedada, nem usar segredos de fixture na hospedagem.

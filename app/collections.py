@@ -34,9 +34,12 @@ def index_paths(collection="sales"):
     if collection == "sales":
         return DATA / "knowledge_vectors.npz", DATA / "knowledge_vectors_manifest.json"
     if collection == "specialists":
+        directory = Path(
+            os.getenv("NORIA_SPECIALISTS_INDEX_DIR", str(ROOT / "instance" / "specialists_index"))
+        )
         return (
-            ROOT / "instance" / "specialists_vectors.npz",
-            ROOT / "instance" / "specialists_vectors_manifest.json",
+            directory / "specialists_vectors.npz",
+            directory / "specialists_vectors_manifest.json",
         )
     directory = Path(
         os.getenv("NORIA_BRANDING_INDEX_DIR", str(ROOT / "instance" / "branding_index"))

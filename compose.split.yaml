@@ -1,0 +1,100 @@
+# Alternative, explicitly selected split deployment. Distinct databases and networks.
+# Use: docker compose -f compose.split.yaml up --build -d --wait
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: noria
+      POSTGRES_USER: noria
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?configure}
+    volumes: [crm_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U noria -d noria"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [crm]
+  vectors:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: vectors
+      POSTGRES_USER: vectors
+      POSTGRES_PASSWORD: ${RAG_POSTGRES_PASSWORD:?configure}
+    volumes: [vector_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vectors -d vectors"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [vectors]
+  rag:
+    build:
+      context: .
+      dockerfile: deploy/rag.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://vectors:${RAG_POSTGRES_PASSWORD}@vectors:5432/vectors
+      NORIA_RAG_TOKEN: ${NORIA_RAG_TOKEN:?configure}
+      NORIA_SEMANTIC_ENABLED: "1"
+      NORIA_SEMANTIC_REQUIRED: "1"
+    depends_on:
+      vectors:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks: [contract, vectors]
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    environment:
+      DATABASE_URL: postgresql://noria:${POSTGRES_PASSWORD}@db:5432/noria
+      NORIA_API_TOKEN: ${NORIA_API_TOKEN:?configure}
+      NORIA_WORKSPACE_TOKENS_JSON: ${NORIA_WORKSPACE_TOKENS_JSON:-}
+      NORIA_KNOWLEDGE_MODE: pilot
+      NORIA_PUBLIC: "1"
+      NORIA_RAG_URL: http://rag:8001
+      NORIA_RAG_TOKEN: ${NORIA_RAG_TOKEN:?configure}
+      NORIA_RAG_TIMEOUT: "5"
+      NORIA_CORS_ORIGINS: ${NORIA_CORS_ORIGINS:-http://127.0.0.1:4173}
+      NORIA_LLM_ENABLED: "0"
+      NORIA_WEB_ENABLED: "0"
+      NORIA_SEMANTIC_ENABLED: "0"
+      NORIA_SEED_REFERENCE: "0"
+    depends_on:
+      db:
+        condition: service_healthy
+      rag:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    networks: [crm, contract]
+  gateway:
+    image: nginx:alpine
+    ports: ["127.0.0.1:8000:8080"]
+    volumes: ["./deploy/nginx-split.conf:/etc/nginx/conf.d/default.conf:ro"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks: [contract, ingress]
+networks:
+  crm:
+    internal: true
+  vectors:
+    internal: true
+  contract:
+    internal: true
+  ingress: {}
+volumes:
+  crm_data:
+  vector_data:

@@ -39,3 +39,4 @@ PYTHONPATH=. python tests/e2e_browser.py
 - Prefer small functions, explicit types, errors without private data, ADRs and acceptance criteria. Avoid premature distributed systems.
 - Keep keys and runtime DBs out of VCS. Run tests; document unavailable services accurately. Do not fabricate CI/PR/deploy results.
 - Use Conventional Commits. Review checklist: `.claude/skills/review/SKILL.md`. Reviewer definition exists; actual review requires approved reviewer workflow.
+- Split opt-in: `app/rag_contract.py`, `app/rag_client.py`, `app/rag_service.py`. Never add raw text fields to the remote topics-only contract. Keep RAG data/credentials isolated; run `tests/test_split_deploy.py`, split HTTP and browser CI before release.

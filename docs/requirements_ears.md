@@ -66,3 +66,11 @@ Auto cadastro público, faturamento, identidade corporativa, SQL livre gerado po
 - R74 (event-driven): WHEN o operador solicitar assistência contextual, THE SYSTEM SHALL recuperar contexto relevante, indicar hipóteses com mensagem de origem, consultar referências aprovadas conforme modo e produzir próximo passo/rascunho revisável ou se abster. Não converter hipóteses em fatos ou proposta automaticamente.
 - R75 (unwanted): IF histórico/cadastro mudar, ou contato estiver bloqueado ou canal não autorizado, THEN THE SYSTEM SHALL rejeitar nova preparação do link vinculado ao rascunho desatualizado; abertura não é envio.
 - R76 (ubiquitous): THE SYSTEM SHALL manter corpus especializado separado dos dados privados e corpus históricos, citar referências conceituais verificáveis, não inventar preços, escopo aprovado ou resultados; gate de aprovação por versão e status de escopos pendentes.
+
+### v0.11 — Contrato distribuído opt-in
+- R70: When NORIA_RAG_URL is unset, the system shall preserve the embedded retrieval workflow.
+- R71: When remote RAG is configured, the API shall serialize only allowlisted topic IDs, collection, strategy and k; raw CRM/evidence/CSV text shall not cross the service boundary.
+- R72: When token, collection, approved fingerprints, ranked IDs or schema are invalid, the system shall reject the remote response and use explicit lexical fallback; unapproved knowledge shall remain gated in pilot mode.
+- R73: When RAG is unavailable and LLM is disabled, the system shall remain usable for approved controlled drafts and report degraded retrieval separately from application readiness.
+- R74: When the frontend uses a configured exact origin, authenticated GET/POST/PUT/PATCH/DELETE shall pass CORS; unknown origins shall not receive allow-origin.
+- R75: The split deployment shall isolate CRM and vector databases/credentials, include only public authorial material in RAG, and test all three collections and real HTTP/browser flows with disposable synthetic fixtures.
