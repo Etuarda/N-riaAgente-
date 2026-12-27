@@ -6,6 +6,7 @@ from uuid import uuid4
 import json
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .agent import CATALOG, KNOWLEDGE, guarded
+from .contact_policy import classify_contact, Signal
 from .storage import Database, j, now
 from .sdr import SDRProfile, SDROpenInput, prepare_link
 
@@ -137,6 +138,11 @@ class CRMEvent(BaseModel):
         return self
 
 
+class HoldReview(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    confirmed_false_positive: Literal[True]
+
+
 class CRMStore:
     def __init__(self, db: Database):
         self.db = db
@@ -182,15 +188,106 @@ class CRMStore:
             ).fetchall()
             return [dict(r) for r in rows]
 
+    def hold(self, owner, cid):
+        with self.db.connect() as db:
+            row = self.db.sql(
+                db,
+                """SELECT h.signal,h.created_at FROM crm_contact_holds h
+                JOIN crm_contacts c ON c.id=h.contact_id
+                WHERE c.owner_id=? AND c.id=? AND h.resolved_at IS NULL""",
+                (owner, cid),
+            ).fetchone()
+        return dict(row) if row else None
+
+    def _place_hold(self, db, owner, cid, signal: Signal):
+        if signal == "none":
+            return
+        if not self.db.sql(
+            db, "SELECT id FROM crm_contacts WHERE owner_id=? AND id=?", (owner, cid)
+        ).fetchone():
+            raise LookupError("Contato não encontrado.")
+        self.db.sql(
+            db,
+            """INSERT INTO crm_contact_holds VALUES (?,?,?,NULL)
+            ON CONFLICT(contact_id) DO UPDATE SET
+            signal=CASE WHEN crm_contact_holds.resolved_at IS NULL AND crm_contact_holds.signal='refusal'
+                THEN 'refusal' ELSE excluded.signal END,
+            created_at=CASE WHEN crm_contact_holds.resolved_at IS NULL
+                THEN crm_contact_holds.created_at ELSE excluded.created_at END,
+            resolved_at=NULL""",
+            (cid, signal, now()),
+        )
+
+    def place_hold(self, owner, cid, signal: Signal):
+        with self.db.connect() as db:
+            self._place_hold(db, owner, cid, signal)
+
+    def resolve_review(self, owner, cid):
+        with self.db.connect() as db:
+            result = self.db.sql(
+                db,
+                """UPDATE crm_contact_holds SET resolved_at=?
+                WHERE contact_id IN (SELECT id FROM crm_contacts WHERE owner_id=? AND id=? AND stage NOT IN ('nao_contatar','perdido'))
+                AND resolved_at IS NULL AND signal='review'""",
+                (now(), owner, cid),
+            )
+            if result.rowcount != 1:
+                raise ValueError(
+                    "Apenas um bloqueio por dúvida pode ser liberado após revisão; recusas exigem encerramento."
+                )
+        return self.state(owner, self.get(owner, cid))
+
+    def source_blocked(self, owner, did, rid):
+        with self.db.connect() as db:
+            return bool(
+                self.db.sql(
+                    db,
+                    """SELECT c.id FROM crm_contacts c
+                LEFT JOIN crm_contact_holds h ON h.contact_id=c.id AND h.resolved_at IS NULL
+                WHERE c.owner_id=? AND c.source_dataset=? AND c.source_record=?
+                AND (c.stage='nao_contatar' OR h.contact_id IS NOT NULL) LIMIT 1""",
+                    (owner, did, rid),
+                ).fetchone()
+            )
+
     def blocked(self, owner, contact):
-        if contact["stage"] in ("nao_contatar", "perdido"):
+        if contact["stage"] in ("nao_contatar", "perdido") or self.hold(owner, contact["id"]):
             return True
         if contact["source_dataset"]:
             if not self.db.dataset(contact["source_dataset"], owner):
                 return True
             row = self.db.record(contact["source_dataset"], contact["source_record"])
-            return not row or row["stage"] == "nao_contatar"
+            return (
+                not row
+                or row["stage"] == "nao_contatar"
+                or self.source_blocked(owner, contact["source_dataset"], contact["source_record"])
+            )
         return False
+
+    def state(self, owner, contact):
+        """Read-only snapshot from confirmed events. Never project raw notes or contact identifiers into the model."""
+        hold = self.hold(owner, contact["id"])
+        blocked = self.blocked(owner, contact)
+        with self.db.connect() as db:
+            event = self.db.sql(
+                db,
+                """SELECT e.stage,e.channel,e.objection,e.created_at
+                FROM crm_events e JOIN crm_contacts c ON c.id=e.contact_id
+                WHERE c.owner_id=? AND c.id=? ORDER BY e.created_at DESC,e.id LIMIT 1""",
+                (owner, contact["id"]),
+            ).fetchone()
+        return {
+            "stage": contact["stage"],
+            "objection": contact["objection"],
+            "service_id": contact["service_id"],
+            "revision": contact["revision"],
+            "followup_pending": bool(contact["due_at"]) and not blocked,
+            "due_at": contact["due_at"],
+            "blocked": blocked,
+            "hold": hold,
+            "last_event": dict(event) if event else None,
+            "source": "confirmed_crm_events",
+        }
 
     def create(self, owner, p: CRMCreate):
         stage = "contatado"
@@ -242,6 +339,8 @@ class CRMStore:
                     j({"next_action": "", "due_at": None}),
                 ),
             )
+            signal = classify_contact(p.initial_note + " " + p.profile.observation).signal
+            self._place_hold(db, owner, cid, signal)
         return self.get(owner, cid)
 
     def update(self, owner, cid, p: CRMInput):
@@ -252,7 +351,7 @@ class CRMStore:
             if not r:
                 raise LookupError("Contato não encontrado.")
             old = self.row(r)
-            if old["stage"] == "nao_contatar" and (
+            if (old["stage"] == "nao_contatar" or self.hold(owner, cid)) and (
                 p.profile.whatsapp_permission or p.profile.instagram_permission
             ):
                 raise ValueError("Contato bloqueado.")
@@ -263,6 +362,8 @@ class CRMStore:
             )
             if changed.rowcount != 1:
                 raise ValueError("Contato atualizado em outra tela; recarregue.")
+            signal = classify_contact(p.profile.observation).signal
+            self._place_hold(db, owner, cid, signal)
         return self.get(owner, cid)
 
     def history(self, owner, cid):
@@ -282,6 +383,14 @@ class CRMStore:
         contact = self.get(owner, cid)
         if not contact:
             raise LookupError("Contato não encontrado.")
+        signal = classify_contact(p.note).signal
+        if signal != "none" and p.stage != "nao_contatar":
+            self.place_hold(owner, cid, signal)
+            raise ValueError(
+                "Sinal de recusa registrado. Revise o bloqueio ou marque Não contatar."
+            )
+        if self.hold(owner, cid) and p.stage != "nao_contatar":
+            raise ValueError("Contato com bloqueio de revisão; resolva antes de avançar a etapa.")
         if contact["stage"] == "nao_contatar" and p.stage != "nao_contatar":
             raise ValueError("Não contatar é bloqueio permanente neste fluxo.")
         if self.blocked(owner, contact) and p.due_at:

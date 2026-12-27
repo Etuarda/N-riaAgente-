@@ -1,0 +1,34 @@
+{"text": "O cliente pediu para não ser mais contatado.", "label": "refusal"}
+{"text": "Ela solicitou não telefonar mais.", "label": "refusal"}
+{"text": "Não me contate mais", "label": "refusal"}
+{"text": "Por favor, não desejo mais receber mensagens.", "label": "refusal"}
+{"text": "Não quero receber novas mensagens.", "label": "refusal"}
+{"text": "Não mandem mais mensagens", "label": "refusal"}
+{"text": "Retire meu número da lista.", "label": "refusal"}
+{"text": "Pediu para retirar o número da lista", "label": "refusal"}
+{"text": "Pediu para parar de entrar em contato", "label": "refusal"}
+{"text": "Não gostaria de receber novas mensagens.", "label": "refusal"}
+{"text": "Não ligue mais", "label": "refusal"}
+{"text": "Pediu que não fosse mais contatada", "label": "refusal"}
+{"text": "NÃO ME ENVIE MENSAGENS", "label": "refusal"}
+{"text": "unsubscribe", "label": "refusal"}
+{"text": "Cliente disse que não quer conversar", "label": "review"}
+{"text": "Ela pediu para não insistir", "label": "review"}
+{"text": "Ele prefere não continuar", "label": "review"}
+{"text": "Bloqueou o WhatsApp", "label": "review"}
+{"text": "Pediu para encerrar a conversa", "label": "review"}
+{"text": "Não quero mais falar", "label": "review"}
+{"text": "Não tenho interesse no site agora", "label": "none"}
+{"text": "Não tenho orçamento", "label": "none"}
+{"text": "Não quero fechar agora", "label": "none"}
+{"text": "Já tenho fornecedor", "label": "none"}
+{"text": "Não respondeu à proposta", "label": "none"}
+{"text": "Cliente disse que está caro", "label": "none"}
+{"text": "Deixe a mensagem mais curta", "label": "none"}
+{"text": "Não mande uma mensagem longa", "label": "none"}
+{"text": "Ainda sem contato prévio", "label": "none"}
+{"text": "É necessário aguardar a decisão", "label": "none"}
+{"text": "Sem tempo para a reunião", "label": "none"}
+{"text": "Prefere receber uma proposta por e-mail", "label": "none"}
+{"text": "Quero avaliar se é prioridade", "label": "none"}
+{"text": "Ajuste o preço da proposta", "label": "none"}

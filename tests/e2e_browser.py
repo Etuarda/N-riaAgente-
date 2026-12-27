@@ -271,6 +271,19 @@ with tempfile.TemporaryDirectory() as scratch:
             assert "marca" in page.get_by_label("Mensagem comercial pronta").input_value()
             # No real destination opened by branding or handoff; the existing manual link gate remains.
             assert page.get_by_role("button", name="Preparar link do WhatsApp").is_disabled()
+            # R42/R44: an indirect refusal suppresses old drafts and blocks future messages.
+            page.get_by_label("Mensagem ao assistente").fill(
+                "O cliente pediu para não ser mais contatado."
+            )
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
+            assert page.get_by_label("Mensagem comercial pronta").count() == 0
+            assert page.get_by_role("link", name="Abrir WhatsApp com mensagem").count() == 0
+            page.get_by_role("button", name="Nova conversa").click()
+            page.get_by_label("Mensagem ao assistente").fill("Prepare outra mensagem")
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
+            assert page.get_by_label("Mensagem comercial pronta").count() == 0
             # Persisted project and report survive reload.
             page.reload(wait_until="networkidle")
             page.get_by_role("button", name="Assistente", exact=True).click()

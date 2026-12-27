@@ -27,11 +27,13 @@ from .crm import (
     CRMCreate,
     CRMInput,
     CRMEvent,
+    HoldReview,
     SERVICES,
     guide as crm_guide,
     link as crm_link,
 )
-from .sales_chat import ChatInput, chat as sales_chat
+from .sales_chat import ChatInput, chat as sales_chat, input_safe
+from .contact_policy import classify_contact
 from .branding import BrandStore, BrandInput, EvidenceInput, AuditInput, ApprovalInput, RUBRIC
 from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
@@ -72,7 +74,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.7.0",
+    version="0.8.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -315,6 +317,8 @@ def diagnose(did: str, rid: str, payload: DiagnoseInput):
     for v in obs.values():
         if v["rating"] is not None and not v["evidence"].strip():
             raise HTTPException(422, "Cada avaliação exige evidência declarada.")
+    if CRMStore(DB).source_blocked(WORKSPACE.get(), did, rid):
+        r = {**r, "stage": "nao_contatar"}
     result = run_diagnosis(r, payload.question, obs, payload.llm_consent)
     if result["status"] != "blocked":
         DB.save_analysis(did, rid, result)
@@ -341,6 +345,8 @@ def save_sdr(did: str, rid: str, payload: SDRProfile):
 @app.post("/api/datasets/{did}/records/{rid}/sdr/plan", dependencies=[Depends(auth)])
 def plan_sdr(did: str, rid: str, payload: SDRPlanInput):
     record = rec(did, rid)
+    if CRMStore(DB).source_blocked(WORKSPACE.get(), did, rid):
+        return {"status": "blocked", "reason": "Há bloqueio de contato no CRM vinculado."}
     result = draft_plan(record, sdr_profile_for(did, rid, record), payload)
     if result["status"] != "blocked":
         DB.save_analysis(did, rid, result)
@@ -350,6 +356,8 @@ def plan_sdr(did: str, rid: str, payload: SDRPlanInput):
 @app.post("/api/datasets/{did}/records/{rid}/sdr/open", dependencies=[Depends(auth)])
 def open_sdr(did: str, rid: str, payload: SDROpenInput):
     record = rec(did, rid)
+    if CRMStore(DB).source_blocked(WORKSPACE.get(), did, rid):
+        raise HTTPException(422, "Há bloqueio de contato no CRM vinculado.")
     try:
         link = prepare_link(record, sdr_profile_for(did, rid, record), payload)
     except ValueError as e:
@@ -422,6 +430,18 @@ def crm_history(cid: str):
 @app.post("/api/crm/contacts/{cid}/events", dependencies=[Depends(auth)])
 def crm_event(cid: str, payload: CRMEvent):
     return crm_write(CRMStore(DB).event, WORKSPACE.get(), cid, payload)
+
+
+@app.get("/api/crm/contacts/{cid}/state", dependencies=[Depends(auth)])
+def crm_state(cid: str):
+    store, contact = crm_contact(cid)
+    return store.state(WORKSPACE.get(), contact)
+
+
+@app.post("/api/crm/contacts/{cid}/hold/review", dependencies=[Depends(auth)])
+def crm_hold_review(cid: str, payload: HoldReview):
+    store, _ = crm_contact(cid)
+    return crm_write(store.resolve_review, WORKSPACE.get(), cid)
 
 
 @app.post("/api/crm/contacts/{cid}/guide", dependencies=[Depends(auth)])
@@ -523,11 +543,20 @@ def brand_handoff(bid: str, aid: str, payload: ApprovalInput):
 def assistant_chat(payload: ChatInput):
     contact = None
     blocked = False
-    if payload.crm_contact_id:
-        store, contact = crm_contact(payload.crm_contact_id)
-        blocked = store.blocked(WORKSPACE.get(), contact)
+    state = None
     try:
-        return sales_chat(payload, contact, blocked)
+        if not input_safe(payload):
+            raise ValueError("Entrada bloqueada ou histórico inválido.")
+        if payload.crm_contact_id:
+            store, contact = crm_contact(payload.crm_contact_id)
+            # A contact-linked operator report triggers a safety hold, not an autonomous
+            # stage transition. Only a separate reviewed event confirms the CRM status.
+            signal = classify_contact(" ".join([*payload.history, payload.question])).signal
+            if signal != "none":
+                store.place_hold(WORKSPACE.get(), contact["id"], signal)
+            state = store.state(WORKSPACE.get(), contact)
+            blocked = state["blocked"]
+        return sales_chat(payload, contact, blocked, state)
     except ValueError as exc:
         raise HTTPException(422, "Entrada bloqueada ou inválida. Revise a solicitação.") from exc
 

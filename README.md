@@ -1,4 +1,4 @@
-# NÓRIA Intelligence — v0.7.0
+# NÓRIA Intelligence — v0.8.0
 
 Inteligência comercial CSV-first: importe sua base, consulte registros e gere diagnósticos com evidência. Campina Grande é uma referência independente. MVP local / candidato a piloto privado, não um SaaS público final.
 
@@ -139,3 +139,12 @@ Qualidade local: `python -m ruff check app tests scripts`, `python -m ruff forma
 CI da v0.3 executado com sucesso; resultados desta versão são documentados separadamente. Referência de custo: modelo local não cobra por chamada, mas exige hardware/energia e possível hospedagem; custos comerciais reais ainda não medidos. Piloto privado, sem envio automático e sem publicação de base de clientes.
 
 As versões Python observadas no ambiente de teste estão em `constraints-tested.txt`; opcionalmente use `pip install -c constraints-tested.txt -r requirements.txt` no Python 3.12 compatível. Não é um lockfile universal para toda plataforma.
+
+## v0.8 — estado comercial e proteção de contato
+
+- O chat lê uma projeção do CRM (etapa confirmada, objeção, serviço, revisão e pendência de retorno); não altera a etapa nem registra envio automaticamente.
+- Relatos diretos e indiretos de recusa geram bloqueio persistente do contato vinculado. Sinais ambíguos suspendem mensagens até revisão humana explícita; recusas explícitas não podem ser liberadas nesse fluxo.
+- Guia, link de canal, lembretes e SDR da origem vinculada respeitam o bloqueio; a conversa anterior deixa de oferecer cópia/envio quando o bloqueio é detectado na sessão.
+- A classificação é heurística local, sem promessa de detecção universal. A composição normal continua fundamentada nos cards autorais e referências conceituais.
+- Estratégia experimental MMR: `NORIA_CHAT_RETRIEVAL=diverse`; padrão permanece baseline. Compare via `python -m scripts.evaluate_retrieval_experimental`. Avalie a política com `python -m scripts.evaluate_contact_policy`.
+- Contratos e limites: [ADR-010](docs/ADR-010-commercial-state-safety.md), [validação v0.8](docs/VALIDATION_V08.md).

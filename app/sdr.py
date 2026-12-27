@@ -6,6 +6,7 @@ import re
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .agent import guarded, run_diagnosis, KNOWLEDGE
 from .storage import norm
+from .contact_policy import classify_contact
 
 Channel = Literal["whatsapp", "instagram"]
 Purpose = Literal["initial", "qualification", "followup", "objection"]
@@ -134,6 +135,7 @@ def imported_profile(record: dict, mapping: dict) -> dict:
 def draft_plan(record: dict, profile: dict, request: SDRPlanInput) -> dict:
     if (
         record["stage"] == "nao_contatar"
+        or classify_contact(str(profile.get("observation", ""))).blocked
         or guarded(record["display_name"])
         or any(guarded(str(profile.get(k, ""))) for k in ("observation", "source"))
     ):
@@ -214,7 +216,10 @@ def draft_plan(record: dict, profile: dict, request: SDRPlanInput) -> dict:
 
 
 def prepare_link(record: dict, profile: dict, request: SDROpenInput) -> str:
-    if record["stage"] == "nao_contatar":
+    if (
+        record["stage"] == "nao_contatar"
+        or classify_contact(str(profile.get("observation", ""))).blocked
+    ):
         raise ValueError("Registro marcado não contatar.")
     if not request.reviewed or not request.message.strip() or guarded(request.message):
         raise ValueError("Revise a mensagem antes de abrir o canal.")

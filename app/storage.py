@@ -75,6 +75,7 @@ class Database:
             "CREATE INDEX IF NOT EXISTS idx_crm_owner_due ON crm_contacts(owner_id,due_at)",
             "CREATE TABLE IF NOT EXISTS crm_events(id TEXT PRIMARY KEY,contact_id TEXT NOT NULL REFERENCES crm_contacts(id),stage TEXT NOT NULL,channel TEXT NOT NULL,note TEXT NOT NULL,objection TEXT NOT NULL,created_at TEXT NOT NULL,schedule TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS idx_crm_events_contact ON crm_events(contact_id,created_at)",
+            "CREATE TABLE IF NOT EXISTS crm_contact_holds(contact_id TEXT PRIMARY KEY REFERENCES crm_contacts(id),signal TEXT NOT NULL,created_at TEXT NOT NULL,resolved_at TEXT)",
             "CREATE TABLE IF NOT EXISTS brands(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,name TEXT NOT NULL,objective TEXT NOT NULL,crm_contact_id TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0)",
             "CREATE INDEX IF NOT EXISTS idx_brands_owner ON brands(owner_id,updated_at)",
             "CREATE TABLE IF NOT EXISTS brand_evidence(id TEXT PRIMARY KEY,brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,kind TEXT NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,source TEXT NOT NULL,captured_on TEXT,supersedes_id TEXT NOT NULL,created_at TEXT NOT NULL)",

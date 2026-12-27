@@ -236,3 +236,53 @@ class CRMTests(unittest.TestCase):
         r = self.client.post(root, json={**fields, "company": "Editada fixture"}, headers=self.a)
         self.assertEqual(r.status_code, 200, r.text)
         self.assertEqual(r.json()["revision"], 1)
+
+    def test_R44_linked_origin_respects_persisted_hold(self):
+        csv = "empresa;segmento\nFixture CNPJ;Comércio\n"
+        mapping = self.client.post(
+            "/api/datasets/preview", json={"content": csv}, headers=self.a
+        ).json()["mapping"]
+        did = self.client.post(
+            "/api/datasets",
+            json={"name": "fixture", "content": csv, "mapping": mapping},
+            headers=self.a,
+        ).json()["id"]
+        source = f"/api/datasets/{did}/records/r000001"
+        self.assertEqual(
+            self.client.post(
+                source + "/lead", json={"stage": "contatado", "note": "Fixture"}, headers=self.a
+            ).status_code,
+            200,
+        )
+        c = self.create(source_dataset=did, source_record="r000001")
+        self.assertEqual(
+            self.client.post(
+                "/api/assistant/chat",
+                json={
+                    "question": "O cliente pediu para não ser mais contatado.",
+                    "crm_contact_id": c["id"],
+                },
+                headers=self.a,
+            ).json()["status"],
+            "blocked",
+        )
+        self.assertEqual(
+            self.client.post(source + "/sdr/plan", json={}, headers=self.a).json()["status"],
+            "blocked",
+        )
+        self.assertEqual(
+            self.client.post(
+                source + "/sdr/open",
+                json={"channel": "whatsapp", "message": "Fixture", "reviewed": True},
+                headers=self.a,
+            ).status_code,
+            422,
+        )
+        self.assertEqual(
+            self.client.post(
+                source + "/diagnose", json={"question": "Como abordar?"}, headers=self.a
+            ).json()["status"],
+            "blocked",
+        )
+        self.assertEqual(self.client.get(source, headers=self.a).json()["stage"], "contatado")
+        self.assertEqual(self.client.get("/api/crm/reminders", headers=self.a).json(), [])

@@ -31,6 +31,7 @@ export function SalesChat({
     [draft, setDraft] = useState("");
   const sequence = useRef(0);
   const latest = useRef<HTMLDivElement>(null);
+  const threadBlocked = turns.some((t) => t.response.status === "blocked");
   const contact = contacts.find((c) => c.id === contactId);
   useEffect(() => {
     let alive = true;
@@ -190,6 +191,8 @@ export function SalesChat({
               contact={contact}
               latest={i === turns.length - 1}
               onDraft={setDraft}
+              threadBlocked={threadBlocked}
+              onHoldResolved={clear}
             />
           </div>
         ))}
