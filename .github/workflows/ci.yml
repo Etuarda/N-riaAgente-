@@ -18,6 +18,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - run: ruff check app tests scripts && ruff format --check app tests scripts
       - run: python -m unittest discover -s tests -v
+      - run: python -m scripts.validate_corpus
       - run: python -m scripts.evaluate_contact_policy
       - run: python -m scripts.evaluate_retrieval_experimental
       - run: python -m scripts.prepare_semantic --collection all
@@ -39,3 +40,32 @@ jobs:
           path: |
             docs/retrieval_evaluation_v03.json
             docs/branding_retrieval_v07.json
+
+  postgres-contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: noria
+          POSTGRES_PASSWORD: ci_fixture_only
+          POSTGRES_DB: noria_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noria -d noria_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      NORIA_TEST_DATABASE_URL: postgresql://noria:ci_fixture_only@localhost:5432/noria_ci
+      NORIA_SEED_REFERENCE: '0'
+      NORIA_SEMANTIC_ENABLED: '0'
+      NORIA_LLM_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m scripts.check_postgres_adaptive

@@ -146,3 +146,28 @@ As versões Python observadas no ambiente de teste estão em `constraints-tested
 - A classificação é heurística local, sem promessa de detecção universal. A composição normal continua fundamentada nos cards autorais e referências conceituais.
 - Estratégia experimental MMR: `NORIA_CHAT_RETRIEVAL=diverse`; padrão permanece baseline. Compare via `python -m scripts.evaluate_retrieval_experimental`. Avalie a política com `python -m scripts.evaluate_contact_policy`.
 - Contratos e limites: [ADR-010](docs/ADR-010-commercial-state-safety.md), [validação v0.8](docs/VALIDATION_V08.md).
+
+## Evolução v0.9 — diagnóstico adaptativo (laboratório)
+
+Acesse **Registros > Analisar** ou **CRM > contato > Diagnóstico consultivo**.
+Registre existência de ativos, fonte e data de observação; selecione o gargalo, preencha
+objetivo, impacto informado, mudança desejada e prontidão. Salve para receber a próxima
+pergunta SPIN. A síntese confirmada habilita recomendação proporcional de escopo registrado;
+uma URL informada não demonstra qualidade. Contabilidade e criativos/branding propostos
+aguardam definição comercial; não há coleta de dados fiscais nem indicação automática.
+O rascunho é editável e copiado manualmente; também aparece em chat comercial vinculado
+quando solicitado diagnóstico de um contato com snapshot salvo.
+
+- `POST /api/assistant/adaptive`: consulta tipada de contagem/lista com filtros explícitos,
+  orientação comercial/relacionamento e métricas de eventos confirmados.
+- `GET /api/datasets/{did}/manifest`: qualidade e hash da importação (legado pode não ter manifesto).
+- `GET /api/knowledge/status`: estado e hash de cada corpus. O modo local `lab` usa
+  os cards autorais em revisão; `NORIA_KNOWLEDGE_MODE=pilot` exige aprovação por versão,
+  sem promoção automática. `NORIA_PUBLIC=1` força piloto.
+- CRM: registre envio/recebimento com tipo, canal e horário real. Métricas não contam
+  links preparados. O denominador é contato distinto por canal na janela selecionada.
+- Compose local inicia sem Ollama nem preparação de E5. Para preparar E5 de forma
+  explícita: `docker compose --profile semantic run --rm semantic-init`; configure
+  `NORIA_SEMANTIC_ENABLED=1` e recrie app. Não é necessário para executar o modo lexical.
+
+Acompanhe o escopo, resultados e limitações em [VALIDATION_V09](docs/VALIDATION_V09.md).

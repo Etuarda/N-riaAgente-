@@ -34,6 +34,9 @@ from .crm import (
 )
 from .sales_chat import ChatInput, chat as sales_chat, input_safe
 from .contact_policy import classify_contact
+from .discovery import DiscoveryInput, DiscoveryStore, analyze as analyze_discovery
+from .adaptive import AdaptiveInput, execute as execute_adaptive, corpus_status
+from .governance import operating_mode, approved_ids, inventory
 from .branding import BrandStore, BrandInput, EvidenceInput, AuditInput, ApprovalInput, RUBRIC
 from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
@@ -149,7 +152,7 @@ RATE_LOCK = threading.Lock()
 RATE = {}
 
 
-async def auth(authorization: str | None = Header(default=None)):
+async def auth(request: Request, authorization: str | None = Header(default=None)):
     token = os.getenv("NORIA_API_TOKEN", "")
     tokens = configured_tokens()
     owner = "local"
@@ -176,6 +179,14 @@ async def auth(authorization: str | None = Header(default=None)):
             RATE[key] = RATE.get(key, 0) + 1
             if RATE[key] > int(os.getenv("NORIA_RATE_LIMIT", "120")):
                 raise HTTPException(429, "Limite de consultas atingido.")
+    if operating_mode() == "pilot":
+        path = request.url.path
+        collection = "branding" if "/audits" in path else "sales"
+        gated = path.endswith(
+            ("/diagnose", "/guide", "/sdr/plan", "/assistant/chat", "/knowledge")
+        ) or (request.method == "POST" and "/audits" in path)
+        if gated and set(inventory(collection)["card_ids"]) != approved_ids(collection):
+            raise HTTPException(503, "Corpus aguarda revisão e aprovação de versão.")
     handle = WORKSPACE.set(owner)
     try:
         yield owner
@@ -210,6 +221,7 @@ def health():
         "database": "postgresql" if DB.url else "sqlite",
         "workspace_mode": "token_isolated" if configured_tokens() else "single_operator",
         "semantic_configured": semantic_configured() and index_ready(),
+        "knowledge_mode": operating_mode(),
     }
 
 
@@ -221,7 +233,10 @@ def readiness():
     llm_enabled = os.getenv("NORIA_LLM_ENABLED", "0") == "1"
     model_available = ollama_ready() if llm_enabled else False
     # Lexical retrieval and controlled drafting are supported without optional models.
-    ready = not llm_enabled or model_available
+    knowledge_ready = operating_mode() == "lab" or all(
+        set(inventory(c)["card_ids"]) == approved_ids(c) for c in ("sales", "branding")
+    )
+    ready = (not llm_enabled or model_available) and knowledge_ready
     return JSONResponse(
         {
             "status": "ready" if ready else "degraded",
@@ -229,6 +244,8 @@ def readiness():
             "local_embeddings": embeddings_available,
             "retrieval_mode": "hybrid" if embeddings_available else "lexical",
             "llm_enabled": llm_enabled,
+            "knowledge_mode": operating_mode(),
+            "knowledge_ready": knowledge_ready,
             "ollama_model": model_available,
         },
         status_code=200 if ready else 503,
@@ -464,6 +481,50 @@ def crm_open(cid: str, payload: SDROpenInput):
     return {"url": url, "sent": False}
 
 
+# Discovery snapshots are explicitly saved by the operator; never change CRM stage.
+@app.get("/api/crm/contacts/{cid}/discovery", dependencies=[Depends(auth)])
+def get_crm_discovery(cid: str):
+    store, contact = crm_contact(cid)
+    snapshot, stamp = DiscoveryStore(DB).get(WORKSPACE.get(), "crm", cid, cid)
+    return analyze_discovery(snapshot, store.blocked(WORKSPACE.get(), contact), stamp)
+
+
+@app.post("/api/crm/contacts/{cid}/discovery", dependencies=[Depends(auth)])
+def save_crm_discovery(cid: str, payload: DiscoveryInput):
+    store, contact = crm_contact(cid)
+    signal = payload.contact_signal()
+    if signal != "none":
+        store.place_hold(WORKSPACE.get(), cid, signal)
+    snapshot, stamp = crm_write(DiscoveryStore(DB).save, WORKSPACE.get(), "crm", cid, cid, payload)
+    return analyze_discovery(snapshot, store.blocked(WORKSPACE.get(), contact), stamp)
+
+
+@app.get("/api/datasets/{did}/records/{rid}/discovery", dependencies=[Depends(auth)])
+def get_record_discovery(did: str, rid: str):
+    record = rec(did, rid)
+    snapshot, stamp = DiscoveryStore(DB).get(WORKSPACE.get(), "record", did, rid)
+    return analyze_discovery(
+        snapshot,
+        record["stage"] == "nao_contatar" or CRMStore(DB).source_blocked(WORKSPACE.get(), did, rid),
+        stamp,
+    )
+
+
+@app.post("/api/datasets/{did}/records/{rid}/discovery", dependencies=[Depends(auth)])
+def save_record_discovery(did: str, rid: str, payload: DiscoveryInput):
+    record = rec(did, rid)
+    if payload.contact_signal() != "none":
+        CRMStore(DB).place_record_hold(WORKSPACE.get(), did, rid)
+    snapshot, stamp = crm_write(
+        DiscoveryStore(DB).save, WORKSPACE.get(), "record", did, rid, payload
+    )
+    return analyze_discovery(
+        snapshot,
+        record["stage"] == "nao_contatar" or CRMStore(DB).source_blocked(WORKSPACE.get(), did, rid),
+        stamp,
+    )
+
+
 # Brand intelligence: explicit workspace/project scope, no external search.
 def brand_write(fn, *args):
     try:
@@ -546,6 +607,26 @@ def brand_handoff(bid: str, aid: str, payload: ApprovalInput):
     return context
 
 
+@app.get("/api/knowledge/status", dependencies=[Depends(auth)])
+def knowledge_status():
+    return corpus_status()
+
+
+@app.get("/api/datasets/{did}/manifest", dependencies=[Depends(auth)])
+def dataset_manifest(did: str):
+    ds(did)
+    with DB.connect() as conn:
+        row = DB.sql(
+            conn, "SELECT payload FROM dataset_manifests WHERE dataset_id=?", (did,)
+        ).fetchone()
+    return json.loads(row["payload"]) if row else {"status": "legacy_no_manifest"}
+
+
+@app.post("/api/assistant/adaptive", dependencies=[Depends(auth)])
+def adaptive_assistant(payload: AdaptiveInput):
+    return crm_write(execute_adaptive, DB, WORKSPACE.get(), payload)
+
+
 @app.post("/api/assistant/chat", dependencies=[Depends(auth)])
 def assistant_chat(payload: ChatInput):
     contact = None
@@ -563,7 +644,28 @@ def assistant_chat(payload: ChatInput):
                 store.place_hold(WORKSPACE.get(), contact["id"], signal)
             state = store.state(WORKSPACE.get(), contact)
             blocked = state["blocked"]
-        return sales_chat(payload, contact, blocked, state)
+        result = sales_chat(payload, contact, blocked, state)
+        if contact and result.get("intent") == "discovery":
+            snapshot, stamp = DiscoveryStore(DB).get(
+                WORKSPACE.get(), "crm", contact["id"], contact["id"]
+            )
+            if stamp:
+                discovery = analyze_discovery(snapshot, blocked, stamp)
+                result["discovery"] = discovery
+                result["draft"] = discovery["draft"]
+                result["next_question"] = discovery["next_question"]
+                result["answer"] = (
+                    "Diagnóstico consultivo: "
+                    + discovery["stage"]
+                    + ". Confira o inventário e as evidências registradas."
+                )
+                result["sources"] = discovery["sources"]
+                result["draft_card_ids"] = (
+                    [s["id"] for s in discovery["sources"]] if discovery["draft"] else []
+                )
+                result["recommendations"] = []
+                result["status"] = discovery["status"]
+        return result
     except ValueError as exc:
         raise HTTPException(422, "Entrada bloqueada ou inválida. Revise a solicitação.") from exc
 

@@ -128,7 +128,48 @@ def build_local_index(collection="sales"):
     cards = [
         json.loads(l) for l in corpus_path(collection).read_text(encoding="utf-8").splitlines() if l
     ]
-    vectors = embed([passage(c) for c in cards], "passage")
+    passages = [passage(c) for c in cards]
+    hashes = {
+        c["chunk_id"]: hashlib.sha256(t.encode("utf-8")).hexdigest()
+        for c, t in zip(cards, passages)
+    }
+    # Only reuse a complete, checksum-verified cache from the exact same model/passage revision.
+    cache = {}
+    try:
+        old = json.loads(manifest_path.read_text())
+        if (
+            old.get("model"),
+            old.get("passage_version"),
+            old.get("collection"),
+            old.get("index_sha256"),
+        ) == (MODEL_KEY, PASSAGE_VERSION, collection, sha256_file(index)):
+            with np.load(index, allow_pickle=False) as f:
+                ids = f["ids"].tolist()
+                previous = f["vectors"]
+                if (
+                    previous.shape == (len(ids), DIM)
+                    and np.isfinite(previous).all()
+                    and np.allclose(np.linalg.norm(previous, axis=1), 1, atol=1e-4)
+                ):
+                    cache = {
+                        cid: previous[i]
+                        for i, cid in enumerate(ids)
+                        if old.get("passage_hashes", {}).get(cid) == hashes.get(cid)
+                        and cid in hashes
+                    }
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    missing = [i for i, c in enumerate(cards) if c["chunk_id"] not in cache]
+    if missing:
+        fresh = embed([passages[i] for i in missing], "passage")
+        cache.update({cards[i]["chunk_id"]: v for i, v in zip(missing, fresh)})
+    vectors = np.asarray([cache[c["chunk_id"]] for c in cards], dtype=np.float32)
+    if (
+        vectors.shape != (len(cards), DIM)
+        or not np.isfinite(vectors).all()
+        or not np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-4)
+    ):
+        raise ValueError("Vetores novos inválidos; índice anterior preservado.")
     tmp = index.with_suffix(".tmp.npz")
     np.savez_compressed(tmp, ids=np.asarray([c["chunk_id"] for c in cards]), vectors=vectors)
     tmp.replace(index)
@@ -139,11 +180,15 @@ def build_local_index(collection="sales"):
         "collection": collection,
         "passage_version": PASSAGE_VERSION,
         "dimension": DIM,
+        "passage_hashes": hashes,
+        "reembedded_count": len(missing),
         "records": len(cards),
         "index_sha256": sha256_file(index),
         "local_only": True,
     }
-    manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+    manifest_tmp = manifest_path.with_suffix(".tmp.json")
+    manifest_tmp.write_text(json.dumps(manifest, indent=2) + "\n")
+    manifest_tmp.replace(manifest_path)
     load_index.cache_clear()
     return len(cards), DIM
 

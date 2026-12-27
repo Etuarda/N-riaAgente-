@@ -26,6 +26,8 @@ def main():
             ]
             elapsed[mode] += time.monotonic() - start
         rows.append({"expected_chunk_ids": e["expected_chunk_ids"], "rankings": rankings})
+    if metrics(rows, "baseline")["hit_at_5_count"] < 42 or len(rows) != 50:
+        raise SystemExit("Regressão do benchmark lexical congelado (50 casos, mínimo 42 hits).")
     print(
         json.dumps(
             {

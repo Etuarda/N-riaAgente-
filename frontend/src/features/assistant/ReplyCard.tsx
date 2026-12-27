@@ -105,6 +105,24 @@ export function ReplyCard({
         <p className="note">{modelNotice[response.model_status]}</p>
       )}
       <p className="chat-text">{response.answer}</p>
+      {response.corpus_mode === "lab" && (
+        <p className="muted">Playbook em revisão; uso de laboratório.</p>
+      )}
+      {response.discovery && (
+        <div className="note">
+          <strong>Diagnóstico consultivo</strong>
+          <p>
+            Inventário: {Math.round(response.discovery.coverage * 100)}%
+            preenchido. Etapa: {response.discovery.stage}.
+          </p>
+          {response.discovery.recommendations.map((s) => (
+            <p key={s.service_id}>
+              {s.name} — {s.reason}
+            </p>
+          ))}
+          <p>{response.discovery.accounting}</p>
+        </div>
+      )}
       {latest && state && (
         <div className="note">
           <strong>Estado comercial registrado</strong>

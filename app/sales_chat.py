@@ -13,6 +13,7 @@ from .config import DATA
 from .contact_policy import classify_contact
 from .crm import SERVICES
 from .storage import norm
+from .governance import eligible, operating_mode
 
 REFERENCES = {
     r["reference_id"]: r
@@ -426,6 +427,19 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
         }
     intent, service, revise = detect(payload.question, payload.history, contact)
     cards, retrieval_mode = retrieve(payload, intent, service)
+    if not cards or not all(eligible("sales", c["chunk_id"]) for c in cards):
+        return {
+            "status": "approval_required",
+            "answer": "O corpus precisa de aprovação para uso no piloto.",
+            "draft": "",
+            "recommendations": [],
+            "sources": [],
+            "draft_card_ids": [],
+            "mode": "blocked",
+            "next_question": "",
+            "crm_contact_id": payload.crm_contact_id,
+            "commercial_state": commercial_state,
+        }
     result, mode = model_compose(payload, intent, service, cards, contact)
     if result is None:
         result = fallback(payload, intent, service, cards, revise)
@@ -438,6 +452,7 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
     data.update(
         {
             "status": "review_required",
+            "corpus_mode": operating_mode(),
             "mode": mode if mode == "llm_validated" else "rag_fallback",
             "model_status": mode,
             "intent": intent,

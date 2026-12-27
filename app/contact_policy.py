@@ -21,6 +21,7 @@ _REFUSAL = re.compile(
     r"\b(?:"
     r"nao\s+(?:me\s+|nos\s+|o\s+|a\s+)?(?:contate|contatem|contatar|contacte|contactar|ligue|liguem|telefonar)"
     r"|nao\s+(?:me\s+|nos\s+)(?:mande|mandem|envie|enviem|enviar)"
+    r"|nao\s+(?:entrar|entre|entrem)\s+(?:mais\s+)?em\s+contato(?:\s+novamente)?"
     r"|nao\s+(?:mande|mandem|envie|enviem|enviar)\s+(?:mais\s+|novas\s+)(?:mensagens|contatos)"
     r"|nao\s+(?:quer(?:o|em)?|desej(?:o|a|am)|gostaria\s+de|aceit(?:o|a|am))\s+(?:mais\s+)?(?:receber\s+(?:novas\s+|mais\s+)?(?:mensagens|contatos|ligacoes)|ser\s+(?:mais\s+)?contatad[oa]s?|(?:novos?\s+)?contatos|(?:novas?\s+)?mensagens)"
     r"|nao\s+(?:seja|sejam|ser|fosse|fossem)\s+(?:mais\s+)?contatad[oa]s?"

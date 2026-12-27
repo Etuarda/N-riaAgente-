@@ -3,13 +3,13 @@
 ## Escopo e pré-requisitos
 - Execução local ou servidor privado controlado pela NÓRIA. Nunca publicar dados originais ou CSVs de clientes sem autorização. Docker Compose preparado, não executado no host de desenvolvimento (Docker ausente). PostgreSQL 16.2 + pgvector 0.6.2 testados em instalação temporária real; imagem Compose pode conter outra revisão de patch/extensão. Tags das imagens devem ser fixadas por digest antes de promover.
 - Ollama é opcional e desativado por padrão. Se explicitamente habilitado, o modelo qwen2.5:1.5b-instruct teve digest observado 65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b no smoke. A tag é mutável: verifique digest antes de promoção. E5 revision e hashes em app/semantic.py e data/knowledge_vectors_manifest.json.
-- Download do E5 no bootstrap (Ollama apenas com perfil opcional); sem transmissão de dados comerciais. Ollama NO_CLOUD=1. Runtime app em rede privada; external search feature flag off. Não inicie Brave sem nova decisão.
+- E5 e Ollama têm perfis opcionais; o bootstrap padrão executa sem download de modelo e sem transmissão de dados comerciais. Ollama NO_CLOUD=1. Runtime app em rede privada; external search feature flag off. Não inicie Brave sem nova decisão.
 - Inicie com 8 GB RAM/4 vCPU e disco livre adequado (recomenda-se 20 GB ou mais para imagens/modelos). Não são mínimos certificados; medir p95/erros/recurso sob carga real.
 
 ## Inicialização
 1. Instalar Docker e plugin Compose. Copiar .env.example para .env (gitignore).
 2. Gerar valores distintos com `python -c "import secrets; print(secrets.token_hex(32))"` e inserir no arquivo. Nunca registrar em Notion, VCS ou logs; permissões 600. Ativar referência somente no workspace local autorizado via NORIA_SEED_REFERENCE=1 antes de iniciar. A opção não apaga base existente.
-3. `docker compose config --quiet`; verificar imagens e recursos; `docker compose up -d --build`; `docker compose ps -a`. O semantic-init deve sair 0; Ollama e ollama-init não fazem parte da inicialização padrão. Se download falhar, examine logs dos init (não exponha segredo).
+3. `docker compose config --quiet`; verificar imagens e recursos; `docker compose up -d --build`; `docker compose ps -a`. Os serviços semantic-init, Ollama e ollama-init não fazem parte da inicialização padrão. Execute somente os perfis opcionais que desejar; em caso de falha, examine logs sem expor segredos.
 4. Com o serviço privado ativo, verifique GET /api/health e GET /api/readiness com Authorization: Bearer token (sem colar token em histórico/screenshot). Conecte em 127.0.0.1:8000; teste autenticação, CSV sintético, diagnóstico e rascunho RAG sem LLM. `/api/readiness` não exige Ollama desativado e aceita ranking lexical sem embeddings.
 5. Sem docker: siga README. Para usar banco existente privado, preparar pgvector com `python -m scripts.prepare_semantic --pg` antes de inicializar a API.
 
@@ -41,3 +41,20 @@ Loop model-driven via schema JSON, três ferramentas read-only, máximo cinco de
 
 ## Modelo generativo opcional
 O modo padrão usa composição determinística fundamentada nos cards, sem chamadas ao modelo. Para teste explícito com Ollama, configure `NORIA_LLM_ENABLED=1` no ambiente e inicie o perfil `docker compose --profile llm up -d --build`. A aplicação não espera o download generativo; até o modelo ficar disponível, use o modo local. Para desligar, configure `NORIA_LLM_ENABLED=0` e recrie o container app; interrompa os serviços do perfil se estiverem ativos, preservando todos os volumes. O Compose foi inspecionado estruturalmente, não executado neste ambiente.
+
+## v0.9: execução local e gate de promoção
+
+O Compose passou a iniciar localmente por padrão sem LLM e sem download de E5.
+O perfil `semantic` é opcional; prepare e valide antes de habilitar recuperação semântica.
+Use `NORIA_PUBLIC=1` apenas na promoção privada com token forte e PostgreSQL; isso
+força `NORIA_KNOWLEDGE_MODE=pilot`. O arquivo `data/corpus_approvals.json` inicia vazio
+deliberadamente: a revisão de conteúdo é uma decisão humana. Registre o hash exato
+da coleção, os IDs revisados, a data e a identidade do revisor autorizado, faça revisão
+independente e reconstrua a imagem. Alterar o corpus invalida a aprovação anterior.
+O gate atual exige a coleção inteira aprovada em rotas legadas e na readiness; o novo
+diagnóstico verifica o card selecionado. Não simular aprovação para obter readiness verde.
+
+Migração aditiva por bootstrap (schema 9) cria snapshots, manifests, holds e eventos
+confirmados; não destrói tabelas legadas. Faça backup antes de atualizar, valide em cópia,
+mantenha o dump protegido. A recuperação de SQLite foi coberta em teste sintético;
+Compose e recuperação de PostgreSQL não foram ensaiados neste ambiente.

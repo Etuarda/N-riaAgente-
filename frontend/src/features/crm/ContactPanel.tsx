@@ -1,3 +1,4 @@
+import { DiscoveryPanel } from "../discovery/DiscoveryPanel";
 import { useState, useEffect } from "react";
 import { CalendarClock, ArrowUpRight } from "lucide-react";
 import { api, post } from "../../services/api";
@@ -27,6 +28,9 @@ export function ContactPanel({
     [objection, setObjection] = useState(contact.objection),
     [note, setNote] = useState(""),
     [channel, setChannel] = useState("other"),
+    [eventType, setEventType] = useState("legacy"),
+    [occurred, setOccurred] = useState(""),
+    [eventKey] = useState(() => crypto.randomUUID()),
     [action, setAction] = useState(""),
     [due, setDue] = useState(""),
     [history, setHistory] = useState<Event[]>([]),
@@ -152,11 +156,46 @@ export function ContactPanel({
                   channel,
                   next_action: action,
                   due_at: due ? new Date(due).toISOString() : null,
+                  event_type: eventType,
+                  occurred_at:
+                    eventType !== "legacy" && occurred
+                      ? new Date(occurred).toISOString()
+                      : null,
+                  idempotency_key: eventType !== "legacy" ? eventKey : "",
                 }),
               ),
             );
           }}
         >
+          <label>
+            Tipo de evento confirmado
+            <select
+              value={eventType}
+              onChange={(e) => setEventType(e.target.value)}
+            >
+              <option value="legacy">Nota / interação sem classificação</option>
+              <option value="sent_confirmed">
+                Mensagem efetivamente enviada
+              </option>
+              <option value="response_confirmed">Resposta recebida</option>
+              <option value="meeting_held">Reunião realizada</option>
+              <option value="proposal_confirmed">Proposta enviada</option>
+              <option value="won_confirmed">Venda confirmada</option>
+              <option value="lost_confirmed">Venda perdida</option>
+              <option value="opted_out">Recusa / não contatar</option>
+            </select>
+          </label>
+          {eventType !== "legacy" && (
+            <label>
+              Data e hora real do evento{" "}
+              <input
+                type="datetime-local"
+                required
+                value={occurred}
+                onChange={(e) => setOccurred(e.target.value)}
+              />
+            </label>
+          )}
           <div className="crm-form-grid">
             <label>
               Estágio
@@ -252,6 +291,7 @@ export function ContactPanel({
           </button>
         </form>
       </section>
+      <DiscoveryPanel key={root} root={root} />
       <section className="card crm-form">
         <div className="section-title">
           <div>

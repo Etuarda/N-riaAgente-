@@ -1,3 +1,4 @@
+import { MetricsPanel } from "./crm/MetricsPanel";
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CalendarClock, Plus, Search, UserRound } from "lucide-react";
 import { api } from "../services/api";
@@ -136,6 +137,7 @@ export function CRM() {
           </p>
         )}
       </section>
+      <MetricsPanel />
       <div className="crm-layout">
         <section className="card crm-list">
           <h2>Contatos cadastrados</h2>

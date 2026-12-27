@@ -31,6 +31,13 @@ export type CommercialState = {
 };
 export type SalesReply = {
   commercial_state?: CommercialState | null;
+  corpus_mode?: string;
+  discovery?: {
+    stage: string;
+    coverage: number;
+    accounting: string;
+    recommendations: { service_id: string; name: string; reason: string }[];
+  };
   contact_signal?: "none" | "refusal" | "review";
   status: string;
   answer: string;

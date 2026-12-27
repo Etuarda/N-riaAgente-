@@ -67,6 +67,14 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("ACME TEST FIXTURE", exact=True).wait_for()
             page.get_by_role("button", name="Analisar ACME TEST FIXTURE").click()
             page.get_by_role("heading", name="ACME TEST FIXTURE").wait_for()
+            # R64–R69: adaptive discovery starts with an unknown inventory and remains local.
+            page.get_by_label("Objetivo da empresa", exact=True).fill("Organizar atendimento")
+            page.get_by_label("Principal área a investigar").select_option("conversion")
+            page.get_by_role("button", name="Salvar diagnóstico e próxima pergunta").click()
+            page.get_by_role("heading", name="Próxima pergunta SPIN").wait_for()
+            page.get_by_text(
+                "Como a equipe acompanha solicitações até a decisão do cliente?", exact=True
+            ).wait_for()
             # R22–R25: SDR fixture. Intercept both external destinations; never send or open a real account.
             links = []
 

@@ -2,8 +2,9 @@
 
 from datetime import datetime, timezone
 from typing import Literal
-from uuid import uuid4
+from uuid import uuid4, uuid5, NAMESPACE_URL
 import json
+import hashlib
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from .agent import CATALOG, KNOWLEDGE, guarded
 from .contact_policy import classify_contact, Signal
@@ -118,9 +119,42 @@ class CRMEvent(BaseModel):
     objection: Objection = "none"
     next_action: str = Field(default="", max_length=240)
     due_at: datetime | None = None
+    event_type: Literal[
+        "legacy",
+        "sent_confirmed",
+        "response_confirmed",
+        "meeting_held",
+        "proposal_confirmed",
+        "won_confirmed",
+        "lost_confirmed",
+        "opted_out",
+    ] = "legacy"
+    occurred_at: datetime | None = None
+    idempotency_key: str = Field(default="", max_length=100)
 
     @model_validator(mode="after")
     def check(self):
+        if self.event_type != "legacy":
+            if (
+                not self.idempotency_key
+                or self.occurred_at is None
+                or self.occurred_at.utcoffset() is None
+            ):
+                raise ValueError(
+                    "Eventos confirmados exigem data com fuso e chave de idempotência."
+                )
+            self.occurred_at = self.occurred_at.astimezone(timezone.utc)
+            if self.occurred_at > datetime.now(timezone.utc):
+                raise ValueError("Evento confirmado não pode estar no futuro.")
+            expected = {
+                "meeting_held": "reuniao",
+                "proposal_confirmed": "proposta",
+                "won_confirmed": "ganho",
+                "lost_confirmed": "perdido",
+                "opted_out": "nao_contatar",
+            }.get(self.event_type)
+            if expected and self.stage != expected:
+                raise ValueError("Tipo de evento incompatível com estágio.")
         if guarded(self.note) or guarded(self.next_action):
             raise ValueError("Entrada rejeitada pelo guardrail.")
         if bool(self.next_action) != bool(self.due_at):
@@ -239,15 +273,47 @@ class CRMStore:
 
     def source_blocked(self, owner, did, rid):
         with self.db.connect() as db:
+            row = self.db.sql(
+                db,
+                """SELECT r.cnpj FROM records r JOIN datasets d ON d.id=r.dataset_id
+                WHERE d.owner_id=? AND r.dataset_id=? AND r.record_id=?""",
+                (owner, did, rid),
+            ).fetchone()
+            if not row:
+                return True
+            cnpj = row["cnpj"]
+            identity = "cnpj:" + cnpj if cnpj else "record:" + did + ":" + rid
+            if self.db.sql(
+                db,
+                "SELECT 1 FROM record_holds WHERE owner_id=? AND identity_key=?",
+                (owner, identity),
+            ).fetchone():
+                return True
             return bool(
                 self.db.sql(
                     db,
-                    """SELECT c.id FROM crm_contacts c
+                    """SELECT r.record_id FROM records r JOIN datasets d ON d.id=r.dataset_id
+                LEFT JOIN crm_contacts c ON c.source_dataset=r.dataset_id AND c.source_record=r.record_id AND c.owner_id=d.owner_id
                 LEFT JOIN crm_contact_holds h ON h.contact_id=c.id AND h.resolved_at IS NULL
-                WHERE c.owner_id=? AND c.source_dataset=? AND c.source_record=?
-                AND (c.stage='nao_contatar' OR h.contact_id IS NOT NULL) LIMIT 1""",
-                    (owner, did, rid),
+                LEFT JOIN leads l ON l.dataset_id=r.dataset_id AND l.record_id=r.record_id
+                WHERE d.owner_id=? AND ((r.dataset_id=? AND r.record_id=?) OR r.cnpj=?)
+                AND (c.stage='nao_contatar' OR h.contact_id IS NOT NULL OR l.stage='nao_contatar') LIMIT 1""",
+                    (owner, did, rid, cnpj),
                 ).fetchone()
+            )
+
+    def place_record_hold(self, owner, did, rid):
+        if not self.db.dataset(did, owner):
+            raise LookupError("Origem não localizada.")
+        record = self.db.record(did, rid)
+        if not record:
+            raise LookupError("Registro não localizado.")
+        identity = "cnpj:" + record["cnpj"] if record["cnpj"] else "record:" + did + ":" + rid
+        with self.db.connect() as db:
+            self.db.sql(
+                db,
+                "INSERT INTO record_holds VALUES (?,?,?) ON CONFLICT DO NOTHING",
+                (owner, identity, now()),
             )
 
     def blocked(self, owner, contact):
@@ -383,6 +449,20 @@ class CRMStore:
         contact = self.get(owner, cid)
         if not contact:
             raise LookupError("Contato não encontrado.")
+        eid = (
+            str(uuid5(NAMESPACE_URL, j([owner, cid, p.idempotency_key])))
+            if p.idempotency_key
+            else str(uuid4())
+        )
+        digest = hashlib.sha256(j(p.model_dump(mode="json")).encode()).hexdigest()
+        with self.db.connect() as db:
+            prior = self.db.sql(
+                db, "SELECT schedule FROM crm_events WHERE id=? AND contact_id=?", (eid, cid)
+            ).fetchone()
+        if prior:
+            if json.loads(prior["schedule"]).get("request_hash") != digest:
+                raise ValueError("Chave de idempotência reutilizada com conteúdo diferente.")
+            return contact
         signal = classify_contact(p.note).signal
         if signal != "none" and p.stage != "nao_contatar":
             self.place_hold(owner, cid, signal)
@@ -426,16 +506,31 @@ class CRMStore:
                 db,
                 "INSERT INTO crm_events VALUES (?,?,?,?,?,?,?,?)",
                 (
-                    str(uuid4()),
+                    eid,
                     cid,
                     p.stage,
                     p.channel,
                     p.note,
                     p.objection,
                     t,
-                    j({"next_action": p.next_action, "due_at": due}),
+                    j(
+                        {
+                            "next_action": p.next_action,
+                            "due_at": due,
+                            "event_type": p.event_type,
+                            "occurred_at": p.occurred_at.isoformat() if p.occurred_at else None,
+                            "confirmed_by": owner if p.event_type != "legacy" else None,
+                            "request_hash": digest,
+                        }
+                    ),
                 ),
             )
+            if p.event_type != "legacy":
+                self.db.sql(
+                    db,
+                    "INSERT INTO crm_confirmed_events VALUES (?,?,?,?,?,?)",
+                    (eid, cid, p.channel, p.event_type, p.occurred_at.isoformat(), owner),
+                )
         return self.get(owner, cid)
 
     def reminders(self, owner):

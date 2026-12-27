@@ -44,6 +44,7 @@ services:
         condition: service_healthy
     networks: [private]
   semantic-init:
+    profiles: ["semantic"]
     build: .
     command: ["python", "-m", "scripts.prepare_semantic", "--pg", "--collection", "all"]
     environment:
@@ -63,7 +64,9 @@ services:
     environment:
       DATABASE_URL: postgresql://noria:${POSTGRES_PASSWORD}@db:5432/noria
       NORIA_API_TOKEN: ${NORIA_API_TOKEN:?configure}
-      NORIA_PUBLIC: "1"
+      NORIA_PUBLIC: ${NORIA_PUBLIC:-0}
+      NORIA_KNOWLEDGE_MODE: ${NORIA_KNOWLEDGE_MODE:-lab}
+      NORIA_SEMANTIC_ENABLED: ${NORIA_SEMANTIC_ENABLED:-0}
       NORIA_WORKSPACE_TOKENS_JSON: ${NORIA_WORKSPACE_TOKENS_JSON:-}
       NORIA_LLM_ENABLED: ${NORIA_LLM_ENABLED:-0}
       NORIA_LLM_BASE_URL: http://ollama:11434
@@ -78,8 +81,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-      semantic-init:
-        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health',timeout=3)"]
       interval: 15s
