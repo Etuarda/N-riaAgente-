@@ -255,6 +255,8 @@ export function App() {
               open={open}
               llmConfigured={!!health?.llm_configured}
             />
+          ) : tab === "catalog" ? (
+            <Knowledge />
           ) : !active ? (
             <div className="empty">
               <Database size={36} />
@@ -524,7 +526,6 @@ export function App() {
                   </div>
                 </>
               )}
-              {tab === "catalog" && <Knowledge />}
               {tab === "web" && (
                 <WebSearch enabled={!!health?.web_configured} />
               )}

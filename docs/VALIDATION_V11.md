@@ -23,3 +23,14 @@ planos reais, deploy persistente, benchmark independente de recuperação híbri
 por temas, testes com conversas reais, conformidade/RBAC, LLM real ou envio
 automático de mensagens. A recuperação por temas não é equivalente ao ranking
 E5 da pergunta integral; nenhuma nova nota de qualidade generativa é alegada.
+
+## CI #30: primeira execução do split real
+Os jobs quality, postgres-contract e etapas de build, HTTP e isolamento do split
+passaram. PG vetorial separado teve 129 embeddings; as três coleções retornaram
+remote_topic_fused_hybrid_rrf_pgvector_e5. Snapshot único em runner: RAG 469,4 MiB,
+API 82,97 MiB; não é teste sob carga nem medição no Render — 512 MiB tem margem
+pequena e não pode ser considerado homologado para o E5.
+O E2E Chromium split falhou porque Conhecimento dependia de uma base ativa, mas
+o piloto começa com NORIA_SEED_REFERENCE=0. Corrigida a renderização independente
+do dataset; teste mantém cenário sem base e navega Branding através do Assistente.
+Reexecutar CI, não declarar navegador, failover PG e CD split aprovados antes do rerun.

@@ -43,7 +43,10 @@ try:
         page.goto(f"http://127.0.0.1:{PORT}", wait_until="networkidle")
         page.get_by_placeholder("Token de acesso").fill(os.environ["NORIA_API_TOKEN"])
         page.get_by_role("button", name="Entrar", exact=True).click()
+        page.get_by_role("heading", name="Nenhuma base aberta").wait_for()
+        # Knowledge does not depend on a dataset import; cloud seed is intentionally disabled.
         page.get_by_role("button", name="Conhecimento", exact=True).click()
+        page.get_by_role("heading", name="Conhecimento comercial").wait_for()
         for collection, query in (
             ("sales", "prospecção"),
             ("branding", "posicionamento"),
@@ -58,6 +61,8 @@ try:
             cards = response.value.json()
             assert cards and cards[0]["retrieval_mode"].startswith("remote_topic_fused_")
             expect(page.locator(".knowledge-row").first).to_be_visible()
+        page.get_by_role("button", name="Assistente", exact=True).click()
+        page.get_by_role("heading", name="Assistente NÓRIA").wait_for()
         page.get_by_role("button", name="Branding", exact=True).click()
         page.get_by_role("button", name="Nova marca", exact=True).click()
         page.get_by_label("Nome da marca", exact=True).fill("MARCA SPLIT BROWSER FIXTURE")
