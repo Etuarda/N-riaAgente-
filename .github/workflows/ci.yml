@@ -129,11 +129,29 @@ jobs:
             docker compose exec -T db psql -U noria -d "$database" -At -v ON_ERROR_STOP=1 -c "SELECT md5(string_agg(row_to_json(m)::text, '' ORDER BY id)) FROM wa_messages m" > "$RUNNER_TEMP/$database.digest"
           done
           diff -u "$RUNNER_TEMP/noria.digest" "$RUNNER_TEMP/noria_restore.digest"
-      - name: Verify pilot gate remains closed without human approval
+      - name: Verify pilot with the approved version-bound corpus
         run: |
           NORIA_KNOWLEDGE_MODE=pilot docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app
           docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
-          python3 -m scripts.check_compose_delivery pilot --state "$RUNNER_TEMP/noria-fixture.json"
+          python3 -m scripts.check_compose_delivery pilot-approved --state "$RUNNER_TEMP/noria-fixture.json"
+      - name: Verify pilot fails closed without approval
+        run: |
+          set -euo pipefail
+          printf '%s\n' '{"schema_version":2,"status":"pending_owner_review","collections":{}}' > "$RUNNER_TEMP/noria-no-approval.json"
+          chmod 644 "$RUNNER_TEMP/noria-no-approval.json"
+          export NORIA_CI_APPROVAL_FIXTURE="$RUNNER_TEMP/noria-no-approval.json"
+          cat > "$RUNNER_TEMP/noria-no-approval.yaml" <<'YAML'
+          services:
+            app:
+              volumes:
+                - type: bind
+                  source: ${NORIA_CI_APPROVAL_FIXTURE:?configure}
+                  target: /srv/data/corpus_approvals.json
+                  read_only: true
+          YAML
+          NORIA_KNOWLEDGE_MODE=pilot docker compose -f compose.yaml -f "$RUNNER_TEMP/noria-no-approval.yaml" up -d --no-deps --force-recreate --wait --wait-timeout 180 app
+          docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 gateway
+          python3 -m scripts.check_compose_delivery pilot-unapproved --state "$RUNNER_TEMP/noria-fixture.json"
       - name: Diagnostics (synthetic staging only)
         if: failure()
         run: docker compose ps && docker compose logs --tail=100 app db gateway
@@ -141,4 +159,4 @@ jobs:
         if: always()
         run: |
           docker compose down --volumes --remove-orphans
-          rm -f "$RUNNER_TEMP/noria-fixture.dump" "$RUNNER_TEMP/noria-fixture.json" "$RUNNER_TEMP/noria.verify" "$RUNNER_TEMP/noria_restore.verify" "$RUNNER_TEMP/noria.digest" "$RUNNER_TEMP/noria_restore.digest"
+          rm -f "$RUNNER_TEMP/noria-no-approval.json" "$RUNNER_TEMP/noria-no-approval.yaml" "$RUNNER_TEMP/noria-fixture.dump" "$RUNNER_TEMP/noria-fixture.json" "$RUNNER_TEMP/noria.verify" "$RUNNER_TEMP/noria_restore.verify" "$RUNNER_TEMP/noria.digest" "$RUNNER_TEMP/noria_restore.digest"

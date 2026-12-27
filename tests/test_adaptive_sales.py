@@ -190,7 +190,10 @@ class AdaptiveTests(unittest.TestCase):
         self.assertEqual(r["status"], "blocked")
         self.assertFalse(r["draft"])
         self.assertTrue(self.client.get(root + "/state", headers=self.a).json()["blocked"])
-        with patch.dict(os.environ, {"NORIA_KNOWLEDGE_MODE": "pilot"}):
+        with (
+            patch.dict(os.environ, {"NORIA_KNOWLEDGE_MODE": "pilot"}),
+            patch("app.governance.DATA", Path(self.tmp.name)),
+        ):
             r = self.client.get(self.contact() + "/discovery", headers=self.a).json()
             self.assertEqual(r["status"], "approval_required")
             self.assertFalse(r["draft"])

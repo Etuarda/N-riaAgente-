@@ -38,7 +38,7 @@ def request(path, token=None, payload=None, expected=200):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("seed", "verify", "pilot"))
+    parser.add_argument("phase", choices=("seed", "verify", "pilot-approved", "pilot-unapproved"))
     parser.add_argument("--state", required=True, type=Path)
     args = parser.parse_args()
     assert os.getenv("NORIA_CI_DISPOSABLE") == "1", "Disposable CI only."
@@ -48,7 +48,9 @@ def main():
     assert health["database"] == "postgresql"
     assert health["workspace_mode"] == "token_isolated"
     request("/api/crm/contacts", expected=401)
-    readiness = request("/api/readiness", a, expected=503 if args.phase == "pilot" else 200)
+    readiness = request(
+        "/api/readiness", a, expected=503 if args.phase == "pilot-unapproved" else 200
+    )
     if args.phase == "seed":
         assert readiness["status"] == "ready"
         contact = request(
@@ -75,11 +77,18 @@ def main():
     else:
         cid = json.loads(args.state.read_text(encoding="utf-8"))["contact_id"]
         root = f"/api/crm/contacts/{cid}/conversation"
-        if args.phase == "pilot":
+        if args.phase == "pilot-unapproved":
             assert readiness["status"] == "degraded"
             assert not readiness["knowledge_ready"]
             assert not request(root + "/advice", a, {})["draft"]
             request("/api/assistant/chat", a, {"question": "Olá"}, expected=503)
+        elif args.phase == "pilot-approved":
+            assert readiness["status"] == "ready"
+            assert readiness["knowledge_ready"]
+            advice = request(root + "/advice", a, {})
+            assert advice["draft"] and advice["sources"]
+            chat = request("/api/assistant/chat", a, {"question": "Cliente achou caro o site."})
+            assert chat["draft"] and chat["sources"]
     assert request(root, a)["total"] == 3
     assert len(request(root + "/messages", a)) == 3
     request(root, b, expected=404)

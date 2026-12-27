@@ -308,7 +308,10 @@ class ConversationTests(unittest.TestCase):
             self.assertTrue(any(x["id"].startswith("SP-") for x in r["sources"]))
             self.assertIn("Escopo proposto", r["answer"])
             self.assertEqual(SERVICES[sid]["scope_status"], "proposed_scope_confirm_before_sale")
-        with patch.dict(os.environ, {"NORIA_KNOWLEDGE_MODE": "pilot"}):
+        with (
+            patch.dict(os.environ, {"NORIA_KNOWLEDGE_MODE": "pilot"}),
+            patch("app.governance.DATA", Path(self.tmp.name)),
+        ):
             self.assertFalse(select("PM-01"))
             self.ingest()
             r = self.advice()
