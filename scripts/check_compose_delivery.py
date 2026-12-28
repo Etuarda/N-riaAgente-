@@ -73,9 +73,42 @@ def main():
         assert request(root + "/import", a, payload)["inserted"] == 3
         assert request(root + "/import", a, payload)["inserted"] == 0
         assert request(root + "/advice", a, {})["draft"]
-        args.state.write_text(json.dumps({"contact_id": cid}), encoding="utf-8")
+        brand = request(
+            "/api/brands/from-origin",
+            a,
+            {"crm_contact_id": cid, "objective": "Synthetic CI lifecycle"},
+        )
+        bid = brand["id"]
+        project = f"/api/brands/{bid}"
+        request(
+            project + "/metrics",
+            a,
+            {
+                "service_id": "PD-01",
+                "metric": "leads",
+                "period": "2025-12",
+                "value": 12,
+                "target": 15,
+                "source": "Fixture",
+                "confirmed": True,
+            },
+        )
+        request(
+            project + "/plans",
+            a,
+            {
+                "service_id": "PD-01",
+                "month": "2025-12",
+                "title": "Fixture plan",
+                "material": "Synthetic site content",
+                "confirmed": True,
+            },
+        )
+        args.state.write_text(json.dumps({"contact_id": cid, "brand_id": bid}), encoding="utf-8")
     else:
-        cid = json.loads(args.state.read_text(encoding="utf-8"))["contact_id"]
+        fixture = json.loads(args.state.read_text(encoding="utf-8"))
+        cid, bid = fixture["contact_id"], fixture["brand_id"]
+        project = f"/api/brands/{bid}"
         root = f"/api/crm/contacts/{cid}/conversation"
         if args.phase == "pilot-unapproved":
             assert readiness["status"] == "degraded"
@@ -92,6 +125,10 @@ def main():
     assert request(root, a)["total"] == 3
     assert len(request(root + "/messages", a)) == 3
     request(root, b, expected=404)
+    view = request(project + "/workspace", a)
+    assert view["metrics"][0]["value"] == 12
+    assert view["plans"][0]["material"] == "Synthetic site content"
+    request(project + "/workspace", b, expected=404)
     print(f"PASS Compose deployment {args.phase}: PostgreSQL/auth/isolation/persistence/readiness")
 
 
