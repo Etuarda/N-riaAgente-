@@ -346,7 +346,15 @@ with tempfile.TemporaryDirectory() as scratch:
             page.screenshot(path=str(ROOT / "docs" / "branding-preview.png"), full_page=True)
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             page.set_viewport_size({"width": 1440, "height": 900})
             page.get_by_role("button", name="Levar contexto ao chat comercial").click()
             page.get_by_text(
@@ -390,7 +398,15 @@ with tempfile.TemporaryDirectory() as scratch:
             # Verify chat remains available and responsive on mobile.
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             page.set_viewport_size({"width": 1440, "height": 900})
             # R70–R76: separate synthetic contact; repeated TXT re-export, contextual reply, no real sending.
             page.get_by_role("button", name="Importar conversa (TXT/ZIP)").click()
@@ -451,7 +467,15 @@ with tempfile.TemporaryDirectory() as scratch:
             assert page.get_by_role("button", name="Abrir WhatsApp", exact=True).is_disabled()
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(250)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             page.set_viewport_size({"width": 1440, "height": 900})
             refusal = (
                 extended
@@ -476,7 +500,15 @@ with tempfile.TemporaryDirectory() as scratch:
                 "el => getComputedStyle(el).visibility === 'hidden'"
             )
             page.screenshot(path=str(ROOT / "docs" / "mobile-preview.png"), full_page=True)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             browser.close()
             assert not errors, errors
         print(

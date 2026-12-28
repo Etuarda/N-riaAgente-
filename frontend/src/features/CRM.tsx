@@ -80,7 +80,7 @@ export function CRM({ openBrand }: { openBrand?: (id: string) => void }) {
       )}
       {active && openBrand && (
         <button
-          className="secondary"
+          className="secondary brand-origin-action"
           onClick={async () => {
             const objective = window.prompt(
               "Objetivo inicial do projeto",

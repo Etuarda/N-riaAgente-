@@ -1452,3 +1452,33 @@ dd {
 .brand-table-wrap {
   min-width: 0;
 }
+
+/* Long company names and commercial actions must wrap on narrow screens. */
+.brand-origin-action {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+@media (max-width: 760px) {
+  .crm-layout .primary,
+  .crm-layout .secondary {
+    max-width: 100%;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .crm-layout .section-title {
+    flex-wrap: wrap;
+  }
+  .crm-layout .section-title > div {
+    min-width: 0;
+  }
+  .crm-layout .toolbar {
+    padding: 8px 0;
+  }
+  .crm-layout input[type="file"],
+  .crm-layout select {
+    max-width: 100%;
+  }
+}
