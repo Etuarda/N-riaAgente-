@@ -23,7 +23,17 @@ from pydantic import BaseModel, ConfigDict, Field
 from .config import MAX_UPLOAD
 from .contact_policy import classify_contact, injection_detected
 from .crm import CRMStore, SERVICES, link as crm_link
-from .sales_chat import CARDS, INTENTS, SERVICE_QUERY, citation, BENEFIT
+from .sales_chat import (
+    CARDS,
+    INTENTS,
+    SERVICE_QUERY,
+    citation,
+    BENEFIT,
+    ChatInput,
+    fallback,
+    detect,
+    tone_requested,
+)
 from .governance import eligible, operating_mode
 from .specialists import select as select_experts, citation as expert_citation
 from .sdr import SDROpenInput
@@ -72,7 +82,7 @@ class ImportInput(ExportInput):
 
 
 class AdviceInput(Strict):
-    goal: Literal["reply", "followup", "diagnosis"] = "reply"
+    goal: Literal["reply", "followup", "diagnosis", "objectives"] = "reply"
     question: str = Field(default="", max_length=600)
 
 
@@ -617,12 +627,10 @@ class ConversationStore:
             if any(t in text for t in terms):
                 objection = label
                 break
-        intent = (
-            "followup"
-            if payload.goal == "followup"
-            else "discovery"
-            if payload.goal == "diagnosis"
-            else objection
+        if detect(latest["body"], [], None)[0] == "small_business":
+            objection = "small_business"
+        intent = {"followup": "followup", "diagnosis": "discovery", "objectives": "objectives"}.get(
+            payload.goal, objection
         )
         if injection_detected(latest["body"]):
             base["answer"] = (
@@ -691,7 +699,37 @@ class ConversationStore:
             "followup": "Olá! Gostaria de saber se faz sentido retomar nossa conversa. Posso esclarecer algum ponto ou entender melhor sua prioridade. Se agora não for o momento, tudo bem.",
             "discovery": question,
         }
-        draft = drafts[intent]
+        # Explicit advice and tone revisions recompose against current confirmed CRM scope;
+        # do not trust a client-supplied prior draft or forward imported evidence.
+        custom = None
+        if (
+            intent in ("small_business", "objectives")
+            or payload.goal == "diagnosis"
+            or tone_requested(payload.question)
+        ):
+            support_ids = {
+                "small_business": ["OBJ-02", "VAL-04"],
+                "objectives": ["DIS-04", "VAL-04"],
+                "discovery": ["DIS-03", "DIS-04", "DIS-05"],
+            }.get(intent, [])
+            if tone_requested(payload.question):
+                support_ids = [*support_ids, "COM-01"]
+            support_ids = list(dict.fromkeys([anchor["chunk_id"], *support_ids]))
+            if not all(eligible("sales", cid) for cid in support_ids):
+                base.update(
+                    status="approval_required",
+                    answer="Corpus comercial não aprovado para o piloto.",
+                )
+                return base
+            custom = fallback(
+                ChatInput(question=payload.question or "Analisar a conversa", llm_consent=False),
+                intent,
+                service,
+                [CARDS[cid] for cid in support_ids],
+                False,
+                contact,
+            )
+        draft = custom.draft if custom else drafts[intent]
         if service_id == "AC-01":
             draft = "Você gostaria de conversar com um profissional contábil sobre essa necessidade? Posso verificar a possibilidade de encaminhamento, se for do seu interesse."
         # Attribution is explicit: keyword matches help prioritize questions, not infer confirmed facts.
@@ -706,6 +744,7 @@ class ConversationStore:
                 "time": "tempo",
                 "trust": "confiança",
                 "provider": "fornecedor",
+                "small_business": "porte do negócio",
             }.get(objection, "não identificada")
             + ". "
         )
@@ -714,17 +753,36 @@ class ConversationStore:
             answer += "Escopo proposto, depende de revisão comercial. "
         if experts:
             answer += experts[0]["principle"]
+        if custom:
+            answer += "\n\n" + custom.answer
+            # Source IDs correspond to the actual authored recommendations, not the
+            # nearest irrelevant keyword. Preserve specialist and private evidence.
+            cited_ids = list(
+                dict.fromkeys(
+                    [*custom.draft_card_ids, *[r.card_id for r in custom.recommendations]]
+                )
+            )
+        else:
+            cited_ids = [anchor["chunk_id"]]
         base.update(
             status="review_required",
             answer=answer,
             draft=draft,
-            next_question=question,
+            next_question=custom.next_question if custom else question,
             intent=intent,
-            sources=[citation(anchor), *[expert_citation(c) for c in experts]],
-            draft_card_ids=[anchor["chunk_id"], *[c["chunk_id"] for c in experts]],
-            recommendations=[
-                dict(card_id=anchor["chunk_id"], text=p) for p in anchor["procedure"][:2]
+            sources=[
+                *[citation(CARDS[cid]) for cid in cited_ids],
+                *[expert_citation(c) for c in experts],
             ],
+            draft_card_ids=[
+                *(custom.draft_card_ids if custom else [anchor["chunk_id"]]),
+                *[c["chunk_id"] for c in experts],
+            ],
+            recommendations=(
+                [r.model_dump() for r in custom.recommendations]
+                if custom
+                else [dict(card_id=anchor["chunk_id"], text=p) for p in anchor["procedure"][:2]]
+            ),
             evidence=[
                 dict(
                     message_id=latest["id"],

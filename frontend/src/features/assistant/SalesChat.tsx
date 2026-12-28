@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { MessageSquare, ArrowUp, RotateCcw, Loader2 } from "lucide-react";
+import {
+  MessageSquare,
+  ArrowUp,
+  RotateCcw,
+  Loader2,
+  Upload,
+} from "lucide-react";
 import { api, post } from "../../services/api";
 import { err } from "../../lib/constants";
 import type { Contact } from "../crm/model";
 import type { SalesReply, Turn, Channel } from "./model";
 import { ReplyCard } from "./ReplyCard";
+import { ConversationPanel } from "../crm/ConversationPanel";
+import { NewContact } from "../crm/ContactForm";
+import type { Service } from "../../types/models";
 
 const examples = [
   "O cliente disse que achou caro o site. Como respondo?",
@@ -29,7 +38,10 @@ export function SalesChat({
     [useConversation, setUseConversation] = useState(true),
     [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
-    [draft, setDraft] = useState("");
+    [draft, setDraft] = useState(""),
+    [importing, setImporting] = useState(false),
+    [creating, setCreating] = useState(false),
+    [services, setServices] = useState<Service[]>([]);
   const sequence = useRef(0);
   const latest = useRef<HTMLDivElement>(null);
   const threadBlocked = turns.some((t) => t.response.status === "blocked");
@@ -53,7 +65,7 @@ export function SalesChat({
     setError("");
   };
   async function ask(text = query) {
-    if (!text.trim() || loading) return;
+    if (!text.trim() || loading || importing) return;
     setLoading(true);
     setError("");
     try {
@@ -95,7 +107,7 @@ export function SalesChat({
           <button
             type="button"
             className="secondary small"
-            disabled={loading || !turns.length}
+            disabled={loading || importing || !turns.length}
             onClick={clear}
           >
             <RotateCcw size={15} /> Nova conversa
@@ -110,6 +122,7 @@ export function SalesChat({
               value={contactId}
               onChange={(e) => {
                 setContactId(e.target.value);
+                setCreating(false);
                 clear();
               }}
             >
@@ -127,7 +140,7 @@ export function SalesChat({
             Canal da mensagem
             <select
               aria-label="Canal da mensagem"
-              disabled={loading}
+              disabled={loading || importing}
               value={channel}
               onChange={(e) => setChannel(e.target.value as Channel)}
             >
@@ -138,12 +151,80 @@ export function SalesChat({
             </select>
           </label>
         </div>
+        <div className="toolbar">
+          <button
+            type="button"
+            className="secondary"
+            disabled={loading}
+            onClick={() => {
+              if (!importing) setChannel("whatsapp");
+              setImporting(!importing);
+              setCreating(false);
+            }}
+          >
+            <Upload size={16} />{" "}
+            {importing ? "Voltar à conversa" : "Importar conversa (TXT/ZIP)"}
+          </button>
+        </div>
+        {importing && !contact && (
+          <div className="note">
+            <p>
+              Selecione o contato do CRM acima ou cadastre o cliente desta
+              conversa. O histórico ficará vinculado ao mesmo contato, sem
+              misturar empresas.
+            </p>
+            {!creating && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={async () => {
+                  try {
+                    setServices(await api<Service[]>("/crm/services"));
+                    setCreating(true);
+                  } catch (e) {
+                    setError(err(e));
+                  }
+                }}
+              >
+                Cadastrar contato para importação
+              </button>
+            )}
+            {creating && (
+              <NewContact
+                services={services}
+                candidates={[]}
+                done={(c) => {
+                  setContacts((previous) => [
+                    ...previous.filter((x) => x.id !== c.id),
+                    c,
+                  ]);
+                  setContactId(c.id);
+                  setCreating(false);
+                  clear();
+                }}
+                cancel={() => setCreating(false)}
+              />
+            )}
+          </div>
+        )}
+        {importing && contact && (
+          <ConversationPanel
+            key={contact.id}
+            root={"/crm/contacts/" + encodeURIComponent(contact.id)}
+            contact={contact}
+            importOnly
+            onChange={() => {
+              clear();
+              setUseConversation(true);
+            }}
+          />
+        )}
         {contactId && channel === "whatsapp" && (
           <label className="check">
             <input
               type="checkbox"
               checked={useConversation}
-              disabled={loading}
+              disabled={loading || importing}
               onChange={(e) => {
                 setUseConversation(e.target.checked);
                 clear();
@@ -192,7 +273,7 @@ export function SalesChat({
                 type="button"
                 className="secondary"
                 key={q}
-                disabled={loading}
+                disabled={loading || importing}
                 onClick={() => ask(q)}
               >
                 {q}
@@ -201,7 +282,7 @@ export function SalesChat({
           </div>
         </div>
       )}
-      <div className="chat-thread" aria-live="polite">
+      <div className="chat-thread" aria-live="polite" hidden={importing}>
         {turns.map((turn, i) => (
           <div className="chat-turn" key={turn.id}>
             <div className="chat-user">
@@ -247,12 +328,12 @@ export function SalesChat({
             placeholder="Ex.: deixe a mensagem mais curta, com uma pergunta de qualificação..."
             rows={3}
             maxLength={1800}
-            disabled={loading}
+            disabled={loading || importing}
           />
         </label>
         <button
           className="primary"
-          disabled={!query.trim() || loading}
+          disabled={!query.trim() || loading || importing}
           type="submit"
         >
           {loading ? (

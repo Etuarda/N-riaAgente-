@@ -22,6 +22,7 @@ export function ReplyCard({
 }) {
   const { response } = turn;
   const [draft, setDraft] = useState(response.draft),
+    [editing, setEditing] = useState(false),
     [reviewed, setReviewed] = useState(false),
     [confirmedFalsePositive, setConfirmedFalsePositive] = useState(false),
     [url, setUrl] = useState(""),
@@ -91,11 +92,13 @@ export function ReplyCard({
     }
   }
   const status =
-    response.mode === "llm_validated"
-      ? "Ollama local + RAG"
-      : response.mode === "blocked"
-        ? "Contato interrompido"
-        : "RAG local · composição controlada";
+    response.status === "needs_clarification"
+      ? "Precisa de contexto"
+      : response.mode === "llm_validated"
+        ? "Ollama local + RAG"
+        : response.mode === "blocked"
+          ? "Contato interrompido"
+          : "RAG local · composição controlada";
   const modelNotice: Record<string, string> = {
     model_unconfigured: "Ollama não está configurado. Usando o playbook local.",
     model_unavailable:
@@ -233,18 +236,31 @@ export function ReplyCard({
               <Copy size={15} /> Copiar mensagem
             </button>
           </div>
-          <textarea
-            aria-label="Mensagem comercial pronta"
-            value={draft}
-            maxLength={1200}
-            rows={5}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              setReviewed(false);
-              setUrl("");
-              if (latest) onDraft(e.target.value);
-            }}
-          />
+          {editing ? (
+            <textarea
+              aria-label="Mensagem comercial pronta"
+              value={draft}
+              maxLength={1200}
+              rows={5}
+              onChange={(e) => {
+                setDraft(e.target.value);
+                setReviewed(false);
+                setUrl("");
+                if (latest) onDraft(e.target.value);
+              }}
+            />
+          ) : (
+            <p className="chat-text" aria-label="Mensagem comercial pronta">
+              {draft}
+            </p>
+          )}
+          <button
+            type="button"
+            className="secondary small"
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? "Concluir edição" : "Editar mensagem"}
+          </button>
           {notice && (
             <p className="muted" role="status">
               {notice}

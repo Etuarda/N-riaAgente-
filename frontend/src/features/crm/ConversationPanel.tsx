@@ -53,10 +53,12 @@ export function ConversationPanel({
   root,
   contact,
   onChange,
+  importOnly = false,
 }: {
   root: string;
   contact: Contact;
   onChange: () => void;
+  importOnly?: boolean;
 }) {
   const url = root + "/conversation";
   const [state, setState] = useState<State | null>(null),
@@ -194,7 +196,9 @@ export function ConversationPanel({
     <section className="card crm-form">
       <div className="section-title">
         <div>
-          <h2>Copiloto WhatsApp</h2>
+          <h2>
+            {importOnly ? "Importar conversa do WhatsApp" : "Copiloto WhatsApp"}
+          </h2>
           <p>
             Importe o histórico privado deste contato. Novas exportações
             atualizam a mesma conversa.
@@ -347,7 +351,7 @@ export function ConversationPanel({
           </p>
         </div>
       )}
-      {!!state?.total && (
+      {!importOnly && !!state?.total && (
         <>
           <div className="section-title">
             <h3>Histórico e contexto</h3>

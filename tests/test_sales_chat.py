@@ -280,3 +280,55 @@ class SalesChatTests(unittest.TestCase):
         self.assertEqual(r.status_code, 200, r.text)
         self.assertFalse(r.json()["blocked"])
         self.assertEqual(self.send("O que devo fazer?", crm_contact_id=c["id"])["intent"], "price")
+
+    def test_R77_reported_four_turns_without_model(self):
+        questions = [
+            "como eu faria um diagnistico de um aqrquiteto",
+            "mais informal",
+            "exemplos dos objetivos",
+            "contorno de  onjeção o meu negocio é peequeno",
+        ]
+        history = []
+        previous = ""
+        outputs = []
+        for question in questions:
+            out = self.send(question, history=history, previous_draft=previous, llm_consent=False)
+            self.assertEqual(out["status"], "review_required")
+            self.assertTrue(out["draft"].strip())
+            self.assertNotEqual(out["draft"], previous)
+            ids = {source["id"] for source in out["sources"]}
+            self.assertTrue(set(out["draft_card_ids"]) <= ids)
+            self.assertTrue(all(r["card_id"] in ids for r in out["recommendations"]))
+            outputs.append(out)
+            history.append(question)
+            previous = out["draft"]
+        self.assertEqual(
+            [o["intent"] for o in outputs],
+            ["discovery", "discovery", "objectives", "small_business"],
+        )
+        self.assertIn("arquitetura", outputs[0]["answer"])
+        self.assertEqual(len(outputs[0]["recommendations"]), 4)
+        self.assertIn("briefings", outputs[0]["draft"])
+        self.assertIn("Insta", outputs[1]["draft"])
+        self.assertIn("COM-01", outputs[1]["draft_card_ids"])
+        self.assertTrue(any("orçamento" in r["text"] for r in outputs[2]["recommendations"]))
+        self.assertIn("DIS-05", outputs[2]["draft_card_ids"])
+        self.assertIn("OBJ-01", outputs[3]["draft_card_ids"])
+        self.assertIn("VAL-04", {r["card_id"] for r in outputs[3]["recommendations"]})
+        self.assertNotIn("EST-02", {s["id"] for out in outputs for s in out["sources"]})
+
+    def test_R77_revision_uses_latest_intent_and_unknown_asks(self):
+        result = self.send(
+            "mais informal",
+            history=["Cliente disse que é caro", "Diagnóstico de arquiteto"],
+            llm_consent=False,
+        )
+        self.assertEqual(result["intent"], "discovery")
+        self.assertIn("Insta", result["draft"])
+        unknown = self.send("xyzzy", llm_consent=False)
+        self.assertEqual(unknown["status"], "needs_clarification")
+        self.assertEqual(unknown["draft"], "")
+        self.assertEqual(unknown["sources"], [])
+        self.assertEqual(
+            self.send("Meu negócio é pequeno, não me procure mais")["status"], "blocked"
+        )
