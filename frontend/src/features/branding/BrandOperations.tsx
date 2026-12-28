@@ -279,6 +279,7 @@ export function BrandOperations({
           <label>
             Contato vinculado
             <select
+              aria-label="Contato vinculado"
               value={contactId}
               onChange={(e) => setContactId(e.target.value)}
             >
@@ -325,6 +326,7 @@ export function BrandOperations({
           <label>
             Base do projeto
             <select
+              aria-label="Base do projeto"
               value={dataset}
               onChange={(e) => {
                 setDataset(e.target.value);
@@ -343,6 +345,7 @@ export function BrandOperations({
           <label>
             Buscar empresa
             <input
+              aria-label="Buscar empresa"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Nome, segmento ou CNPJ"
@@ -370,7 +373,11 @@ export function BrandOperations({
           </button>
           <label>
             Registro
-            <select value={record} onChange={(e) => setRecord(e.target.value)}>
+            <select
+              aria-label="Registro"
+              value={record}
+              onChange={(e) => setRecord(e.target.value)}
+            >
               <option value="">Selecione</option>
               {view.record &&
                 view.record.dataset_id === dataset &&
@@ -568,6 +575,7 @@ export function BrandOperations({
               <label>
                 Situação do ativo
                 <select
+                  aria-label="Situação do ativo"
                   value={entry.presence}
                   onChange={(e) =>
                     setEntry({ ...entry, presence: e.target.value })
@@ -579,6 +587,7 @@ export function BrandOperations({
               <label>
                 Necessidade
                 <select
+                  aria-label="Necessidade"
                   value={entry.need}
                   onChange={(e) => setEntry({ ...entry, need: e.target.value })}
                 >
@@ -588,6 +597,7 @@ export function BrandOperations({
               <label>
                 Etapa comercial
                 <select
+                  aria-label="Etapa comercial"
                   value={entry.stage}
                   onChange={(e) =>
                     setEntry({ ...entry, stage: e.target.value })
@@ -599,6 +609,7 @@ export function BrandOperations({
               <label>
                 Observação verificável
                 <textarea
+                  aria-label="Observação verificável"
                   required
                   minLength={3}
                   maxLength={700}
@@ -611,6 +622,7 @@ export function BrandOperations({
               <label>
                 Fonte da informação
                 <input
+                  aria-label="Fonte da informação"
                   required
                   minLength={2}
                   maxLength={250}
@@ -624,6 +636,7 @@ export function BrandOperations({
               <label>
                 Justificativa da decisão
                 <textarea
+                  aria-label="Justificativa da decisão"
                   maxLength={500}
                   value={entry.reason || ""}
                   onChange={(e) =>
@@ -635,6 +648,7 @@ export function BrandOperations({
               <label>
                 Próxima ação
                 <input
+                  aria-label="Próxima ação"
                   maxLength={240}
                   value={entry.next_action || ""}
                   onChange={(e) =>
@@ -645,6 +659,7 @@ export function BrandOperations({
               <label>
                 Data da observação
                 <input
+                  aria-label="Data da observação"
                   type="date"
                   required
                   max={day()}
@@ -713,13 +728,13 @@ export function BrandOperations({
           >
             <label>
               Serviço medido
-              <select name="service_id" required>
+              <select aria-label="Serviço medido" name="service_id" required>
                 {serviceOptions}
               </select>
             </label>
             <label>
               Indicador
-              <select name="metric" required>
+              <select aria-label="Indicador" name="metric" required>
                 {view.metric_catalog.map((m) => (
                   <option value={m.id} key={m.id}>
                     {m.label} ({m.unit})
@@ -730,6 +745,7 @@ export function BrandOperations({
             <label>
               Período
               <input
+                aria-label="Período"
                 name="period"
                 type="month"
                 required
@@ -740,6 +756,7 @@ export function BrandOperations({
             <label>
               Valor observado
               <input
+                aria-label="Valor observado"
                 name="value"
                 type="number"
                 min="0"
@@ -750,11 +767,18 @@ export function BrandOperations({
             </label>
             <label>
               Meta do período (opcional)
-              <input name="target" type="number" min="0" step="any" />
+              <input
+                aria-label="Meta do período (opcional)"
+                name="target"
+                type="number"
+                min="0"
+                step="any"
+              />
             </label>
             <label>
               Fonte da métrica
               <input
+                aria-label="Fonte da métrica"
                 name="source"
                 required
                 minLength={2}
@@ -845,6 +869,7 @@ export function BrandOperations({
           <label>
             Mês do planejamento
             <input
+              aria-label="Mês do planejamento"
               type="month"
               value={month}
               onChange={(e) => {
@@ -908,6 +933,7 @@ export function BrandOperations({
               <label>
                 Serviço da entrega
                 <select
+                  aria-label="Serviço da entrega"
                   value={plan.service_id}
                   onChange={(e) =>
                     setPlan({ ...plan, service_id: e.target.value })
@@ -952,6 +978,7 @@ export function BrandOperations({
               <label>
                 Título do material
                 <input
+                  aria-label="Título do material"
                   required
                   minLength={2}
                   maxLength={150}
@@ -962,6 +989,7 @@ export function BrandOperations({
               <label>
                 Planejamento / conteúdo / referência
                 <textarea
+                  aria-label="Planejamento / conteúdo / referência"
                   rows={7}
                   maxLength={8000}
                   value={plan.material}
@@ -974,6 +1002,7 @@ export function BrandOperations({
               <label>
                 Prazo
                 <input
+                  aria-label="Prazo"
                   type="date"
                   value={plan.due_on || ""}
                   onChange={(e) =>
@@ -984,6 +1013,7 @@ export function BrandOperations({
               <label>
                 Status da execução
                 <select
+                  aria-label="Status da execução"
                   value={plan.status}
                   onChange={(e) => setPlan({ ...plan, status: e.target.value })}
                 >
@@ -993,6 +1023,7 @@ export function BrandOperations({
               <label>
                 Resultado / evidência de entrega
                 <textarea
+                  aria-label="Resultado / evidência de entrega"
                   maxLength={500}
                   value={plan.result}
                   onChange={(e) => setPlan({ ...plan, result: e.target.value })}

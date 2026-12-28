@@ -52,7 +52,10 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on(
+                "pageerror",
+                lambda e: (errors.append(str(e)), print("Browser error:", str(e), flush=True)),
+            )
             page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
             page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             assert page.get_by_text("5.000", exact=True).count() >= 1
@@ -281,6 +284,7 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_role("heading", name="Inteligência da marca").wait_for()
             row = page.get_by_role("row").filter(has_text="Criativos e conteúdo visual")
             row.get_by_role("button", name="Registrar").click()
+            page.get_by_role("heading", name="Criativos e conteúdo visual", exact=True).wait_for()
             page.get_by_label("Situação do ativo", exact=True).select_option("partial")
             page.get_by_label("Necessidade", exact=True).select_option("recommended")
             page.get_by_label("Observação verificável").fill(
