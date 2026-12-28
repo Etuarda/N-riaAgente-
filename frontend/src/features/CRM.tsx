@@ -1,14 +1,14 @@
 import { MetricsPanel } from "./crm/MetricsPanel";
 import { useCallback, useEffect, useState } from "react";
 import { Bell, CalendarClock, Plus, Search, UserRound } from "lucide-react";
-import { api } from "../services/api";
+import { api, post } from "../services/api";
 import { STAGES, err } from "../lib/constants";
 import type { Service } from "../types/models";
 import type { Contact, Candidate } from "./crm/model";
 import { stages, fmt, isClosed } from "./crm/model";
 import { NewContact } from "./crm/ContactForm";
 import { ContactPanel } from "./crm/ContactPanel";
-export function CRM() {
+export function CRM({ openBrand }: { openBrand?: (id: string) => void }) {
   const [contacts, setContacts] = useState<Contact[]>([]),
     [reminders, setReminders] = useState<Contact[]>([]),
     [services, setServices] = useState<Service[]>([]),
@@ -77,6 +77,29 @@ export function CRM() {
         <p role="alert" className="error">
           {error}
         </p>
+      )}
+      {active && openBrand && (
+        <button
+          className="secondary"
+          onClick={async () => {
+            const objective = window.prompt(
+              "Objetivo inicial do projeto",
+              "Acompanhar o relacionamento e diagnosticar oportunidades",
+            );
+            if (!objective?.trim()) return;
+            try {
+              const b = await post<{ id: string }>("/brands/from-origin", {
+                crm_contact_id: active.id,
+                objective,
+              });
+              openBrand(b.id);
+            } catch (e) {
+              setError(err(e));
+            }
+          }}
+        >
+          Abrir projeto da marca de {active.company}
+        </button>
       )}
       <div className="metric-grid crm-metrics">
         <div className="metric">

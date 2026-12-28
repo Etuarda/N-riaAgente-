@@ -173,6 +173,27 @@ with tempfile.TemporaryDirectory() as scratch:
                 drafts.append(node.inner_text())
             assert len(set(drafts)) == 4 and "Insta" in drafts[1]
             page.get_by_role("button", name="Nova conversa", exact=True).click()
+            drafts = []
+            for i, question in enumerate(
+                (
+                    "Como aplicar perguntas SPIN em uma reunião de descoberta?",
+                    "mais informal pra um arquiteto",
+                    "contorno de objeção site não dar retorno",
+                    "cliente falou que ta muito caro",
+                )
+            ):
+                page.get_by_label("Mensagem ao assistente").fill(question)
+                page.get_by_role("button", name="Enviar ao assistente").click()
+                node = page.get_by_label("Mensagem comercial pronta").nth(i)
+                node.wait_for()
+                drafts.append(node.inner_text())
+            assert len(set(drafts)) == 4 and "Insta" in drafts[1]
+            assert "portfólio" in drafts[2] and "visitas" in drafts[2]
+            assert "portfólio" in drafts[3] and "retorno" in drafts[3]
+            page.get_by_text(
+                "Contexto aplicado: Objeção de resultado/retorno", exact=False
+            ).wait_for()
+            page.get_by_role("button", name="Nova conversa", exact=True).click()
             page.get_by_role("button", name="Consultar base", exact=True).click()
             page.get_by_role("button", name="Resumo da base", exact=True).click()
             page.get_by_text("A base selecionada contém 2 registros.", exact=False).wait_for()
@@ -257,6 +278,42 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page.get_by_role("button", name="Salvar marca").click()
             page.get_by_role("heading", name="MARCA E2E FIXTURE").wait_for()
+            page.get_by_role("heading", name="Inteligência da marca").wait_for()
+            row = page.get_by_role("row").filter(has_text="Criativos e conteúdo visual")
+            row.get_by_role("button", name="Registrar").click()
+            page.get_by_label("Situação do ativo", exact=True).select_option("partial")
+            page.get_by_label("Necessidade", exact=True).select_option("recommended")
+            page.get_by_label("Observação verificável").fill(
+                "Cliente confirma necessidade de melhorar conteúdo."
+            )
+            page.get_by_label("Fonte da informação").fill("Reunião sintética")
+            page.get_by_label("Justificativa da decisão").fill("Prioridade declarada de divulgação")
+            page.get_by_label(
+                "Confirmo que este registro e a etapa refletem o contato real."
+            ).check()
+            page.get_by_role("button", name="Salvar diagnóstico e decisão").click()
+            expect(row).to_contain_text("Oportunidade não discutida")
+            page.get_by_role("button", name="Metas e métricas", exact=True).click()
+            page.get_by_label("Serviço medido").select_option("MK-01")
+            page.get_by_label("Indicador", exact=True).select_option("leads")
+            page.get_by_label("Período", exact=True).fill("2025-12")
+            page.get_by_label("Valor observado").fill("12")
+            page.get_by_label("Meta do período (opcional)").fill("15")
+            page.get_by_label("Fonte da métrica").fill("Relatório fixture")
+            page.get_by_label("Confirmo os valores e a fonte.").check()
+            page.get_by_role("button", name="Registrar métrica").click()
+            page.get_by_role("row").filter(has_text="Leads recebidos").wait_for()
+            page.get_by_role("button", name="Planejamento mensal", exact=True).click()
+            page.get_by_role("button", name="Novo material").click()
+            page.get_by_label("Título do material").fill("Calendário editorial fixture")
+            page.get_by_label("Planejamento / conteúdo / referência").fill(
+                "Conteúdo mensal sintético"
+            )
+            page.get_by_label("Confirmo o registro.", exact=True).check()
+            page.get_by_role("button", name="Salvar material mensal").click()
+            page.get_by_text("Calendário editorial fixture", exact=True).wait_for()
+            page.get_by_role("button", name="Diagnóstico 360°").click()
+
             page.get_by_label("O que deseja analisar?").fill("Analise a marca pelo site")
             page.get_by_role("button", name="Gerar análise de marca").click()
             page.get_by_text("Não há material analisável.", exact=False).wait_for()
@@ -312,6 +369,7 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
             assert page.get_by_label("Mensagem comercial pronta").count() == 0
             assert page.get_by_role("link", name="Abrir WhatsApp com mensagem").count() == 0
+            page.once("dialog", lambda d: d.accept())
             page.get_by_role("button", name="Nova conversa").click()
             page.get_by_label("Mensagem ao assistente").fill("Prepare outra mensagem")
             page.get_by_role("button", name="Enviar ao assistente").click()

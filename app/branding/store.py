@@ -84,7 +84,35 @@ class BrandStore:
 
     def update(self, owner, bid, p):
         with self.db.connect() as conn:
-            self._brand(conn, owner, bid)
+            self.db.sql(
+                conn,
+                "UPDATE brands SET updated_at=updated_at WHERE id=? AND owner_id=?",
+                (bid, owner),
+            )
+            before = self._brand(conn, owner, bid)
+            if p.crm_contact_id:
+                contact = self.db.sql(
+                    conn,
+                    "SELECT source_dataset,source_record FROM crm_contacts WHERE owner_id=? AND id=?",
+                    (owner, p.crm_contact_id),
+                ).fetchone()
+                if not contact:
+                    raise LookupError("Contato não encontrado.")
+                link = self.db.sql(
+                    conn,
+                    "SELECT dataset_id,record_id FROM brand_record_links WHERE brand_id=?",
+                    (bid,),
+                ).fetchone()
+                if (
+                    link
+                    and link["dataset_id"]
+                    and contact["source_dataset"]
+                    and (link["dataset_id"], link["record_id"])
+                    != (contact["source_dataset"], contact["source_record"])
+                ):
+                    raise ValueError("O contato pertence a outro registro da base.")
+            if before["crm_contact_id"] != p.crm_contact_id:
+                self.db.sql(conn, "DELETE FROM brand_chat_turns WHERE brand_id=?", (bid,))
             self.db.sql(
                 conn,
                 "UPDATE brands SET name=?,objective=?,crm_contact_id=?,updated_at=?,revision=revision+1 WHERE id=? AND owner_id=?",
@@ -145,6 +173,7 @@ class BrandStore:
             for i in ids:
                 self.db.sql(conn, "DELETE FROM brand_evidence WHERE brand_id=? AND id=?", (bid, i))
             self.db.sql(conn, "DELETE FROM brand_audits WHERE brand_id=?", (bid,))
+            self.db.sql(conn, "DELETE FROM brand_chat_turns WHERE brand_id=?", (bid,))
             return {"deleted": len(ids), "derived_audits_removed": True}
 
     def delete(self, owner, bid):

@@ -25,14 +25,20 @@ const examples = [
 export function SalesChat({
   llmConfigured,
   initial,
+  brandId,
+  brandContactId,
 }: {
   llmConfigured: boolean;
   initial?: { question: string; crm_contact_id: string };
+  brandId?: string;
+  brandContactId?: string;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]),
     [query, setQuery] = useState(initial?.question || ""),
     [contacts, setContacts] = useState<Contact[]>([]),
-    [contactId, setContactId] = useState(initial?.crm_contact_id || ""),
+    [contactId, setContactId] = useState(
+      brandContactId || initial?.crm_contact_id || "",
+    ),
     [channel, setChannel] = useState<Channel>("whatsapp"),
     [useModel, setUseModel] = useState(false),
     [useConversation, setUseConversation] = useState(true),
@@ -43,6 +49,33 @@ export function SalesChat({
     [creating, setCreating] = useState(false),
     [services, setServices] = useState<Service[]>([]);
   const sequence = useRef(0);
+  const brandRoot = brandId
+    ? "/brands/" + encodeURIComponent(brandId) + "/chat"
+    : "";
+  const [historyReady, setHistoryReady] = useState(!brandId);
+  useEffect(() => {
+    if (!brandRoot) {
+      setHistoryReady(true);
+      return;
+    }
+    let live = true;
+    setHistoryReady(false);
+    api<Turn[]>(brandRoot)
+      .then((r) => {
+        if (live) {
+          setTurns(r);
+          sequence.current = r.at(-1)?.id || 0;
+          setDraft(r.at(-1)?.response.draft || "");
+          setHistoryReady(true);
+        }
+      })
+      .catch((e) => {
+        if (live) setError(err(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [brandRoot]);
   const latest = useRef<HTMLDivElement>(null);
   const threadBlocked = turns.some((t) => t.response.status === "blocked");
   const contact = contacts.find((c) => c.id === contactId);
@@ -64,18 +97,35 @@ export function SalesChat({
     setDraft("");
     setError("");
   };
+  async function reset() {
+    if (brandRoot) {
+      if (
+        !window.confirm(
+          "Limpar as perguntas e respostas do chat desta marca? O CRM e a conversa importada não serão excluídos.",
+        )
+      )
+        return;
+      try {
+        await api(brandRoot, { method: "DELETE" });
+      } catch (e) {
+        setError(err(e));
+        return;
+      }
+    }
+    clear();
+  }
   async function ask(text = query) {
-    if (!text.trim() || loading || importing) return;
+    if (!text.trim() || loading || importing || !historyReady) return;
     setLoading(true);
     setError("");
     try {
-      const result = await post<SalesReply>("/assistant/chat", {
+      const result = await post<SalesReply>(brandRoot || "/assistant/chat", {
         question: text.trim(),
-        history: turns.slice(-4).map((t) => t.question),
+        history: turns.slice(-12).map((t) => t.question),
         previous_draft: draft,
         crm_contact_id: contactId,
         channel,
-        llm_consent: llmConfigured && useModel,
+        llm_consent: !brandId && llmConfigured && useModel,
         use_conversation: useConversation,
       });
       const id = ++sequence.current;
@@ -108,17 +158,19 @@ export function SalesChat({
             type="button"
             className="secondary small"
             disabled={loading || importing || !turns.length}
-            onClick={clear}
+            onClick={() => void reset()}
           >
             <RotateCcw size={15} /> Nova conversa
           </button>
         </div>
         <div className="chat-options">
           <label>
-            Contato do CRM (opcional)
+            {brandId
+              ? "Contato da marca (altere no projeto)"
+              : "Contato do CRM (opcional)"}
             <select
               aria-label="Contato do CRM"
-              disabled={loading}
+              disabled={loading || !!brandId}
               value={contactId}
               onChange={(e) => {
                 setContactId(e.target.value);
@@ -126,9 +178,17 @@ export function SalesChat({
                 clear();
               }}
             >
-              <option value="">Conversa geral de vendas</option>
+              <option value="">
+                {brandId
+                  ? "Marca sem contato vinculado"
+                  : "Conversa geral de vendas"}
+              </option>
               {contacts
-                .filter((c) => !["nao_contatar", "perdido"].includes(c.stage))
+                .filter(
+                  (c) =>
+                    c.id === brandContactId ||
+                    !["nao_contatar", "perdido"].includes(c.stage),
+                )
                 .map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name} · {c.company}
@@ -140,7 +200,7 @@ export function SalesChat({
             Canal da mensagem
             <select
               aria-label="Canal da mensagem"
-              disabled={loading || importing}
+              disabled={loading || importing || !historyReady}
               value={channel}
               onChange={(e) => setChannel(e.target.value as Channel)}
             >
@@ -154,7 +214,7 @@ export function SalesChat({
         <div className="toolbar">
           <button
             type="button"
-            className="secondary"
+            className={importing ? "secondary" : "primary"}
             disabled={loading}
             onClick={() => {
               if (!importing) setChannel("whatsapp");
@@ -165,8 +225,20 @@ export function SalesChat({
             <Upload size={16} />{" "}
             {importing ? "Voltar à conversa" : "Importar conversa (TXT/ZIP)"}
           </button>
+          {!importing && (
+            <small className="muted">
+              Adicione o histórico exportado do WhatsApp para personalizar as
+              respostas.
+            </small>
+          )}
         </div>
-        {importing && !contact && (
+        {importing && !contact && brandId && (
+          <p className="note">
+            Vincule ou cadastre o contato no espaço da marca antes de importar a
+            conversa.
+          </p>
+        )}
+        {importing && !contact && !brandId && (
           <div className="note">
             <p>
               Selecione o contato do CRM acima ou cadastre o cliente desta
@@ -214,7 +286,7 @@ export function SalesChat({
             contact={contact}
             importOnly
             onChange={() => {
-              clear();
+              if (!brandId) clear();
               setUseConversation(true);
             }}
           />
@@ -224,16 +296,16 @@ export function SalesChat({
             <input
               type="checkbox"
               checked={useConversation}
-              disabled={loading || importing}
+              disabled={loading || importing || !historyReady}
               onChange={(e) => {
                 setUseConversation(e.target.checked);
-                clear();
+                if (!brandId) clear();
               }}
             />{" "}
             Usar histórico importado deste contato (quando disponível)
           </label>
         )}
-        {llmConfigured ? (
+        {llmConfigured && !brandId ? (
           <label className="check">
             <input
               type="checkbox"
@@ -248,7 +320,7 @@ export function SalesChat({
             Modo local: RAG e playbook comercial, sem modelo generativo.
           </p>
         )}
-        {initial && !turns.length && (
+        {initial?.question && !turns.length && (
           <p className="note">
             Contexto do diagnóstico revisado de branding. Confira a pergunta e o
             contato antes de enviar ao assistente.
@@ -273,7 +345,7 @@ export function SalesChat({
                 type="button"
                 className="secondary"
                 key={q}
-                disabled={loading || importing}
+                disabled={loading || importing || !historyReady}
                 onClick={() => ask(q)}
               >
                 {q}
@@ -295,7 +367,9 @@ export function SalesChat({
               latest={i === turns.length - 1}
               onDraft={setDraft}
               threadBlocked={threadBlocked}
-              onHoldResolved={clear}
+              onHoldResolved={() => {
+                if (!brandId) clear();
+              }}
             />
           </div>
         ))}
@@ -328,7 +402,7 @@ export function SalesChat({
             placeholder="Ex.: deixe a mensagem mais curta, com uma pergunta de qualificação..."
             rows={3}
             maxLength={1800}
-            disabled={loading || importing}
+            disabled={loading || importing || !historyReady}
           />
         </label>
         <button

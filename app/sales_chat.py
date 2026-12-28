@@ -15,6 +15,7 @@ from .crm import SERVICES
 from .storage import norm
 from .governance import eligible, operating_mode
 from . import specialists
+from .sales_outcomes import is_contact_return, is_outcome_objection, compose_outcome
 
 REFERENCES = {
     r["reference_id"]: r
@@ -35,7 +36,7 @@ MAX_DRAFT = 1200
 class ChatInput(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=1800)
-    history: list[str] = Field(default_factory=list, max_length=4)
+    history: list[str] = Field(default_factory=list, max_length=12)
     previous_draft: str = Field(default="", max_length=MAX_DRAFT)
     crm_contact_id: str = Field(default="", max_length=80)
     channel: Literal["whatsapp", "instagram", "email", "other"] = "whatsapp"
@@ -67,6 +68,7 @@ class ModelDraft(BaseModel):
 
 # Fixed, explainable intents ensure useful retrieval even on small models or without Ollama.
 INTENTS = {
+    "results": ("OBJ-01", "objeção resultado retorno do investimento impacto critério de sucesso"),
     "small_business": ("OBJ-01", "objeção empresa pequena escopo proporcional prioridade"),
     "objectives": ("DIS-05", "objetivos resultado desejado critérios de sucesso"),
     "price": ("OBJ-02", "investimento preço valor escopo alternativas"),
@@ -91,8 +93,20 @@ SERVICE_QUERY = (
     (("seo local", "perfil da empresa", "google meu negocio"), "PD-02"),
     (("identidade visual", "direcao de arte", "brand book"), "BR-02"),
     (("branding", "posicionamento de marca", "estrategia de marca"), "BR-01"),
-    (("criativ", "arte para", "posts", "conteudo visual", "social media"), "MK-01"),
-    (("landing page", "site", "pagina de vendas"), "PD-01"),
+    (
+        (
+            "criativ",
+            "arte para",
+            "posts",
+            "conteudo visual",
+            "social media",
+            "redes sociais",
+            "instagram",
+            "midias sociais",
+        ),
+        "MK-01",
+    ),
+    (("landing page", "landing pages", "site", "sites", "pagina de vendas"), "PD-01"),
     (("trafego", "captacao de leads", "captacao digital", "landing de campanha"), "CD-01"),
     (("crm", "funil", "pipeline"), "CD-02"),
     (("automac", "automatizar", "integrac"), "OI-01"),
@@ -125,7 +139,7 @@ _TYPOS = {
 _REVISION = re.compile(
     r"\b(mais curt[oa]|mais objetiv[oa]|resuma|encurte|reescreva|melhore|ajuste|"
     r"mais human[oa]|reformule|mais formal|menos formal|mais informal|"
-    r"mais natural|mais simples|sem emoji|mais diret[oa])\b"
+    r"mais natural|mais simples|sem emoji|mais diret[oa]|mais voltad[oa]|foco em|em vez de|ao inves de)\b"
 )
 _INFORMAL = re.compile(r"\b(mais informal|menos formal|mais human[oa]|mais natural|mais simples)\b")
 
@@ -146,6 +160,70 @@ def tone_requested(question):
     )
 
 
+def effective_tone(question, history):
+    return next(
+        (tone for value in [question, *reversed(history)] if (tone := tone_requested(value))), ""
+    )
+
+
+def service_ids_in(text):
+    roots = {"criativ", "automac", "integrac"}
+    return [
+        sid
+        for terms, sid in SERVICE_QUERY
+        if any(
+            re.search(r"\b" + re.escape(term) + (r"\w*\b" if term in roots else r"\b"), text)
+            for term in terms
+        )
+    ]
+
+
+def service_id_in(text):
+    return next(iter(service_ids_in(text)), "")
+
+
+def last_service(question, history, contact):
+    # Current explicit offer wins; then the most recent offer, not the first
+    # match across the concatenated historical text.
+    for value in [question, *reversed(history)]:
+        text = routing_text(value)
+        # Explicit "X em vez de Y" / "X do que Y" keeps the requested X.
+        focus = re.split(r"\b(?:em vez de|ao inves de|do que|so que)\b", text, maxsplit=1)[0]
+        if sid := service_id_in(focus):
+            return sid
+    return (contact or {}).get("service_id", "")
+
+
+def earlier_outcome(history, service_id):
+    for value in reversed(history):
+        text = routing_text(value)
+        explicit = service_id_in(text)
+        if explicit and explicit != service_id:
+            break
+        if is_outcome_objection(text, service_id):
+            return True
+    return False
+
+
+def supporting_card_ids(intent, service_id="", tone=""):
+    # All applied guidance cards must be approved and available, in both the
+    # regular copilot and the private conversation import path.
+    ids = [
+        INTENTS[intent][0],
+        *{
+            "discovery": ["DIS-03", "DIS-04", "DIS-05"],
+            "objectives": ["DIS-04", "VAL-04"],
+            "small_business": ["OBJ-02", "VAL-04"],
+            "results": ["DIS-05", "VAL-02", "VAL-04"],
+        }.get(intent, []),
+    ]
+    if intent == "price" and service_id and service_id != "AC-01":
+        ids.extend(["DIS-05", "VAL-04"])
+    if tone:
+        ids.append("COM-01")
+    return list(dict.fromkeys(ids))
+
+
 def sector_for(question, history, contact):
     # Only explicit sector mentions; never infer a missing business asset from the sector.
     for value in [question, *reversed(history), (contact or {}).get("segment", "")]:
@@ -163,12 +241,19 @@ def sector_for(question, history, contact):
 
 def detect(question, history, contact):
     current = routing_text(question)
-    previous = routing_text(" ".join(history))
     revise = revision_requested(question)
+    service_id = last_service(question, history, contact)
+    # A new diagnostic subject starts a new offer context, not the previous objection.
+    if (
+        not revise
+        and "diagnostico" in current
+        and sector_for(question, [], None)
+        and not service_id_in(current)
+    ):
+        service_id = ""
     # Revisions use the most recent substantive request rather than concatenate unrelated
     # older intents (e.g. price must not override a later diagnosis).
     prior = next((routing_text(h) for h in reversed(history) if not revision_requested(h)), "")
-    text = prior + " " + current if revise else current
     rules = (
         (
             "small_business",
@@ -201,7 +286,20 @@ def detect(question, history, contact):
                 "objetivos comerciais",
             ),
         ),
-        ("price", ("caro", "preco", "investimento alto", "sem dinheiro", "orcamento", "desconto")),
+        (
+            "price",
+            (
+                "caro",
+                "muito cara",
+                "preco",
+                "investimento alto",
+                "valor alto",
+                "sem dinheiro",
+                "orcamento",
+                "desconto",
+                "fora do meu orcamento",
+            ),
+        ),
         ("time", ("sem tempo", "falta de tempo", "agora nao", "nao tenho tempo", "sem prioridade")),
         ("trust", ("confi", "seguranca", "medo", "garantia")),
         ("provider", ("fornecedor", "ja tenho", "concorrente", "outra agencia")),
@@ -213,9 +311,10 @@ def detect(question, history, contact):
                 "sem resposta",
                 "nao respondeu",
                 "retomar",
-                "retorno",
+                "mensagem de retorno",
+                "retorno ao cliente",
+                "retorno do cliente",
                 "visualizou",
-                "acompanhamento",
             ),
         ),
         ("proposal", ("proposta", "escopo", "apresentacao comercial")),
@@ -247,9 +346,34 @@ def detect(question, history, contact):
             ),
         ),
     )
-    intent = next((i for i, terms in rules if any(t in text for t in terms)), "strategy")
+
+    def classify(text):
+        if is_contact_return(text):
+            return "followup"
+        if is_outcome_objection(text, service_id):
+            return "results"
+        # Explicit diagnostic requests must not be confused with price merely
+        # because the operator mentions an architectural project orçamento.
+        if "objecao" not in text and any(
+            t in text
+            for t in (
+                "diagnostico",
+                "diagnosticar",
+                "spin",
+                "reuniao de descoberta",
+                "qualificacao",
+            )
+        ):
+            return "discovery"
+        return next((i for i, terms in rules if any(t in text for t in terms)), "strategy")
+
+    intent = classify(current)
+    if revise and prior and intent in {"strategy", "initial"}:
+        intent = classify(prior)
     if current.startswith("crie uma abordagem consultiva de qualificacao"):
         intent = "discovery"
+    if intent == "strategy" and re.search(r"\b(?:retorno|objecao)\b", current):
+        return intent, SERVICES.get(service_id), revise
     if intent == "strategy" and contact:
         intent = {
             "price": "price",
@@ -265,35 +389,23 @@ def detect(question, history, contact):
             "qualificado": "discovery",
             "reuniao": "discovery",
         }.get(contact.get("stage"), intent)
-    service = next((sid for terms, sid in SERVICE_QUERY if any(t in text for t in terms)), "")
-    if not service and previous:
-        service = next(
-            (sid for terms, sid in SERVICE_QUERY if any(t in previous for t in terms)), ""
-        )
-    if not service and contact:
-        service = contact.get("service_id", "")
-    return intent, SERVICES.get(service), revise
+    return intent, SERVICES.get(service_id), revise
 
 
 def retrieve(payload, intent, service):
-    anchor, theme = INTENTS[intent]
+    _, theme = INTENTS[intent]
     # Explicitly retrieve commercial references using the latest question and recent operator context.
     query = " ".join(
         [theme, (service or {}).get("name", ""), *payload.history[-2:], payload.question]
     )[-2500:]
     strategy = "diverse" if os.getenv("NORIA_CHAT_RETRIEVAL") == "diverse" else "baseline"
     retrieved = KNOWLEDGE.search(query, k=8, strategy=strategy)
-    supporting = {
-        "discovery": ["DIS-03", "DIS-04", "DIS-05"],
-        "objectives": ["DIS-04", "VAL-04"],
-        "small_business": ["OBJ-02", "VAL-04"],
-    }.get(intent, [])
-    if tone_requested(payload.question):
-        supporting = [*supporting, "COM-01"]
+    supporting = supporting_card_ids(
+        intent, (service or {}).get("id", ""), effective_tone(payload.question, payload.history)
+    )
     ids = list(
         dict.fromkeys(
             [
-                anchor,
                 *supporting,
                 *[c["chunk_id"] for c in retrieved if BOOKS.intersection(c["reference_ids"])],
             ]
@@ -340,13 +452,43 @@ BENEFIT = {
 }
 
 
-def fallback(payload, intent, service, cards, revise, contact=None):
+def fallback(
+    payload, intent, service, cards, revise, contact=None, *, tone_override="", prior_outcome=False
+):
     anchor = cards[0]
+    sector = sector_for(payload.question, payload.history, contact)
+    tone = tone_override or effective_tone(payload.question, payload.history)
+    service_id = (service or {}).get("id", "")
+    outcome = compose_outcome(
+        intent,
+        service_id,
+        sector,
+        tone,
+        prior_outcome or earlier_outcome(payload.history, service_id),
+    )
+    if outcome:
+        draft = outcome.draft
+        if revise and re.search(r"curt|encurt|resum|objetiv|diret", routing_text(payload.question)):
+            sentences = re.split(r"(?<=[.!?])\s+", draft)
+            if len(sentences) > 2:
+                draft = " ".join([sentences[0], sentences[-1]])
+        if payload.channel == "email":
+            draft += "\n\nAtenciosamente,\nEquipe NÓRIA"
+        return Composition(
+            answer=outcome.answer,
+            recommendations=[
+                Recommendation(card_id=cid, text=text) for cid, text in outcome.recommendations
+            ],
+            draft=draft,
+            draft_card_ids=[*outcome.draft_ids, *(["COM-01"] if tone else [])],
+            next_question=outcome.next_question,
+        )
     benefit = BENEFIT.get(
         (service or {}).get("id"),
         "entender as necessidades do negócio e avaliar soluções digitais adequadas",
     )
     messages = {
+        "results": "Entendo sua preocupação. Antes de avaliar uma solução, podemos entender o resultado esperado e o que já foi tentado?",
         "small_business": "Entendo. Ser pequeno não significa precisar de uma estrutura grande. Podemos começar somente pelo que fizer sentido para a sua rotina. Hoje, o que pesa mais: conseguir novos clientes, organizar o atendimento ou o investimento?",
         "objectives": "Antes de pensar em uma solução, queria entender o que seria um bom resultado para você. Hoje, sua prioridade é atrair mais clientes, melhorar os contatos que já recebe ou ganhar tempo com a rotina?",
         "price": f"Entendo! O investimento precisa fazer sentido para você. A ideia é {benefit}. O que pesa mais na decisão: o orçamento disponível, o escopo ou a dúvida sobre o benefício? Podemos conversar sobre as opções antes de qualquer compromisso.",
@@ -361,10 +503,7 @@ def fallback(payload, intent, service, cards, revise, contact=None):
         "strategy": f"Olá! Sou da NÓRIA. Gostaria de entender suas prioridades para {benefit}. Qual objetivo é mais importante para você neste momento?",
     }
     # Use sector-specific questions only when explicitly provided by the operator.
-    context = norm(" ".join([*payload.history[-2:], payload.question]))
-    if intent in {"initial", "discovery"} and any(
-        t in context for t in ("psicolog", "terapeut", "psicanal", "clinica")
-    ):
+    if intent in {"initial", "discovery"} and sector == "health":
         if (service or {}).get("id") == "PD-01":
             messages[intent] = (
                 "Olá, tudo bem? Sou da NÓRIA e trabalho com soluções digitais. "
@@ -379,7 +518,6 @@ def fallback(payload, intent, service, cards, revise, contact=None):
                 "informações clínicas. Como você organiza os pedidos de agendamento "
                 "e os retornos hoje?"
             )
-    sector = sector_for(payload.question, payload.history, contact)
     # Specific, authored examples tied to SPIN, not fabricated company findings.
     diagnostics = {
         "architecture": (
@@ -464,6 +602,35 @@ def fallback(payload, intent, service, cards, revise, contact=None):
         ]
         draft_ids = ["DIS-02", "DIS-03"]
         messages[intent] = opener if sector and not service else messages[intent]
+        if service_id == "MK-01":
+            topic = (
+                "projetos e portfólio" if sector == "architecture" else "serviços e diferenciais"
+            )
+            answer = f"Diagnóstico SPIN de redes sociais: avalie como a empresa apresenta {topic}, atrai interessados e transforma contatos em oportunidades. Não presuma que a frequência ou a estética são o problema."
+            recs = [
+                (
+                    "DIS-02",
+                    f"Situação: como apresenta {topic} no Instagram e de onde chegam os contatos?",
+                ),
+                (
+                    "DIS-03",
+                    "Problema: qual dificuldade existe no planejamento, produção ou consistência do conteúdo?",
+                ),
+                (
+                    "DIS-04",
+                    "Implicação: como essa dificuldade afeta o tempo, a qualidade dos contatos ou os pedidos de orçamento?",
+                ),
+                (
+                    "DIS-05",
+                    "Necessidade: que objetivo mensurável o conteúdo deveria ajudar a alcançar?",
+                ),
+            ]
+            messages[intent] = (
+                f"Oi! Queria entender como você divulga seus {topic} nas redes sociais. Hoje, o Instagram ajuda a trazer pedidos de orçamento ou você gostaria de melhorar alguma etapa?"
+            )
+            next_question = (
+                "O que a marca já publica e como acompanha os contatos recebidos pelas redes?"
+            )
         next_question = "Você já sabe como a empresa capta clientes e organiza o atendimento?"
     elif intent == "objectives":
         answer = f"Exemplos de objetivos para {label}. São hipóteses para validar na conversa, não metas ou problemas já confirmados."
@@ -493,8 +660,9 @@ def fallback(payload, intent, service, cards, revise, contact=None):
             "A pessoa mencionou o tamanho por causa do orçamento, da demanda ou da rotina?"
         )
     draft = messages[intent]
-    if tone_requested(payload.question) == "informal":
+    if tone == "informal":
         informal = {
+            "results": "Faz sentido! Me conta o que você esperava melhorar antes de pensar em outra solução?",
             "discovery": (
                 opener
                 if sector and not service
@@ -513,6 +681,8 @@ def fallback(payload, intent, service, cards, revise, contact=None):
             "strategy": f"Oi! Sou da NÓRIA. Queria entender sua prioridade para {benefit}. O que você quer melhorar primeiro?",
         }
         # The architecture opener is already conversational but requires a real change on revision.
+        if intent == "discovery" and service_id == "MK-01":
+            informal[intent] = messages[intent]
         if intent == "discovery" and sector == "architecture" and not service:
             informal[intent] = (
                 "Oi! Me conta: seus projetos chegam mais por indicação, Insta ou site? E como você organiza os orçamentos depois que alguém te chama?"
@@ -520,7 +690,7 @@ def fallback(payload, intent, service, cards, revise, contact=None):
         draft = informal[intent]
         answer = "Use um tom mais leve e direto, sem presumir intimidade. " + answer
         draft_ids = list(dict.fromkeys([*draft_ids, "COM-01"]))
-    elif tone_requested(payload.question) == "formal":
+    elif tone == "formal":
         draft = f"Olá. {draft.removeprefix('Olá! ').removeprefix('Oi! ')}"
         draft_ids = list(dict.fromkeys([*draft_ids, "COM-01"]))
     # Shorter revisions are real edits of the prior draft; never truncate mid-word or invent the rest.
@@ -683,7 +853,10 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
             "next_question": "",
         }
     intent, service, revise = detect(payload.question, payload.history, contact)
-    if (
+    ambiguous = intent == "strategy" and bool(
+        re.search(r"\b(?:retorno|objecao)\b", routing_text(payload.question))
+    )
+    if ambiguous or (
         intent == "strategy"
         and not service
         and not contact
@@ -703,7 +876,11 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
     ):
         return {
             "status": "needs_clarification",
-            "answer": "Não consegui identificar o objetivo comercial. Posso ajudar com diagnóstico SPIN, objetivos, abordagem, objeções, proposta ou follow-up. Qual é a situação do cliente?",
+            "answer": (
+                "Você está falando de retorno financeiro/resultado da solução ou de uma resposta que o cliente ainda não enviou? Me conte a objeção ou situação."
+                if ambiguous
+                else "Não consegui identificar o objetivo comercial. Posso ajudar com diagnóstico SPIN, objetivos, abordagem, objeções, proposta ou follow-up. Qual é a situação do cliente?"
+            ),
             "draft": "",
             "recommendations": [],
             "sources": [],
@@ -760,6 +937,11 @@ def chat(payload: ChatInput, contact=None, blocked=False, commercial_state=None)
             "mode": mode if mode == "llm_validated" else "rag_fallback",
             "model_status": mode,
             "intent": intent,
+            "context_used": {
+                "sector": sector_for(payload.question, payload.history, contact),
+                "service": (service or {}).get("name", ""),
+                "tone": effective_tone(payload.question, payload.history),
+            },
             "retrieval_mode": retrieval_mode,
             "sources": [citation(CARDS[i]) for i in used],
             "reference_policy": "Orientações autorais do playbook NÓRIA fundamentadas em referências conceituais; os textos integrais dos livros não foram indexados.",

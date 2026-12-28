@@ -4,11 +4,12 @@ import os
 import base64
 from concurrent.futures import ThreadPoolExecutor
 from app.conversation import ConversationStore, ImportInput
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone, timedelta, date
 from app.storage import Database
 from app.crm import CRMStore, CRMCreate, CRMEvent
 from app.discovery import DiscoveryStore, DiscoveryInput
 from app.adaptive import AdaptiveInput, execute, metrics
+from app.brand_workspace import WorkspaceStore, OriginInput, ServiceEntry, MetricEntry, PlanEntry
 
 
 def main():
@@ -81,6 +82,80 @@ def main():
         # Exercise the actual pgvector type/operator, not just the container tag.
         distance = db.sql(conn, "SELECT '[1,0]'::vector <=> '[1,0]'::vector AS d").fetchone()["d"]
         assert distance == 0
+    projects = WorkspaceStore(db)
+    origin = OriginInput(crm_contact_id=c["id"], objective="Fixture lifecycle")
+    bid = projects.from_origin("ci", origin)["id"]
+    assert projects.from_origin("ci", origin)["id"] == bid
+    entry = ServiceEntry(
+        service_id="PD-01",
+        presence="partial",
+        need="recommended",
+        stage="won",
+        observed_on=date.today(),
+        observation="Fixture",
+        source="Fixture",
+        reason="Confirmed scope",
+        scope_confirmed=True,
+        confirmed=True,
+        revision=0,
+    )
+
+    def confirm(_):
+        try:
+            projects.append("ci", bid, "service", entry)
+            return True
+        except ValueError:
+            return False
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        assert sum(pool.map(confirm, range(4))) == 1
+    assert projects.view("ci", bid)["indicators"]["stages"]["won"] == 1
+    projects.append(
+        "ci",
+        bid,
+        "metric",
+        MetricEntry(
+            service_id="PD-01",
+            metric="leads",
+            period="2025-11",
+            value=10,
+            source="Fixture",
+            confirmed=True,
+        ),
+    )
+    projects.append(
+        "ci",
+        bid,
+        "metric",
+        MetricEntry(
+            service_id="PD-01",
+            metric="leads",
+            period="2025-12",
+            value=15,
+            source="Fixture",
+            confirmed=True,
+        ),
+    )
+    assert projects.view("ci", bid)["metrics"][-1]["delta"] == 5
+    projects.append(
+        "ci",
+        bid,
+        "plan",
+        PlanEntry(
+            service_id="PD-01",
+            month="2025-12",
+            title="Fixture plan",
+            material="Fixture content",
+            confirmed=True,
+        ),
+    )
+    assert projects.view("ci", bid)["indicators"]["planned"] == 1
+    try:
+        projects.view("foreign", bid)
+    except LookupError:
+        pass
+    else:
+        raise AssertionError("Brand workspace isolation failed")
     assert memory.delete("ci", c["id"])["total"] == 0
     print("PostgreSQL contract smoke passed: concurrent imports, isolation, pgvector and deletion")
 

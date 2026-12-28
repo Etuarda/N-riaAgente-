@@ -39,7 +39,12 @@ export function ReplyCard({
         ? contact.profile.instagram_permission && contact.profile.instagram
         : false);
   const canOpen =
-    !threadBlocked && linked && permission && reviewed && draft.trim();
+    !threadBlocked &&
+    !response.historical &&
+    linked &&
+    permission &&
+    reviewed &&
+    draft.trim();
   const state = response.commercial_state;
   async function resolveHold() {
     if (!linked || !contact || !confirmedFalsePositive) return;
@@ -99,6 +104,35 @@ export function ReplyCard({
         : response.mode === "blocked"
           ? "Contato interrompido"
           : "RAG local · composição controlada";
+  const intentLabels: Record<string, string> = {
+    discovery: "Diagnóstico SPIN",
+    results: "Objeção de resultado/retorno",
+    price: "Objeção de preço",
+    followup: "Follow-up",
+    small_business: "Objeção de porte",
+    objectives: "Objetivos",
+    time: "Objeção de tempo",
+    trust: "Confiança",
+    provider: "Fornecedor atual",
+    initial: "Prospecção",
+    proposal: "Proposta",
+    closing: "Fechamento",
+    strategy: "Estratégia",
+  };
+  const sectorLabels: Record<string, string> = {
+    architecture: "Arquitetura",
+    health: "Atendimento",
+    food: "Alimentação",
+    retail: "Varejo",
+  };
+  const contextText = [
+    intentLabels[response.intent || ""],
+    sectorLabels[response.context_used?.sector || ""],
+    response.context_used?.service,
+    response.context_used?.tone ? "Tom " + response.context_used.tone : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const modelNotice: Record<string, string> = {
     model_unconfigured: "Ollama não está configurado. Usando o playbook local.",
     model_unavailable:
@@ -115,6 +149,32 @@ export function ReplyCard({
       </div>
       {response.model_status && modelNotice[response.model_status] && (
         <p className="note">{modelNotice[response.model_status]}</p>
+      )}
+      {contextText && response.status === "review_required" && (
+        <small className="muted">Contexto aplicado: {contextText}</small>
+      )}
+      {response.historical && (
+        <p className="muted">
+          Registro de resposta anterior. Consulte o estado atual e gere uma nova
+          mensagem antes de enviar.
+        </p>
+      )}
+      {response.brand_context && (
+        <details className="note">
+          <summary>Contexto: {response.brand_context.name}</summary>
+          <p>
+            {response.brand_context.objective} ·{" "}
+            {response.brand_context.segment || "Segmento não informado"}
+          </p>
+          <p>
+            Inventário: {response.brand_context.coverage}/
+            {response.brand_context.total}; evidências da marca:{" "}
+            {response.brand_context.evidence_count}.
+          </p>
+          {response.brand_context.facts.map((f) => (
+            <p key={f}>{f}</p>
+          ))}
+        </details>
       )}
       <p className="chat-text">{response.answer}</p>
       {!!response.suggested_assets?.length && (

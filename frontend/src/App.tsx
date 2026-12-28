@@ -49,6 +49,12 @@ export function App() {
     [auth, setAuth] = useState(false),
     [token, setToken] = useState(""),
     [mobile, setMobile] = useState(false);
+  const [brandId, setBrandId] = useState("");
+  const openBrand = (id: string) => {
+    setBrandId(id);
+    setSelected(null);
+    setTab("assistant");
+  };
   const currentDataset = useRef(did);
   currentDataset.current = did;
   const rowRequest = useRef(0);
@@ -246,10 +252,11 @@ export function App() {
             </div>
           )}
           {tab === "crm" ? (
-            <CRM />
+            <CRM openBrand={openBrand} />
           ) : tab === "assistant" ? (
             <Assistant
-              key={did}
+              key={did + brandId}
+              initialBrandId={brandId}
               base={base}
               active={active}
               open={open}
@@ -537,6 +544,7 @@ export function App() {
         <Detail
           key={selected.record_id}
           row={selected}
+          openBrand={openBrand}
           base={base}
           llm={!!health?.llm_configured}
           close={() => setSelected(null)}

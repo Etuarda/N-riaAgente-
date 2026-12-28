@@ -78,6 +78,25 @@ try:
             draft.wait_for()
             drafts.append(draft.inner_text())
         assert len(set(drafts)) == 4 and "Insta" in drafts[1]
+        page.get_by_role("button", name="Nova conversa", exact=True).click()
+        drafts = []
+        for i, question in enumerate(
+            (
+                "Como aplicar perguntas SPIN em uma reunião de descoberta?",
+                "mais informal pra um arquiteto",
+                "contorno de objeção site não dar retorno",
+                "cliente falou que ta muito caro",
+            )
+        ):
+            page.get_by_label("Mensagem ao assistente").fill(question)
+            page.get_by_role("button", name="Enviar ao assistente").click()
+            node = page.get_by_label("Mensagem comercial pronta").nth(i)
+            node.wait_for()
+            drafts.append(node.inner_text())
+        assert len(set(drafts)) == 4 and "Insta" in drafts[1]
+        assert "portfólio" in drafts[2] and "visitas" in drafts[2]
+        assert "portfólio" in drafts[3] and "retorno" in drafts[3]
+        page.get_by_text("Contexto aplicado: Objeção de resultado/retorno", exact=False).wait_for()
         page.get_by_role("button", name="Importar conversa (TXT/ZIP)").click()
         page.get_by_role("button", name="Cadastrar contato para importação").click()
         page.get_by_label("Nome do contato", exact=True).fill("Cliente Split Fixture")
@@ -113,6 +132,12 @@ try:
         ):
             page.get_by_role("button", name="Salvar marca").click()
         page.get_by_role("heading", name="MARCA SPLIT BROWSER FIXTURE").wait_for()
+        page.get_by_role("heading", name="Inteligência da marca").wait_for()
+        page.get_by_role("button", name="Abrir chat desta marca").click()
+        page.get_by_label("Mensagem ao assistente").fill("Quais métricas da marca?")
+        page.get_by_role("button", name="Enviar ao assistente").click()
+        page.get_by_text("Não há métricas observadas", exact=False).wait_for()
+        page.get_by_role("button", name="Branding", exact=True).click()
         page.get_by_role("button", name="Editar projeto").click()
         page.get_by_label("Nome da marca", exact=True).fill("MARCA SPLIT EDITADA")
         with page.expect_response(

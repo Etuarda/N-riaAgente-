@@ -4,6 +4,8 @@ import { api, post } from "../../services/api";
 import { err } from "../../lib/constants";
 import type { Contact } from "../crm/model";
 import { BrandForm, EvidenceForm, RubricForm } from "./BrandForms";
+import { BrandOperations } from "./BrandOperations";
+import { BrandDashboard } from "./BrandIndicators";
 import { BrandReport } from "./BrandReport";
 import type {
   Assessment,
@@ -19,8 +21,10 @@ import { evidenceKinds } from "./model";
 type ProjectForm = { name: string; objective: string; crm_contact_id: string };
 export function BrandWorkspace({
   onHandoff,
+  initialBrandId,
 }: {
   onHandoff: (value: Handoff) => void;
+  initialBrandId?: string;
 }) {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [detail, setDetail] = useState<BrandDetail>();
@@ -67,6 +71,10 @@ export function BrandWorkspace({
         setBrands(bs);
         setContacts(cs);
         setRubric(r);
+        if (initialBrandId && bs.some((b) => b.id === initialBrandId))
+          void load(initialBrandId).catch((e) => {
+            if (live) setError(err(e));
+          });
       })
       .catch((e) => {
         if (live) setError(err(e));
@@ -77,7 +85,7 @@ export function BrandWorkspace({
     return () => {
       live = false;
     };
-  }, []);
+  }, [initialBrandId]);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -201,7 +209,7 @@ export function BrandWorkspace({
         "/brands/" + detail.id + "/audits/" + audit.id + "/handoff",
         { reviewed: true },
       );
-      onHandoff(h);
+      onHandoff({ ...h, brand_id: detail.id });
     });
   }
   function removeAudit() {
@@ -218,6 +226,7 @@ export function BrandWorkspace({
 
   return (
     <div className="brand-workspace">
+      {!detail && <BrandDashboard />}
       <section className="card">
         <div className="section-title">
           <h2>
@@ -306,6 +315,27 @@ export function BrandWorkspace({
       )}
       {detail && !projectForm && (
         <>
+          <BrandOperations
+            key={detail.id + detail.crm_contact_id}
+            brand={detail}
+            contacts={contacts}
+            onContact={(b) => {
+              setDetail((d) => (d ? { ...d, ...b } : d));
+              void api<Contact[]>("/crm/contacts")
+                .then(setContacts)
+                .catch((e) => setError(err(e)));
+              void refreshList();
+            }}
+            onChat={() =>
+              onHandoff({
+                brand_id: detail.id,
+                crm_contact_id: detail.crm_contact_id,
+                question: "",
+                audit_id: "",
+                sent: false,
+              })
+            }
+          />
           <section className="card">
             <div className="section-title">
               <h2>Evidências da marca ({current.length})</h2>

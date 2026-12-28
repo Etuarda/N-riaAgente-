@@ -26,13 +26,16 @@ from .crm import CRMStore, SERVICES, link as crm_link
 from .sales_chat import (
     CARDS,
     INTENTS,
-    SERVICE_QUERY,
+    service_ids_in,
+    sector_for,
     citation,
     BENEFIT,
     ChatInput,
     fallback,
     detect,
     tone_requested,
+    earlier_outcome,
+    supporting_card_ids,
 )
 from .governance import eligible, operating_mode
 from .specialists import select as select_experts, citation as expert_citation
@@ -84,6 +87,7 @@ class ImportInput(ExportInput):
 class AdviceInput(Strict):
     goal: Literal["reply", "followup", "diagnosis", "objectives"] = "reply"
     question: str = Field(default="", max_length=600)
+    tone: Literal["", "informal", "formal"] = ""
 
 
 class OpenInput(SDROpenInput):
@@ -512,6 +516,21 @@ class ConversationStore:
             self.db.sql(
                 conn, "DELETE FROM wa_imports WHERE owner_id=? AND contact_id=?", (owner, cid)
             )
+            for brand in self.db.sql(
+                conn, "SELECT id FROM brands WHERE owner_id=? AND crm_contact_id=?", (owner, cid)
+            ).fetchall():
+                self.db.sql(
+                    conn,
+                    "UPDATE brands SET updated_at=updated_at WHERE id=? AND owner_id=?",
+                    (brand["id"], owner),
+                )
+                self.db.sql(conn, "DELETE FROM brand_chat_turns WHERE brand_id=?", (brand["id"],))
+                self.db.sql(
+                    conn,
+                    "INSERT INTO brand_chat_guards(brand_id,epoch) VALUES (?,?) ON CONFLICT(brand_id) DO UPDATE SET epoch=excluded.epoch",
+                    (brand["id"], sha((now() + brand["id"]).encode())),
+                )
+
         # Opt-out hold and manually confirmed CRM events are not historical derivatives to erase here.
         return self.status(owner, cid)
 
@@ -585,8 +604,8 @@ class ConversationStore:
             if injection_detected(row["body"]):
                 continue
             value = norm(row["body"])
-            for terms, sid in SERVICE_QUERY:
-                if sid not in services and any(t in value for t in terms):
+            for sid in service_ids_in(value):
+                if sid not in services:
                     services.append(sid)
                     evidence.append(
                         dict(
@@ -627,8 +646,11 @@ class ConversationStore:
             if any(t in text for t in terms):
                 objection = label
                 break
-        if detect(latest["body"], [], None)[0] == "small_business":
-            objection = "small_business"
+        # Reuse the commercial interpreter so results objections never turn
+        # into a follow-up merely because "retorno" appears in the message.
+        latest_intent, _, _ = detect(latest["body"], [], {"service_id": service_id})
+        if latest_intent in {"results", "small_business", "price", "time", "trust", "provider"}:
+            objection = latest_intent
         intent = {"followup": "followup", "diagnosis": "discovery", "objectives": "objectives"}.get(
             payload.goal, objection
         )
@@ -679,8 +701,13 @@ class ConversationStore:
             if experts
             else "Qual é a dificuldade que você gostaria de resolver primeiro?"
         )
-        # Avoid repeating a previously asked exact question; move to impact and confirmation.
-        previous_questions = {norm(r["body"]) for r in recent if r["role"] == "operator"}
+        # Avoid repeating a discovery question; a new explicit objection still
+        # deserves a response even if discovery was exhausted.
+        previous_questions = (
+            {norm(r["body"]) for r in recent if r["role"] == "operator"}
+            if intent == "discovery"
+            else set()
+        )
         if any(norm(question) in q for q in previous_questions):
             question = "Que consequência isso traz para a rotina ou os resultados, se você já percebeu alguma?"
         if any(norm(question) in q for q in previous_questions):
@@ -702,32 +729,39 @@ class ConversationStore:
         # Explicit advice and tone revisions recompose against current confirmed CRM scope;
         # do not trust a client-supplied prior draft or forward imported evidence.
         custom = None
+        tone = payload.tone or tone_requested(payload.question)
         if (
-            intent in ("small_business", "objectives")
+            intent in ("results", "small_business", "objectives")
+            or (intent == "price" and service_id)
             or payload.goal == "diagnosis"
-            or tone_requested(payload.question)
+            or tone
         ):
-            support_ids = {
-                "small_business": ["OBJ-02", "VAL-04"],
-                "objectives": ["DIS-04", "VAL-04"],
-                "discovery": ["DIS-03", "DIS-04", "DIS-05"],
-            }.get(intent, [])
-            if tone_requested(payload.question):
-                support_ids = [*support_ids, "COM-01"]
-            support_ids = list(dict.fromkeys([anchor["chunk_id"], *support_ids]))
-            if not all(eligible("sales", cid) for cid in support_ids):
+            support_ids = supporting_card_ids(intent, service_id, tone)
+            if not all(eligible("sales", sid) for sid in support_ids):
                 base.update(
                     status="approval_required",
                     answer="Corpus comercial não aprovado para o piloto.",
                 )
                 return base
+            # Only a bounded boolean is derived from older inbound evidence for
+            # composition. Raw private messages stay in local evidence storage.
+            prior = earlier_outcome(
+                [
+                    row["body"]
+                    for row in reversed(clients[1:6])
+                    if not injection_detected(row["body"])
+                ],
+                service_id,
+            )
             custom = fallback(
                 ChatInput(question=payload.question or "Analisar a conversa", llm_consent=False),
                 intent,
                 service,
-                [CARDS[cid] for cid in support_ids],
+                [CARDS[sid] for sid in support_ids],
                 False,
                 contact,
+                tone_override=tone,
+                prior_outcome=prior,
             )
         draft = custom.draft if custom else drafts[intent]
         if service_id == "AC-01":
@@ -741,6 +775,7 @@ class ConversationStore:
             "Possível objeção: "
             + {
                 "price": "investimento",
+                "results": "resultado/retorno do investimento",
                 "time": "tempo",
                 "trust": "confiança",
                 "provider": "fornecedor",
@@ -770,6 +805,11 @@ class ConversationStore:
             draft=draft,
             next_question=custom.next_question if custom else question,
             intent=intent,
+            context_used={
+                "sector": sector_for(payload.question, [], contact),
+                "service": (service or {}).get("name", ""),
+                "tone": tone,
+            },
             sources=[
                 *[citation(CARDS[cid]) for cid in cited_ids],
                 *[expert_citation(c) for c in experts],

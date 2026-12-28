@@ -1414,3 +1414,41 @@ dd {
     max-width: 100%;
   }
 }
+
+.brand-operations {
+  display: grid;
+  gap: 16px;
+}
+.brand-table-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.brand-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.brand-table th,
+.brand-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #dedbd5;
+  text-align: left;
+  vertical-align: top;
+}
+.brand-table th {
+  white-space: nowrap;
+}
+.brand-material {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.brand-metrics {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+.brand-operations {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.brand-table-wrap {
+  min-width: 0;
+}

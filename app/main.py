@@ -35,7 +35,7 @@ from .crm import (
     guide as crm_guide,
     link as crm_link,
 )
-from .sales_chat import ChatInput, chat as sales_chat, input_safe, detect
+from .sales_chat import ChatInput, chat as sales_chat, input_safe, detect, effective_tone
 from .contact_policy import classify_contact
 from .discovery import DiscoveryInput, DiscoveryStore, analyze as analyze_discovery
 from .adaptive import AdaptiveInput, execute as execute_adaptive, corpus_status
@@ -51,6 +51,17 @@ from .conversation import (
     DeleteInput as ConversationDelete,
 )
 from .branding import BrandStore, BrandInput, EvidenceInput, AuditInput, ApprovalInput, RUBRIC
+from .brand_workspace import (
+    WorkspaceStore,
+    LinkInput,
+    OriginInput,
+    ServiceEntry,
+    MetricEntry,
+    PlanEntry,
+    PRESENCE,
+    NEED,
+    STAGES as BRAND_STAGES,
+)
 from .sdr import SDRProfile, SDRPlanInput, SDROpenInput, imported_profile, draft_plan, prepare_link
 
 DB = Database()
@@ -95,7 +106,7 @@ async def lifespan(app):
 
 app = FastAPI(
     title="NÓRIA Intelligence",
-    version="0.11.1",
+    version="0.12.0",
     lifespan=lifespan,
     docs_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/docs",
     redoc_url=None if os.getenv("NORIA_PUBLIC") == "1" else "/redoc",
@@ -105,12 +116,10 @@ app = FastAPI(
 
 @app.exception_handler(RequestValidationError)
 async def safe_validation_error(request: Request, exc: RequestValidationError):
-    if "/conversation/" in request.url.path:
+    if "/conversation/" in request.url.path or "/brands/" in request.url.path:
         # Pydantic's default detail can echo imported chat content/base64 on invalid requests.
         return JSONResponse(
-            {
-                "detail": "Dados da conversa inválidos. Confira arquivo, participantes e confirmação."
-            },
+            {"detail": "Dados privados inválidos. Confira os campos, limites e confirmação."},
             status_code=422,
         )
     return await request_validation_exception_handler(request, exc)
@@ -683,6 +692,11 @@ def brand_create(payload: BrandInput):
     return brand_write(BrandStore(DB).create, WORKSPACE.get(), payload)
 
 
+@app.post("/api/brands/from-origin", dependencies=[Depends(auth)])
+def brand_from_origin(payload: OriginInput):
+    return brand_write(WorkspaceStore(DB).from_origin, WORKSPACE.get(), payload)
+
+
 @app.get("/api/brands/{bid}", dependencies=[Depends(auth)])
 def brand_detail(bid: str):
     return brand_write(BrandStore(DB).detail, WORKSPACE.get(), bid)
@@ -734,6 +748,290 @@ def brand_handoff(bid: str, aid: str, payload: ApprovalInput):
     return context
 
 
+@app.get("/api/brand-dashboard", dependencies=[Depends(auth)])
+def brand_dashboard():
+    return WorkspaceStore(DB).overview(WORKSPACE.get())
+
+
+@app.get("/api/brands/{bid}/workspace", dependencies=[Depends(auth)])
+def brand_workspace(bid: str):
+    return brand_write(WorkspaceStore(DB).view, WORKSPACE.get(), bid)
+
+
+@app.put("/api/brands/{bid}/record", dependencies=[Depends(auth)])
+def brand_link_record(bid: str, payload: LinkInput):
+    return brand_write(WorkspaceStore(DB).link, WORKSPACE.get(), bid, payload)
+
+
+@app.post("/api/brands/{bid}/services", dependencies=[Depends(auth)])
+def brand_service(bid: str, payload: ServiceEntry):
+    return brand_write(WorkspaceStore(DB).append, WORKSPACE.get(), bid, "service", payload)
+
+
+@app.post("/api/brands/{bid}/metrics", dependencies=[Depends(auth)])
+def brand_metric(bid: str, payload: MetricEntry):
+    return brand_write(WorkspaceStore(DB).append, WORKSPACE.get(), bid, "metric", payload)
+
+
+@app.post("/api/brands/{bid}/plans", dependencies=[Depends(auth)])
+def brand_plan(bid: str, payload: PlanEntry):
+    return brand_write(WorkspaceStore(DB).append, WORKSPACE.get(), bid, "plan", payload)
+
+
+@app.get("/api/brands/{bid}/plan-draft", dependencies=[Depends(auth)])
+def brand_plan_draft(
+    bid: str,
+    service_id: str = Query(max_length=20),
+    month: str = Query(pattern=r"^\d{4}-(0[1-9]|1[0-2])$"),
+):
+    return brand_write(WorkspaceStore(DB).plan_draft, WORKSPACE.get(), bid, service_id, month)
+
+
+@app.get("/api/brands/{bid}/chat", dependencies=[Depends(auth)])
+def brand_chat_history(bid: str):
+    return brand_write(WorkspaceStore(DB).turns, WORKSPACE.get(), bid)
+
+
+@app.delete("/api/brands/{bid}/chat", dependencies=[Depends(auth)])
+def brand_chat_clear(bid: str):
+    return brand_write(WorkspaceStore(DB).clear_chat, WORKSPACE.get(), bid)
+
+
+@app.post("/api/brands/{bid}/chat", dependencies=[Depends(auth)])
+def brand_chat(bid: str, payload: ChatInput):
+    from .sales_chat import service_id_in, routing_text, CARDS, citation
+
+    store = WorkspaceStore(DB)
+    owner = WORKSPACE.get()
+    turns, epoch, revision = brand_write(store.chat_state, owner, bid)
+    workspace = brand_write(store.view, owner, bid)
+    brand = brand_write(BrandStore(DB).detail, owner, bid)
+    if brand["revision"] != revision:
+        raise HTTPException(422, "Marca alterada; recarregue.")
+    if payload.crm_contact_id and payload.crm_contact_id != workspace["crm_contact_id"]:
+        raise HTTPException(422, "Selecione o contato vinculado à marca.")
+    history = [t["question"] for t in turns[-12:]]
+    bound = payload.model_copy(
+        update={
+            "crm_contact_id": workspace["crm_contact_id"],
+            "history": history,
+            "llm_consent": False,
+        }
+    )
+    # Read the current contact/hold and imported history, never use private stored
+    # evidence as a retrieval query or send it to the external RAG/model.
+    query = routing_text(payload.question)
+    # An explicit analytical request is not a request to repeat the last inbound message.
+    analytical = any(
+        v in query
+        for v in (
+            "indicador",
+            "metrica",
+            "performance",
+            "desempenho",
+            "resultado mensal",
+            "planejamento mensal",
+            "plano mensal",
+            "plano de execucao",
+            "materiais de execucao",
+            "calendario editorial",
+            "diagnostico completo",
+            "oportunidades",
+            "falha comercial",
+        )
+    )
+    if analytical:
+        bound = bound.model_copy(update={"use_conversation": False})
+    if not workspace["crm_contact_id"]:
+        if not input_safe(bound):
+            raise HTTPException(422, "Entrada bloqueada ou inválida.")
+        record = workspace["record"]
+        if record:
+            signal = classify_contact(" ".join([*history, payload.question])).signal
+            if signal != "none":
+                CRMStore(DB).place_record_hold(owner, record["dataset_id"], record["record_id"])
+        blocked = bool(
+            record
+            and (
+                CRMStore(DB).source_blocked(owner, record["dataset_id"], record["record_id"])
+                or rec(record["dataset_id"], record["record_id"])["stage"] == "nao_contatar"
+            )
+        )
+        result = sales_chat(
+            bound,
+            {"segment": workspace["segment"]} if workspace["segment"] else None,
+            blocked=blocked,
+        )
+    else:
+        result = assistant_chat(bound)
+    intent, service, _ = detect(payload.question, history, None)
+    sid = service_id_in(query) or (service or {}).get("id")
+    if "landing page" in query:
+        sid = "PD-03"
+    elif "gestao de redes" in query or "redes sociais" in query and "criativo" not in query:
+        sid = "SM-01"
+    elif "formacao" in query or "capacitacao" in query:
+        sid = "ED-01"
+    relevant = [r for r in workspace["inventory"] if not sid or r["service_id"] == sid]
+    known = [r for r in relevant if r["revision"]]
+    ind = workspace["indicators"]
+    context_lines = [
+        f"{r['name']}: {PRESENCE[r['presence']]} · {NEED[r['need']]} · {BRAND_STAGES[r['stage']]}. Registro em {r['observed_on']} (fonte: {r['source']}). "
+        + (f"Justificativa: {r['reason']}." if r.get("reason") else "Motivo ainda não registrado.")
+        for r in known
+    ]
+    approved = next(
+        (
+            a
+            for a in brand["audits"]
+            if a["status"] == "approved" and a["revision"] == brand["revision"]
+        ),
+        None,
+    )
+    if approved:
+        context_lines.extend(
+            f"Branding aprovado: {f['title']} (evidências: {', '.join(f['evidence_ids'])})"
+            for f in approved["result"]["findings"]
+            if f["kind"] == "observed"
+        )
+    for linked in workspace["linked_diagnostics"]:
+        snapshot = linked["snapshot"]
+        context_lines.extend(
+            f"Inventário {linked['origin']} ({dim}): {PRESENCE.get(asset['presence'], asset['presence'])}; fonte registrada: {asset['source']}."
+            for dim, asset in snapshot["assets"].items()
+            if asset["presence"] != "unknown"
+        )
+    result["brand_context"] = {
+        "brand_id": bid,
+        "name": brand["name"],
+        "objective": brand["objective"],
+        "segment": workspace["segment"],
+        "coverage": ind["coverage"],
+        "total": ind["total"],
+        "facts": context_lines,
+        "evidence_count": len(brand["evidence"]),
+    }
+    if result["status"] not in ("blocked", "approval_required") and eligible("sales", "DIS-05"):
+        if (
+            any(
+                v in query
+                for v in (
+                    "indicador",
+                    "metrica",
+                    "performance",
+                    "desempenho",
+                    "resultado mensal",
+                    "acompanhamento",
+                )
+            )
+            and "objecao" not in query
+        ):
+            measured = [m for m in workspace["metrics"] if not sid or m["service_id"] == sid][-8:]
+            result.update(
+                answer=f"Marca: {brand['name']}. Diagnóstico preenchido: {ind['coverage']}/{ind['total']}. Contratados: {ind['stages']['won']}; perdidos: {ind['stages']['lost']}; entregas registradas: {ind['delivered']}/{ind['planned']}. "
+                + (
+                    "Métricas registradas: "
+                    + "; ".join(
+                        f"{m['label']} ({m['period']}): {m['value']:g} {m['unit']}"
+                        for m in measured
+                    )
+                    if measured
+                    else "Não há métricas observadas para o recorte. Registre valores, período e fonte antes de avaliar desempenho."
+                ),
+                draft="",
+                draft_card_ids=[],
+                recommendations=[
+                    {
+                        "card_id": "DIS-05",
+                        "text": "Compare a mesma métrica em períodos equivalentes e com uma meta confirmada. Não atribua causalidade sem evidência.",
+                    }
+                ],
+                sources=[citation(CARDS["DIS-05"])],
+                status="review_required",
+                next_question="Qual indicador e período você quer acompanhar?",
+            )
+        elif any(
+            v in query
+            for v in (
+                "planejamento mensal",
+                "plano mensal",
+                "plano de execucao",
+                "materiais de execucao",
+                "calendario editorial",
+            )
+        ):
+            planned = [m for m in workspace["plans"] if not sid or m["service_id"] == sid][-10:]
+            result.update(
+                answer="Planejamento da marca: "
+                + (
+                    "; ".join(f"{m['month']} — {m['title']} ({m['status']})" for m in planned)
+                    if planned
+                    else "Ainda não há materiais de execução registrados. Confirme objetivo, escopo, canal e prazo antes de criar o calendário."
+                )
+                + ". Sugestão: alinhe objetivos, crie entregas revisáveis e registre métricas ao final do período.",
+                draft="",
+                draft_card_ids=[],
+                recommendations=[
+                    {
+                        "card_id": "DIS-05",
+                        "text": "Defina objetivo, critério de sucesso e próxima entrega; use os materiais registrados para acompanhar execução.",
+                    }
+                ],
+                sources=[citation(CARDS["DIS-05"])],
+                status="review_required",
+                next_question="Qual mês e serviço devemos planejar?",
+            )
+        elif intent == "discovery" or any(
+            v in query for v in ("oportunidades", "falha comercial", "diagnostico completo")
+        ):
+            result["answer"] = (
+                f"Diagnóstico de {brand['name']}: {ind['coverage']} de {ind['total']} serviços avaliados; {ind['unexplored']} necessidades recomendadas ainda não discutidas. "
+                + (
+                    "Registros pertinentes: " + "; ".join(context_lines[:10]) + ". "
+                    if context_lines
+                    else "Não há informação confirmada no recorte. "
+                )
+                + result["answer"]
+            )
+            unknown = [r["name"] for r in relevant if r["presence"] == "unknown"]
+            if unknown:
+                result["next_question"] = (
+                    "Qual é a situação atual de "
+                    + unknown[0]
+                    + "? Registre a fonte antes de recomendar."
+                )
+    # Avoid retaining copied transcript excerpts, even in the private chat history.
+    saved = {
+        k: v
+        for k, v in result.items()
+        if k not in ("evidence", "suggested_assets", "brand_context")
+    }
+    if analytical or intent == "discovery":
+        saved["answer"] = (
+            "Análise anterior do contexto da marca. Consulte novamente para obter a situação atual."
+        )
+        saved["draft"] = ""
+        saved["draft_card_ids"] = []
+    if result.get("conversation_revision"):
+        saved.update(
+            answer="Resposta anterior baseada no WhatsApp importado. Consulte novamente o histórico para obter a orientação atual.",
+            draft="",
+            draft_card_ids=[],
+            recommendations=[],
+            sources=[],
+        )
+    brand_write(
+        store.save_turn,
+        owner,
+        bid,
+        len(turns),
+        epoch,
+        revision,
+        {"question": payload.question, "channel": payload.channel, "response": saved},
+    )
+    return result
+
+
 @app.get("/api/knowledge/status", dependencies=[Depends(auth)])
 def knowledge_status():
     return corpus_status()
@@ -783,7 +1081,11 @@ def assistant_chat(payload: ChatInput):
                     return memory.advice(
                         WORKSPACE.get(),
                         contact["id"],
-                        ConversationAdvice(goal=goal, question=payload.question[:600]),
+                        ConversationAdvice(
+                            goal=goal,
+                            question=payload.question[:600],
+                            tone=effective_tone(payload.question, payload.history),
+                        ),
                     )
         result = sales_chat(payload, contact, blocked, state)
         if contact and result.get("intent") == "discovery":
