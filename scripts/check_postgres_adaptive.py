@@ -6,6 +6,8 @@ from concurrent.futures import ThreadPoolExecutor
 from app.conversation import ConversationStore, ImportInput
 from datetime import datetime, timezone, timedelta, date
 from app.storage import Database
+from app.task_memory import TaskStore, TaskInput, RunProgress
+from fastapi import HTTPException
 from app.crm import CRMStore, CRMCreate, CRMEvent
 from app.discovery import DiscoveryStore, DiscoveryInput
 from app.adaptive import AdaptiveInput, execute, metrics
@@ -156,6 +158,22 @@ def main():
         pass
     else:
         raise AssertionError("Brand workspace isolation failed")
+    tasks = TaskStore(db, "ci")
+    routine = tasks.create(TaskInput(name="Fixture routine", steps=["crm", "records_filter"]))
+    assert not TaskStore(db, "foreign").list()
+    run = tasks.start(routine["id"], routine["revision"])
+    try:
+        TaskStore(db, "foreign").progress(
+            routine["id"], run["id"], RunProgress(completed_steps=1, status="running")
+        )
+    except HTTPException as exc:
+        assert exc.status_code == 404
+    else:
+        raise AssertionError("Task memory isolation failed")
+    tasks.progress(routine["id"], run["id"], RunProgress(completed_steps=1, status="running"))
+    tasks.progress(routine["id"], run["id"], RunProgress(completed_steps=2, status="completed"))
+    assert tasks.runs(routine["id"])[0]["status"] == "completed"
+    tasks.delete(routine["id"])
     assert memory.delete("ci", c["id"])["total"] == 0
     print("PostgreSQL contract smoke passed: concurrent imports, isolation, pgvector and deletion")
 

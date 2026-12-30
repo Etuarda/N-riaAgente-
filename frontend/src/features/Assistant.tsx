@@ -87,12 +87,14 @@ export function Assistant({
       <div className="chat-tabs">
         <button
           className={mode === "sales" ? "primary" : "secondary"}
+          data-task-action="sales"
           onClick={() => setMode("sales")}
         >
           Chat comercial
         </button>
         <button
           className={mode === "branding" ? "primary" : "secondary"}
+          data-task-action="brand"
           onClick={() => setMode("branding")}
         >
           Branding
@@ -100,6 +102,7 @@ export function Assistant({
         <button
           className={mode === "data" ? "primary" : "secondary"}
           disabled={!active}
+          data-task-action="data"
           onClick={() => setMode("data")}
         >
           Consultar base
@@ -139,7 +142,7 @@ export function Assistant({
           }
         />
       </div>
-      <div hidden={mode !== "branding"}>
+      <div hidden={mode !== "branding"} data-task-view="brand">
         <BrandWorkspace
           initialBrandId={initialBrandId}
           guideRequest={brandGuide}
@@ -161,7 +164,9 @@ export function Assistant({
         />
       </div>
       {mode === "data" && active && (
-        <DataAssistant base={base} active={active} open={open} />
+        <div data-task-view="data">
+          <DataAssistant base={base} active={active} open={open} />
+        </div>
       )}
     </>
   );

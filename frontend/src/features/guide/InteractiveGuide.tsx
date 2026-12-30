@@ -21,9 +21,11 @@ const quickActions: GuideAction[] = [
 export function InteractiveGuide({
   onNavigate,
   disabled,
+  onTasks,
 }: {
   onNavigate: (command: GuideCommand) => void;
   disabled?: boolean;
+  onTasks: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -79,7 +81,12 @@ export function InteractiveGuide({
                 )}
                 <strong>{guideActions[pending.action].label}</strong>
                 <p>{guideActions[pending.action].description}</p>
-                <button className="primary" type="button" onClick={navigate}>
+                <button
+                  className="primary"
+                  type="button"
+                  data-task-action={pending.action}
+                  onClick={navigate}
+                >
                   Continuar <ArrowUpRight size={16} />
                 </button>
                 <button
@@ -92,6 +99,15 @@ export function InteractiveGuide({
               </div>
             ) : (
               <div className="guide-options">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    onTasks();
+                  }}
+                >
+                  Ensinar ou executar tarefa
+                </button>
                 {quickActions.map((action) => (
                   <button
                     type="button"

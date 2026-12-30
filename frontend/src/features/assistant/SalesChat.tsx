@@ -166,7 +166,10 @@ export function SalesChat({
     }
   }
   return (
-    <section className="card sales-chat">
+    <section
+      className="card sales-chat"
+      data-task-view={importing ? "whatsapp" : "sales"}
+    >
       <div className="chat-controls">
         <div className="section-title">
           <h2>
@@ -232,6 +235,7 @@ export function SalesChat({
         <div className="toolbar">
           <button
             type="button"
+            data-task-action={importing ? undefined : "whatsapp"}
             className={importing ? "secondary" : "primary"}
             disabled={loading}
             onClick={() => {

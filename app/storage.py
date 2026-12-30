@@ -65,6 +65,10 @@ class Database:
         ddl = [
             "CREATE TABLE IF NOT EXISTS discovery_snapshots(owner_id TEXT NOT NULL,kind TEXT NOT NULL,scope_id TEXT NOT NULL,target_id TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(owner_id,kind,scope_id,target_id))",
             "CREATE TABLE IF NOT EXISTS record_holds(owner_id TEXT NOT NULL,identity_key TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(owner_id,identity_key))",
+            "CREATE TABLE IF NOT EXISTS learned_tasks(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,name TEXT NOT NULL,steps TEXT NOT NULL,revision INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_learned_tasks_owner ON learned_tasks(owner_id,updated_at)",
+            "CREATE TABLE IF NOT EXISTS learned_task_runs(id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES learned_tasks(id) ON DELETE CASCADE,owner_id TEXT NOT NULL,revision INTEGER NOT NULL,total_steps INTEGER NOT NULL,completed_steps INTEGER NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_learned_task_runs ON learned_task_runs(owner_id,task_id,created_at)",
             "CREATE TABLE IF NOT EXISTS schema_versions(version INTEGER PRIMARY KEY,applied_at TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS datasets(id TEXT PRIMARY KEY,name TEXT NOT NULL,created_at TEXT NOT NULL,source TEXT NOT NULL,headers TEXT NOT NULL,mapping TEXT NOT NULL,rows_count INTEGER NOT NULL,origin TEXT NOT NULL,owner_id TEXT NOT NULL DEFAULT 'local')",
             "CREATE TABLE IF NOT EXISTS dataset_manifests(dataset_id TEXT PRIMARY KEY REFERENCES datasets(id),payload TEXT NOT NULL)",
@@ -113,7 +117,7 @@ class Database:
                     "ALTER TABLE datasets ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'local'",
                 )
             self.sql(
-                db, "INSERT INTO schema_versions VALUES (?,?) ON CONFLICT DO NOTHING", (11, now())
+                db, "INSERT INTO schema_versions VALUES (?,?) ON CONFLICT DO NOTHING", (12, now())
             )
             exists = self.sql(
                 db, "SELECT id FROM datasets WHERE id=?", (DEFAULT_DATASET,)

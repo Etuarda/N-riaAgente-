@@ -59,6 +59,7 @@ with tempfile.TemporaryDirectory() as scratch:
             page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
             page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             assert page.get_by_text("5.000", exact=True).count() >= 1
+
             # The guide uses an allowlisted UI action, never a mutation or external send.
             def guide(command):
                 page.get_by_role("button", name="Abrir agente interativo", exact=True).click()
@@ -91,6 +92,28 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_role("button", name="Importar base", exact=True).click()
             page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             page.get_by_role("button", name="Registros", exact=True).click()
+            # Procedural memory: demonstrate trusted DOM controls, reload, then replay
+            # a search with a new parameter. Only action IDs are stored.
+            page.get_by_role("button", name="Tarefas aprendidas", exact=True).click()
+            page.get_by_role("button", name="Ensinar nova tarefa").click()
+            page.get_by_role("button", name="CRM", exact=True).click()
+            page.get_by_role("button", name="Registros", exact=True).click()
+            page.get_by_placeholder("Buscar registros, CNAE, cidade...").fill("ACME")
+            page.get_by_role("button", name="Aplicar filtro").click()
+            page.get_by_role("button", name="Parar e revisar").click()
+            page.get_by_label("Nome da tarefa").fill("Rotina E2E")
+            page.get_by_role("button", name="Salvar na memória").click()
+            page.get_by_text("Tarefa gravada na memória privada: Rotina E2E").wait_for()
+            fixture_id = page.get_by_label("Selecionar base ativa").input_value()
+            page.reload(wait_until="networkidle")
+            page.get_by_label("Selecionar base ativa").select_option(fixture_id)
+            page.get_by_role("button", name="Tarefas aprendidas", exact=True).click()
+            page.get_by_role("button", name="Executar", exact=True).click()
+            page.get_by_label("Termo desta execução").fill("BETA")
+            page.get_by_role("button", name="Continuar", exact=True).click()
+            page.get_by_text("Execução concluída: 3/3 etapas verificadas.").wait_for()
+            page.get_by_text("BETA TEST FIXTURE", exact=True).wait_for()
+            page.get_by_role("button", name="Fechar", exact=True).click()
             page.get_by_placeholder("Buscar registros, CNAE, cidade...").fill("ACME")
             page.get_by_text("ACME TEST FIXTURE", exact=True).wait_for()
             page.get_by_role("button", name="Analisar ACME TEST FIXTURE").click()

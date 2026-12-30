@@ -13,6 +13,7 @@ from .api_models import CSVInput, ImportInput, DiagnoseInput, LeadInput, AskInpu
 from typing import Literal
 from .config import MAX_UPLOAD, ROOT
 from .storage import Database, norm
+from .task_memory import task_router
 from .ingestion import parse_csv, mapping_suggestions, profile, ALIASES
 from .agent import (
     run_diagnosis,
@@ -116,7 +117,7 @@ app = FastAPI(
 
 @app.exception_handler(RequestValidationError)
 async def safe_validation_error(request: Request, exc: RequestValidationError):
-    if "/conversation/" in request.url.path or "/brands/" in request.url.path:
+    if any(part in request.url.path for part in ("/conversation/", "/brands/", "/learned-tasks")):
         # Pydantic's default detail can echo imported chat content/base64 on invalid requests.
         return JSONResponse(
             {"detail": "Dados privados inválidos. Confira os campos, limites e confirmação."},
@@ -286,6 +287,9 @@ def rec(did, rid):
     if not r:
         raise HTTPException(404, "Registro não encontrado na base.")
     return r
+
+
+app.include_router(task_router(lambda: DB, auth, WORKSPACE.get))
 
 
 @app.get("/api/health")

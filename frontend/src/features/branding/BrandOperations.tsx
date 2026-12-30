@@ -240,10 +240,20 @@ export function BrandOperations({
     </option>
   ));
   return (
-    <section className="card brand-operations">
+    <section
+      className="card brand-operations"
+      data-task-view={
+        ["diagnosis", "metrics", "plan"].includes(tab) ? tab : undefined
+      }
+    >
       <div className="section-title">
         <h2>Inteligência da marca</h2>
-        <button className="primary" onClick={onChat} disabled={busy}>
+        <button
+          className="primary"
+          data-task-action="sales"
+          onClick={onChat}
+          disabled={busy}
+        >
           Abrir chat desta marca
         </button>
       </div>
@@ -261,6 +271,9 @@ export function BrandOperations({
         }).map(([key, label]) => (
           <button
             key={key}
+            data-task-action={
+              ["diagnosis", "metrics", "plan"].includes(key) ? key : undefined
+            }
             className={tab === key ? "primary" : "secondary"}
             onClick={() => {
               setTab(key);
