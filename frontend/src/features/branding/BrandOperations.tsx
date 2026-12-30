@@ -6,6 +6,7 @@ import type { Contact } from "../crm/model";
 import { NewContact } from "../crm/ContactForm";
 import type { BrandDetail, Brand } from "./model";
 import { BrandIndicators, type Indicators } from "./BrandIndicators";
+import type { GuideRequest } from "../guide/actions";
 
 const presence: Record<string, string> = {
   unknown: "Não avaliado",
@@ -134,11 +135,13 @@ export function BrandOperations({
   contacts,
   onContact,
   onChat,
+  guideRequest,
 }: {
   brand: BrandDetail;
   contacts: Contact[];
   onContact: (b: Brand) => void;
   onChat: () => void;
+  guideRequest?: GuideRequest;
 }) {
   const root = "/brands/" + encodeURIComponent(brand.id);
   const [view, setView] = useState<View>();
@@ -157,6 +160,16 @@ export function BrandOperations({
   const [entry, setEntry] = useState<Entry>();
   const [month, setMonth] = useState(monthNow);
   const [plan, setPlan] = useState<Plan>();
+  useEffect(() => {
+    if (
+      guideRequest &&
+      ["diagnosis", "metrics", "plan"].includes(guideRequest.action)
+    ) {
+      setTab(guideRequest.action);
+      setEntry(undefined);
+      setPlan(undefined);
+    }
+  }, [guideRequest]);
   useEffect(() => {
     let live = true;
     Promise.all([

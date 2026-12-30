@@ -31,6 +31,8 @@ import { Detail } from "./features/Detail";
 import { Knowledge } from "./features/Knowledge";
 import { CRM } from "./features/CRM";
 import { WebSearch } from "./features/WebSearch";
+import { InteractiveGuide } from "./features/guide/InteractiveGuide";
+import type { GuideCommand, GuideRequest } from "./features/guide/actions";
 export function App() {
   const [datasets, setDatasets] = useState<Dataset[]>([]),
     [did, setDid] = useState(""),
@@ -50,8 +52,33 @@ export function App() {
     [token, setToken] = useState(""),
     [mobile, setMobile] = useState(false);
   const [brandId, setBrandId] = useState("");
+  const [guideRequest, setGuideRequest] = useState<GuideRequest>();
+  const guideSequence = useRef(0);
+  const rememberedBrand = useRef("");
+  function guideNavigate(command: GuideCommand) {
+    setSelected(null);
+    setMobile(false);
+    if (command.action === "csv") {
+      setUpload(true);
+      return;
+    }
+    const direct = {
+      overview: "overview",
+      records: "records",
+      crm: "crm",
+      pipeline: "pipeline",
+      knowledge: "catalog",
+    } as const;
+    if (command.action in direct) {
+      setTab(direct[command.action as keyof typeof direct]);
+      return;
+    }
+    setGuideRequest({ ...command, id: ++guideSequence.current });
+    setTab("assistant");
+  }
   const openBrand = (id: string) => {
     setBrandId(id);
+    rememberedBrand.current = id;
     setSelected(null);
     setTab("assistant");
   };
@@ -256,7 +283,12 @@ export function App() {
           ) : tab === "assistant" ? (
             <Assistant
               key={did + brandId}
-              initialBrandId={brandId}
+              initialBrandId={rememberedBrand.current}
+              guideRequest={guideRequest}
+              onGuideHandled={() => setGuideRequest(undefined)}
+              onBrandScopeChange={(id) => {
+                rememberedBrand.current = id;
+              }}
               base={base}
               active={active}
               open={open}
@@ -568,6 +600,10 @@ export function App() {
           }}
         />
       )}
+      <InteractiveGuide
+        onNavigate={guideNavigate}
+        disabled={auth || upload || !!selected}
+      />
       {auth && (
         <div className="overlay">
           <div className="modal">

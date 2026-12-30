@@ -59,6 +59,25 @@ with tempfile.TemporaryDirectory() as scratch:
             page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
             page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             assert page.get_by_text("5.000", exact=True).count() >= 1
+            # The guide uses an allowlisted UI action, never a mutation or external send.
+            def guide(command):
+                page.get_by_role("button", name="Abrir agente interativo", exact=True).click()
+                page.get_by_label("Pergunta ao agente interativo").fill(command)
+                page.get_by_role("button", name="Enviar pergunta ao agente interativo").click()
+                page.get_by_role("button", name="Continuar", exact=True).click()
+
+            guide("abrir CRM")
+            page.get_by_role("heading", name="CRM de relacionamento").wait_for()
+            guide("importar conversa do WhatsApp")
+            page.get_by_role("button", name="Voltar à conversa", exact=True).wait_for()
+            page.get_by_role("button", name="Voltar à conversa", exact=True).click()
+            guide("diagnóstico para um arquiteto")
+            page.get_by_role("button", name="Usar pergunta", exact=True).click()
+            expect(page.get_by_label("Mensagem ao assistente")).to_have_value(
+                "diagnóstico para um arquiteto"
+            )
+            guide("visão geral")
+            page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             page.screenshot(path=str(ROOT / "docs" / "dashboard-preview.png"), full_page=True)
             page.get_by_role("button", name="Importar CSV", exact=True).click()
             page.get_by_label("Arquivo CSV").set_input_files(
@@ -297,7 +316,7 @@ with tempfile.TemporaryDirectory() as scratch:
             ).check()
             page.get_by_role("button", name="Salvar diagnóstico e decisão").click()
             expect(row).to_contain_text("Oportunidade não discutida")
-            page.get_by_role("button", name="Metas e métricas", exact=True).click()
+            guide("metas e métricas")
             page.get_by_label("Serviço medido").select_option("MK-01")
             page.get_by_label("Indicador", exact=True).select_option("leads")
             page.get_by_label("Período", exact=True).fill("2025-12")
@@ -307,7 +326,7 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_label("Confirmo os valores e a fonte.").check()
             page.get_by_role("button", name="Registrar métrica").click()
             page.get_by_role("row").filter(has_text="Leads recebidos").wait_for()
-            page.get_by_role("button", name="Planejamento mensal", exact=True).click()
+            guide("planejamento mensal")
             page.get_by_role("button", name="Novo material").click()
             page.get_by_label("Título do material").fill("Calendário editorial fixture")
             page.get_by_label("Planejamento / conteúdo / referência").fill(

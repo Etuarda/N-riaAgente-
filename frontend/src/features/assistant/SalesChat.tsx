@@ -14,6 +14,7 @@ import { ReplyCard } from "./ReplyCard";
 import { ConversationPanel } from "../crm/ConversationPanel";
 import { NewContact } from "../crm/ContactForm";
 import type { Service } from "../../types/models";
+import type { GuideRequest } from "../guide/actions";
 
 const examples = [
   "O cliente disse que achou caro o site. Como respondo?",
@@ -27,11 +28,15 @@ export function SalesChat({
   initial,
   brandId,
   brandContactId,
+  guideRequest,
+  onGuideHandled,
 }: {
   llmConfigured: boolean;
   initial?: { question: string; crm_contact_id: string };
   brandId?: string;
   brandContactId?: string;
+  guideRequest?: GuideRequest;
+  onGuideHandled?: () => void;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]),
     [query, setQuery] = useState(initial?.question || ""),
@@ -49,6 +54,19 @@ export function SalesChat({
     [creating, setCreating] = useState(false),
     [services, setServices] = useState<Service[]>([]);
   const sequence = useRef(0);
+  const [suggestedQuestion, setSuggestedQuestion] = useState("");
+  useEffect(() => {
+    if (!guideRequest || loading) return;
+    if (guideRequest.action === "whatsapp") {
+      setChannel("whatsapp");
+      setImporting(true);
+      setCreating(false);
+    } else if (guideRequest.question) {
+      setImporting(false);
+      setSuggestedQuestion(guideRequest.question);
+    }
+    onGuideHandled?.();
+  }, [guideRequest, loading, onGuideHandled]);
   const brandRoot = brandId
     ? "/brands/" + encodeURIComponent(brandId) + "/chat"
     : "";
@@ -386,6 +404,36 @@ export function SalesChat({
         )}
         <div ref={latest} />
       </div>
+      {suggestedQuestion && (
+        <div className="note">
+          <strong>Pergunta encaminhada pelo agente interativo</strong>
+          <p>{suggestedQuestion}</p>
+          <button
+            className="secondary small"
+            type="button"
+            disabled={loading || importing || !historyReady}
+            onClick={() => {
+              if (
+                query.trim() &&
+                query !== suggestedQuestion &&
+                !window.confirm("Substituir a pergunta não enviada?")
+              )
+                return;
+              setQuery(suggestedQuestion);
+              setSuggestedQuestion("");
+            }}
+          >
+            Usar pergunta
+          </button>
+          <button
+            className="secondary small"
+            type="button"
+            onClick={() => setSuggestedQuestion("")}
+          >
+            Dispensar
+          </button>
+        </div>
+      )}
       <form
         className="chat-composer"
         onSubmit={(e) => {
