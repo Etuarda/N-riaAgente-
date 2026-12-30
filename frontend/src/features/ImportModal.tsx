@@ -66,6 +66,7 @@ export function ImportModal({
     <div className="overlay">
       <div
         className="modal large"
+        data-task-view="csv"
         role="dialog"
         aria-modal="true"
         aria-label="Importar CSV"

@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Trash2, FolderOpen, ScanSearch } from "lucide-react";
 import { api, post } from "../../services/api";
 import { err } from "../../lib/constants";
 import type { Contact } from "../crm/model";
 import { BrandForm, EvidenceForm, RubricForm } from "./BrandForms";
+import { BrandOperations } from "./BrandOperations";
+import { BrandDashboard } from "./BrandIndicators";
 import { BrandReport } from "./BrandReport";
 import type {
   Assessment,
@@ -15,12 +17,19 @@ import type {
   Rubric,
 } from "./model";
 import { evidenceKinds } from "./model";
+import type { GuideRequest } from "../guide/actions";
 
 type ProjectForm = { name: string; objective: string; crm_contact_id: string };
 export function BrandWorkspace({
   onHandoff,
+  initialBrandId,
+  guideRequest,
+  onSelectedBrand,
 }: {
   onHandoff: (value: Handoff) => void;
+  initialBrandId?: string;
+  guideRequest?: GuideRequest;
+  onSelectedBrand?: (id: string) => void;
 }) {
   const [brands, setBrands] = useState<Brand[]>([]);
   const [detail, setDetail] = useState<BrandDetail>();
@@ -36,6 +45,7 @@ export function BrandWorkspace({
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const selectedBrandId = useRef("");
 
   const old = new Set(
     detail?.evidence.flatMap((e) =>
@@ -47,6 +57,7 @@ export function BrandWorkspace({
   async function load(id: string, selectAll = true) {
     const p = await api<BrandDetail>("/brands/" + encodeURIComponent(id));
     setDetail(p);
+    selectedBrandId.current = p.id;
     const old = new Set(p.evidence.map((e) => e.supersedes_id).filter(Boolean));
     if (selectAll) {
       setSelected(p.evidence.filter((e) => !old.has(e.id)).map((e) => e.id));
@@ -67,6 +78,14 @@ export function BrandWorkspace({
         setBrands(bs);
         setContacts(cs);
         setRubric(r);
+        if (
+          initialBrandId &&
+          selectedBrandId.current !== initialBrandId &&
+          bs.some((b) => b.id === initialBrandId)
+        )
+          void load(initialBrandId).catch((e) => {
+            if (live) setError(err(e));
+          });
       })
       .catch((e) => {
         if (live) setError(err(e));
@@ -77,7 +96,7 @@ export function BrandWorkspace({
     return () => {
       live = false;
     };
-  }, []);
+  }, [initialBrandId]);
   async function run(fn: () => Promise<void>) {
     if (busy) return;
     setBusy(true);
@@ -94,10 +113,12 @@ export function BrandWorkspace({
   function selectBrand(id: string) {
     void run(async () => {
       setDetail(undefined);
+      selectedBrandId.current = "";
       setProjectForm("");
       setEvidenceForm(undefined);
       setQuestion("");
       if (id) await load(id);
+      onSelectedBrand?.(id);
     });
   }
   async function refreshList() {
@@ -114,6 +135,7 @@ export function BrandWorkspace({
           : await post<Brand>("/brands", data);
       await refreshList();
       await load(b.id);
+      onSelectedBrand?.(b.id);
       setProjectForm("");
       setEvidenceForm(undefined);
       setNotice("Projeto salvo.");
@@ -130,6 +152,8 @@ export function BrandWorkspace({
     void run(async () => {
       await api("/brands/" + detail.id, { method: "DELETE" });
       setDetail(undefined);
+      selectedBrandId.current = "";
+      onSelectedBrand?.("");
       setSelected([]);
       setAssessments([]);
       setAuditId("");
@@ -201,7 +225,7 @@ export function BrandWorkspace({
         "/brands/" + detail.id + "/audits/" + audit.id + "/handoff",
         { reviewed: true },
       );
-      onHandoff(h);
+      onHandoff({ ...h, brand_id: detail.id });
     });
   }
   function removeAudit() {
@@ -218,6 +242,7 @@ export function BrandWorkspace({
 
   return (
     <div className="brand-workspace">
+      {!detail && <BrandDashboard />}
       <section className="card">
         <div className="section-title">
           <h2>
@@ -306,6 +331,28 @@ export function BrandWorkspace({
       )}
       {detail && !projectForm && (
         <>
+          <BrandOperations
+            key={detail.id + detail.crm_contact_id}
+            brand={detail}
+            guideRequest={guideRequest}
+            contacts={contacts}
+            onContact={(b) => {
+              setDetail((d) => (d ? { ...d, ...b } : d));
+              void api<Contact[]>("/crm/contacts")
+                .then(setContacts)
+                .catch((e) => setError(err(e)));
+              void refreshList();
+            }}
+            onChat={() =>
+              onHandoff({
+                brand_id: detail.id,
+                crm_contact_id: detail.crm_contact_id,
+                question: "",
+                audit_id: "",
+                sent: false,
+              })
+            }
+          />
           <section className="card">
             <div className="section-title">
               <h2>Evidências da marca ({current.length})</h2>

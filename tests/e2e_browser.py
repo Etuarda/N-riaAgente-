@@ -52,10 +52,33 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page = browser.new_page(viewport={"width": 1440, "height": 900})
             errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on(
+                "pageerror",
+                lambda e: (errors.append(str(e)), print("Browser error:", str(e), flush=True)),
+            )
             page.goto("http://127.0.0.1:8765/", wait_until="networkidle")
             page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             assert page.get_by_text("5.000", exact=True).count() >= 1
+
+            # The guide uses an allowlisted UI action, never a mutation or external send.
+            def guide(command):
+                page.get_by_role("button", name="Abrir agente interativo", exact=True).click()
+                page.get_by_label("Pergunta ao agente interativo").fill(command)
+                page.get_by_role("button", name="Enviar pergunta ao agente interativo").click()
+                page.get_by_role("button", name="Continuar", exact=True).click()
+
+            guide("abrir CRM")
+            page.get_by_role("heading", name="CRM de relacionamento").wait_for()
+            guide("importar conversa do WhatsApp")
+            page.get_by_role("button", name="Voltar à conversa", exact=True).wait_for()
+            page.get_by_role("button", name="Voltar à conversa", exact=True).click()
+            guide("diagnóstico para um arquiteto")
+            page.get_by_role("button", name="Usar pergunta", exact=True).click()
+            expect(page.get_by_label("Mensagem ao assistente")).to_have_value(
+                "diagnóstico para um arquiteto"
+            )
+            guide("visão geral")
+            page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             page.screenshot(path=str(ROOT / "docs" / "dashboard-preview.png"), full_page=True)
             page.get_by_role("button", name="Importar CSV", exact=True).click()
             page.get_by_label("Arquivo CSV").set_input_files(
@@ -69,6 +92,28 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_role("button", name="Importar base", exact=True).click()
             page.get_by_role("heading", name="Explore suas oportunidades.").wait_for()
             page.get_by_role("button", name="Registros", exact=True).click()
+            # Procedural memory: demonstrate trusted DOM controls, reload, then replay
+            # a search with a new parameter. Only action IDs are stored.
+            page.get_by_role("button", name="Tarefas aprendidas", exact=True).click()
+            page.get_by_role("button", name="Ensinar nova tarefa").click()
+            page.get_by_role("button", name="CRM", exact=True).click()
+            page.get_by_role("button", name="Registros", exact=True).click()
+            page.get_by_placeholder("Buscar registros, CNAE, cidade...").fill("ACME")
+            page.get_by_role("button", name="Aplicar filtro").click()
+            page.get_by_role("button", name="Parar e revisar").click()
+            page.get_by_label("Nome da tarefa").fill("Rotina E2E")
+            page.get_by_role("button", name="Salvar na memória").click()
+            page.get_by_text("Tarefa gravada na memória privada: Rotina E2E").wait_for()
+            fixture_id = page.get_by_label("Selecionar base ativa").input_value()
+            page.reload(wait_until="networkidle")
+            page.get_by_label("Selecionar base ativa").select_option(fixture_id)
+            page.get_by_role("button", name="Tarefas aprendidas", exact=True).click()
+            page.get_by_role("button", name="Executar", exact=True).click()
+            page.get_by_label("Termo desta execução").fill("BETA")
+            page.get_by_role("button", name="Continuar", exact=True).click()
+            page.get_by_text("Execução concluída: 3/3 etapas verificadas.").wait_for()
+            page.get_by_text("BETA TEST FIXTURE", exact=True).wait_for()
+            page.get_by_role("button", name="Fechar", exact=True).click()
             page.get_by_placeholder("Buscar registros, CNAE, cidade...").fill("ACME")
             page.get_by_text("ACME TEST FIXTURE", exact=True).wait_for()
             page.get_by_role("button", name="Analisar ACME TEST FIXTURE").click()
@@ -173,6 +218,27 @@ with tempfile.TemporaryDirectory() as scratch:
                 drafts.append(node.inner_text())
             assert len(set(drafts)) == 4 and "Insta" in drafts[1]
             page.get_by_role("button", name="Nova conversa", exact=True).click()
+            drafts = []
+            for i, question in enumerate(
+                (
+                    "Como aplicar perguntas SPIN em uma reunião de descoberta?",
+                    "mais informal pra um arquiteto",
+                    "contorno de objeção site não dar retorno",
+                    "cliente falou que ta muito caro",
+                )
+            ):
+                page.get_by_label("Mensagem ao assistente").fill(question)
+                page.get_by_role("button", name="Enviar ao assistente").click()
+                node = page.get_by_label("Mensagem comercial pronta").nth(i)
+                node.wait_for()
+                drafts.append(node.inner_text())
+            assert len(set(drafts)) == 4 and "Insta" in drafts[1]
+            assert "portfólio" in drafts[2] and "visitas" in drafts[2]
+            assert "portfólio" in drafts[3] and "retorno" in drafts[3]
+            page.get_by_text(
+                "Contexto aplicado: Objeção de resultado/retorno", exact=False
+            ).wait_for()
+            page.get_by_role("button", name="Nova conversa", exact=True).click()
             page.get_by_role("button", name="Consultar base", exact=True).click()
             page.get_by_role("button", name="Resumo da base", exact=True).click()
             page.get_by_text("A base selecionada contém 2 registros.", exact=False).wait_for()
@@ -257,6 +323,43 @@ with tempfile.TemporaryDirectory() as scratch:
             )
             page.get_by_role("button", name="Salvar marca").click()
             page.get_by_role("heading", name="MARCA E2E FIXTURE").wait_for()
+            page.get_by_role("heading", name="Inteligência da marca").wait_for()
+            row = page.get_by_role("row").filter(has_text="Criativos e conteúdo visual")
+            row.get_by_role("button", name="Registrar").click()
+            page.get_by_role("heading", name="Criativos e conteúdo visual", exact=True).wait_for()
+            page.get_by_label("Situação do ativo", exact=True).select_option("partial")
+            page.get_by_label("Necessidade", exact=True).select_option("recommended")
+            page.get_by_label("Observação verificável").fill(
+                "Cliente confirma necessidade de melhorar conteúdo."
+            )
+            page.get_by_label("Fonte da informação").fill("Reunião sintética")
+            page.get_by_label("Justificativa da decisão").fill("Prioridade declarada de divulgação")
+            page.get_by_label(
+                "Confirmo que este registro e a etapa refletem o contato real."
+            ).check()
+            page.get_by_role("button", name="Salvar diagnóstico e decisão").click()
+            expect(row).to_contain_text("Oportunidade não discutida")
+            guide("metas e métricas")
+            page.get_by_label("Serviço medido").select_option("MK-01")
+            page.get_by_label("Indicador", exact=True).select_option("leads")
+            page.get_by_label("Período", exact=True).fill("2025-12")
+            page.get_by_label("Valor observado").fill("12")
+            page.get_by_label("Meta do período (opcional)").fill("15")
+            page.get_by_label("Fonte da métrica").fill("Relatório fixture")
+            page.get_by_label("Confirmo os valores e a fonte.").check()
+            page.get_by_role("button", name="Registrar métrica").click()
+            page.get_by_role("row").filter(has_text="Leads recebidos").wait_for()
+            guide("planejamento mensal")
+            page.get_by_role("button", name="Novo material").click()
+            page.get_by_label("Título do material").fill("Calendário editorial fixture")
+            page.get_by_label("Planejamento / conteúdo / referência").fill(
+                "Conteúdo mensal sintético"
+            )
+            page.get_by_label("Confirmo o registro.", exact=True).check()
+            page.get_by_role("button", name="Salvar material mensal").click()
+            page.get_by_text("Calendário editorial fixture", exact=True).wait_for()
+            page.get_by_role("button", name="Diagnóstico 360°").click()
+
             page.get_by_label("O que deseja analisar?").fill("Analise a marca pelo site")
             page.get_by_role("button", name="Gerar análise de marca").click()
             page.get_by_text("Não há material analisável.", exact=False).wait_for()
@@ -285,7 +388,15 @@ with tempfile.TemporaryDirectory() as scratch:
             page.screenshot(path=str(ROOT / "docs" / "branding-preview.png"), full_page=True)
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             page.set_viewport_size({"width": 1440, "height": 900})
             page.get_by_role("button", name="Levar contexto ao chat comercial").click()
             page.get_by_text(
@@ -312,6 +423,7 @@ with tempfile.TemporaryDirectory() as scratch:
             page.get_by_text("Recusa registrada. Confirme a etapa Não contatar no CRM.").wait_for()
             assert page.get_by_label("Mensagem comercial pronta").count() == 0
             assert page.get_by_role("link", name="Abrir WhatsApp com mensagem").count() == 0
+            page.once("dialog", lambda d: d.accept())
             page.get_by_role("button", name="Nova conversa").click()
             page.get_by_label("Mensagem ao assistente").fill("Prepare outra mensagem")
             page.get_by_role("button", name="Enviar ao assistente").click()
@@ -328,7 +440,15 @@ with tempfile.TemporaryDirectory() as scratch:
             # Verify chat remains available and responsive on mobile.
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(350)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             page.set_viewport_size({"width": 1440, "height": 900})
             # R70–R76: separate synthetic contact; repeated TXT re-export, contextual reply, no real sending.
             page.get_by_role("button", name="Importar conversa (TXT/ZIP)").click()
@@ -389,7 +509,15 @@ with tempfile.TemporaryDirectory() as scratch:
             assert page.get_by_role("button", name="Abrir WhatsApp", exact=True).is_disabled()
             page.set_viewport_size({"width": 390, "height": 844})
             page.wait_for_timeout(250)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             page.set_viewport_size({"width": 1440, "height": 900})
             refusal = (
                 extended
@@ -414,7 +542,15 @@ with tempfile.TemporaryDirectory() as scratch:
                 "el => getComputedStyle(el).visibility === 'hidden'"
             )
             page.screenshot(path=str(ROOT / "docs" / "mobile-preview.png"), full_page=True)
-            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth+2"), (
+                page.evaluate(
+                    """Array.from(document.querySelectorAll('body *')).filter(el => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 0 && r.right > window.innerWidth + 2;
+                }).slice(0, 20).map(el => [el.tagName, el.className?.baseVal ?? el.className,
+                                          Math.round(el.getBoundingClientRect().right)])"""
+                )
+            )
             browser.close()
             assert not errors, errors
         print(

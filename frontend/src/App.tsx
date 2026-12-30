@@ -31,6 +31,10 @@ import { Detail } from "./features/Detail";
 import { Knowledge } from "./features/Knowledge";
 import { CRM } from "./features/CRM";
 import { WebSearch } from "./features/WebSearch";
+import { TaskMemory } from "./features/tasks/TaskMemory";
+import type { TaskAction } from "./features/tasks/registry";
+import { InteractiveGuide } from "./features/guide/InteractiveGuide";
+import type { GuideCommand, GuideRequest } from "./features/guide/actions";
 export function App() {
   const [datasets, setDatasets] = useState<Dataset[]>([]),
     [did, setDid] = useState(""),
@@ -49,6 +53,53 @@ export function App() {
     [auth, setAuth] = useState(false),
     [token, setToken] = useState(""),
     [mobile, setMobile] = useState(false);
+  const [brandId, setBrandId] = useState("");
+  const [loadedFilter, setLoadedFilter] = useState("");
+  const [guideRequest, setGuideRequest] = useState<GuideRequest>();
+  const guideSequence = useRef(0);
+  const rememberedBrand = useRef("");
+  function guideNavigate(command: GuideCommand) {
+    setSelected(null);
+    setMobile(false);
+    if (command.action !== "csv") setUpload(false);
+    if (command.action === "csv") {
+      setUpload(true);
+      return;
+    }
+    const direct = {
+      overview: "overview",
+      records: "records",
+      crm: "crm",
+      pipeline: "pipeline",
+      knowledge: "catalog",
+    } as const;
+    if (command.action in direct) {
+      setTab(direct[command.action as keyof typeof direct]);
+      return;
+    }
+    setGuideRequest({ ...command, id: ++guideSequence.current });
+    setTab("assistant");
+  }
+  function executeTask(action: TaskAction, query?: string) {
+    if (action === "records_filter") {
+      if (!did || !query?.trim())
+        throw Error("Selecione uma base ativa e informe o filtro.");
+      guideNavigate({ action: "records" });
+      setQ(query);
+      setSegment("");
+      setOffset(0);
+      return;
+    }
+    if (["overview", "records", "pipeline", "data"].includes(action) && !did)
+      throw Error("Selecione uma base ativa antes de executar.");
+    guideNavigate({ action });
+  }
+  const openBrand = (id: string) => {
+    setBrandId(id);
+    rememberedBrand.current = id;
+    setSelected(null);
+    setTab("assistant");
+  };
   const currentDataset = useRef(did);
   currentDataset.current = did;
   const rowRequest = useRef(0);
@@ -86,6 +137,7 @@ export function App() {
     setQ("");
     setSegment("");
     setStats(null);
+    setLoadedFilter("");
     setRows([]);
     setTotal(0);
     rowRequest.current++;
@@ -110,6 +162,7 @@ export function App() {
         return;
       setRows(r.items);
       setTotal(r.total);
+      setLoadedFilter(JSON.stringify([did, q, segment, offset]));
       setError("");
     } catch (e) {
       setError(err(e));
@@ -149,6 +202,7 @@ export function App() {
     ["pipeline", Workflow, "Pipeline"],
     ["crm", ContactRound, "CRM"],
     ["catalog", BookOpen, "Conhecimento"],
+    ["tasks", Workflow, "Tarefas aprendidas"],
     ["web", Globe, "Busca externa"],
   ];
   return (
@@ -178,7 +232,11 @@ export function App() {
               </option>
             ))}
           </select>
-          <button className="secondary wide" onClick={() => setUpload(true)}>
+          <button
+            className="secondary wide"
+            data-task-action="csv"
+            onClick={() => setUpload(true)}
+          >
             <Plus size={15} /> Importar CSV
           </button>
         </div>
@@ -190,9 +248,21 @@ export function App() {
               return (
                 <button
                   key={v as string}
+                  data-task-action={
+                    v === "catalog"
+                      ? "knowledge"
+                      : v === "assistant"
+                        ? "sales"
+                        : ["overview", "records", "crm", "pipeline"].includes(
+                              v as string,
+                            )
+                          ? (v as string)
+                          : undefined
+                  }
                   className={"nav " + (tab === v ? "active" : "")}
                   onClick={() => {
-                    setTab(v as string);
+                    if (v === "assistant") guideNavigate({ action: "sales" });
+                    else setTab(v as string);
                     setMobile(false);
                     setSelected(null);
                   }}
@@ -227,12 +297,37 @@ export function App() {
             <span className="status-dot" />
             {health?.database === "postgresql" ? "PostgreSQL" : "Banco local"}
             {health?.version && " · v" + health.version}
-            <button className="primary small" onClick={() => setUpload(true)}>
+            <button
+              className="primary small"
+              data-task-action="csv"
+              onClick={() => setUpload(true)}
+            >
               <Upload size={16} /> Nova base
             </button>
           </div>
         </header>
-        <div className="content">
+        <div
+          className="content"
+          data-task-view={
+            tab === "crm"
+              ? "crm"
+              : tab === "catalog"
+                ? "knowledge"
+                : active && ["overview", "records", "pipeline"].includes(tab)
+                  ? tab
+                  : undefined
+          }
+        >
+          <TaskMemory
+            visible={tab === "tasks"}
+            blocked={auth}
+            open={() => {
+              setTab("tasks");
+              setUpload(false);
+              setSelected(null);
+            }}
+            execute={executeTask}
+          />
           {error && (
             <div className="error" role="alert">
               {error}
@@ -245,11 +340,17 @@ export function App() {
               </button>
             </div>
           )}
-          {tab === "crm" ? (
-            <CRM />
+          {tab === "tasks" ? null : tab === "crm" ? (
+            <CRM openBrand={openBrand} />
           ) : tab === "assistant" ? (
             <Assistant
-              key={did}
+              key={did + brandId}
+              initialBrandId={rememberedBrand.current}
+              guideRequest={guideRequest}
+              onGuideHandled={() => setGuideRequest(undefined)}
+              onBrandScopeChange={(id) => {
+                rememberedBrand.current = id;
+              }}
               base={base}
               active={active}
               open={open}
@@ -464,7 +565,26 @@ export function App() {
                           <option key={s.name}>{s.name}</option>
                         ))}
                       </select>
-                      <span className="muted">{num(total)} registros</span>
+                      <button
+                        className="secondary small"
+                        data-task-action="records_filter"
+                        disabled={!q.trim()}
+                        onClick={() => void fetchRows()}
+                      >
+                        Aplicar filtro
+                      </button>
+                      <span
+                        className="muted"
+                        data-task-view={
+                          !busy &&
+                          loadedFilter ===
+                            JSON.stringify([did, q, segment, offset])
+                            ? "records_filter"
+                            : undefined
+                        }
+                      >
+                        {num(total)} registros
+                      </span>
                     </div>
                     <RecordTable rows={rows} open={open} busy={busy} />
                     <div className="pagination">
@@ -537,6 +657,7 @@ export function App() {
         <Detail
           key={selected.record_id}
           row={selected}
+          openBrand={openBrand}
           base={base}
           llm={!!health?.llm_configured}
           close={() => setSelected(null)}
@@ -560,6 +681,14 @@ export function App() {
           }}
         />
       )}
+      <InteractiveGuide
+        onNavigate={guideNavigate}
+        onTasks={() => {
+          setTab("tasks");
+          setSelected(null);
+        }}
+        disabled={auth || upload || !!selected}
+      />
       {auth && (
         <div className="overlay">
           <div className="modal">

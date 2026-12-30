@@ -11,12 +11,14 @@ export function Detail({
   llm,
   close,
   updated,
+  openBrand,
 }: {
   row: Row;
   base: string;
   llm: boolean;
   close: () => void;
   updated: (r: Row) => void;
+  openBrand?: (id: string) => void;
 }) {
   const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null),
     [question, setQuestion] = useState("Como qualificar esta oportunidade?"),
@@ -93,6 +95,37 @@ export function Detail({
           {row.cnpj || row.record_id} · {row.segment}
         </p>
         {error && <div className="error">{error}</div>}
+        {openBrand && (
+          <button
+            className="primary"
+            disabled={busy}
+            onClick={async () => {
+              const objective = window.prompt(
+                "Objetivo inicial do projeto",
+                "Diagnosticar necessidades e oportunidades",
+              );
+              if (!objective?.trim()) return;
+              setBusy(true);
+              try {
+                const result = await post<{ id: string }>(
+                  "/brands/from-origin",
+                  {
+                    dataset_id: row.dataset_id,
+                    record_id: row.record_id,
+                    objective,
+                  },
+                );
+                openBrand(result.id);
+              } catch (e) {
+                setError(err(e));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Abrir projeto da marca
+          </button>
+        )}
         <DiscoveryPanel key={root} root={root} />
         <section className="detail-card">
           <h3>Evidência digital</h3>

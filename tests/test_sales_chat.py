@@ -332,3 +332,81 @@ class SalesChatTests(unittest.TestCase):
         self.assertEqual(
             self.send("Meu negócio é pequeno, não me procure mais")["status"], "blocked"
         )
+
+    def test_R80_reported_return_and_price_context(self):
+        questions = [
+            "Como aplicar perguntas SPIN em uma reunião de descoberta?",
+            "mais informal pra um arquiteto",
+            "contorno de objeção site não dar retorno",
+            "cliente falou que ta muito caro",
+        ]
+        history = []
+        draft = ""
+        replies = []
+        for question in questions:
+            reply = self.send(question, history=history, previous_draft=draft, llm_consent=False)
+            self.assertEqual(reply["status"], "review_required")
+            self.assertTrue(reply["draft"])
+            self.assertNotEqual(reply["draft"], draft)
+            ids = {source["id"] for source in reply["sources"]}
+            self.assertTrue(set(reply["draft_card_ids"]) <= ids)
+            self.assertTrue(all(rec["card_id"] in ids for rec in reply["recommendations"]))
+            replies.append(reply)
+            history.append(question)
+            draft = reply["draft"]
+        self.assertEqual(
+            [x["intent"] for x in replies], ["discovery", "discovery", "results", "price"]
+        )
+        self.assertIn("Insta", replies[1]["draft"])
+        self.assertIn("portfólio", replies[2]["draft"])
+        self.assertIn("visitas", replies[2]["draft"])
+        self.assertIn("OBJ-01", replies[2]["draft_card_ids"])
+        self.assertTrue(all(source["id"] != "FUP-03" for source in replies[2]["sources"]))
+        self.assertIn("portfólio", replies[3]["draft"])
+        self.assertIn("retorno", replies[3]["draft"])
+        self.assertIn("investimento", replies[3]["draft"])
+        self.assertEqual(replies[3]["context_used"]["tone"], "informal")
+        self.assertEqual(replies[3]["context_used"]["sector"], "architecture")
+        self.assertEqual(replies[3]["draft_card_ids"], ["OBJ-02", "VAL-04", "COM-01"])
+
+    def test_R81_outcomes_vs_followup_and_recent_service(self):
+        positive = [
+            ("O cliente disse que o site não dá retorno", "site"),
+            ("Já investi em tráfego pago e não tive resultados", "anúncios"),
+            ("Os posts não geraram resultados, não vale a pena", "conteúdo"),
+            ("A automação não funciona", "solução de organização"),
+        ]
+        for question, subject in positive:
+            with self.subTest(question=question):
+                r = self.send(question, llm_consent=False)
+                self.assertEqual(r["intent"], "results")
+                self.assertIn(subject, r["answer"])
+                self.assertNotIn("FUP-03", r["draft_card_ids"])
+        for question in [
+            "Cliente não deu retorno sobre a proposta de site",
+            "Prepare um follow-up para o cliente de site",
+        ]:
+            self.assertEqual(self.send(question, llm_consent=False)["intent"], "followup")
+        ambiguous = self.send("retorno", llm_consent=False)
+        self.assertEqual(ambiguous["status"], "needs_clarification")
+        self.assertFalse(ambiguous["draft"])
+        r = self.send(
+            "achou caro",
+            history=["Proposta de tráfego pago", "Diagnóstico de arquiteto", "site não dá retorno"],
+            llm_consent=False,
+        )
+        self.assertEqual(r["intent"], "price")
+        self.assertIn("site", r["context_used"]["service"].lower())
+        self.assertIn("portfólio", r["draft"])
+        # A larger but bounded history retains an explicit tone in the session.
+        r = self.send(
+            "cliente falou que ta muito caro",
+            history=[
+                "mais informal pra um arquiteto",
+                "site não dá retorno",
+                *["entendi"] * 6,
+            ],
+            llm_consent=False,
+        )
+        self.assertEqual(r["context_used"]["tone"], "informal")
+        self.assertIn("portfólio", r["draft"])

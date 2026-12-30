@@ -232,6 +232,56 @@ class ConversationTests(unittest.TestCase):
         self.assertEqual(objective["intent"], "objectives")
         self.assertIn("DIS-05", objective["draft_card_ids"])
 
+    def test_R82_private_site_outcome_and_price_reexport(self):
+        # Synthetic export, no external provider or actual client data.
+        initial = "01/12/2026 09:00 - Vendedor Fixture: Olá\n01/12/2026 09:01 - Cliente Fixture: Site não dá retorno.\n"
+        self.ingest(initial)
+        cid = self.root.split("/")[-2]
+
+        def ask(question, history=None):
+            response = self.client.post(
+                "/api/assistant/chat",
+                headers=self.a,
+                json={
+                    "question": question,
+                    "history": history or [],
+                    "crm_contact_id": cid,
+                    "channel": "whatsapp",
+                    "llm_consent": True,
+                },
+            )
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        with patch(
+            "app.sales_chat.model_compose", side_effect=AssertionError("private evidence to model")
+        ):
+            first = ask("O que respondo?")
+            self.assertEqual(first["intent"], "results")
+            self.assertEqual(first["evidence"][0]["excerpt"], "Site não dá retorno.")
+            self.assertIn("visitas", first["draft"])
+            updated = initial + "01/12/2026 09:02 - Cliente Fixture: Está caro.\n"
+            self.assertEqual(self.ingest(updated, name="nova.txt")["total"], 3)
+            self.assertEqual(self.ingest(updated, name="renomeada.txt")["total"], 3)
+            price = ask("O que respondo?", ["mais informal"])
+            self.assertEqual(price["intent"], "price")
+            self.assertIn("retorno", price["draft"])
+            self.assertIn("investimento", price["draft"])
+            self.assertEqual(price["evidence"][0]["excerpt"], "Está caro.")
+            self.assertNotEqual(first["conversation_revision"], price["conversation_revision"])
+            self.assertEqual(price["context_used"]["tone"], "informal")
+        self.assertEqual(
+            self.client.post(
+                "/api/assistant/chat",
+                headers=self.b,
+                json={
+                    "question": "O que respondo?",
+                    "crm_contact_id": cid,
+                },
+            ).status_code,
+            404,
+        )
+
     def test_refusal_persisted_and_deletion(self):
         self.ingest(BASE + "01/12/2026 09:04 - Cliente Fixture: Não me mande mais mensagens.\n")
         self.assertTrue(self.client.get(self.root, headers=self.a).json()["blocked"])

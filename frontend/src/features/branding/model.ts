@@ -117,6 +117,7 @@ export type Audit = {
 };
 export type BrandDetail = Brand & { evidence: Evidence[]; audits: Audit[] };
 export type Handoff = {
+  brand_id?: string;
   crm_contact_id: string;
   question: string;
   audit_id: string;

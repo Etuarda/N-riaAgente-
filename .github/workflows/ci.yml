@@ -121,14 +121,18 @@ jobs:
           docker compose exec -T db createdb -U noria noria_restore
           docker compose exec -T db pg_restore -U noria --exit-on-error -d noria_restore < "$RUNNER_TEMP/noria-fixture.dump"
           for database in noria noria_restore; do
-            docker compose exec -T db psql -U noria -d "$database" -At -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM crm_contacts)||':'||(SELECT count(*) FROM wa_messages)||':'||(SELECT count(*) FROM wa_imports)||':'||(SELECT max(version) FROM schema_versions)" > "$RUNNER_TEMP/$database.verify"
+            docker compose exec -T db psql -U noria -d "$database" -At -v ON_ERROR_STOP=1 -c "SELECT (SELECT count(*) FROM crm_contacts)||':'||(SELECT count(*) FROM wa_messages)||':'||(SELECT count(*) FROM wa_imports)||':'||(SELECT max(version) FROM schema_versions)||':'||(SELECT count(*) FROM brands)||':'||(SELECT count(*) FROM brand_workspace_events)" > "$RUNNER_TEMP/$database.verify"
           done
           diff -u "$RUNNER_TEMP/noria.verify" "$RUNNER_TEMP/noria_restore.verify"
-          grep -Fx '1:3:1:10' "$RUNNER_TEMP/noria_restore.verify"
+          grep -Fx '1:3:1:11:1:2' "$RUNNER_TEMP/noria_restore.verify"
           for database in noria noria_restore; do
             docker compose exec -T db psql -U noria -d "$database" -At -v ON_ERROR_STOP=1 -c "SELECT md5(string_agg(row_to_json(m)::text, '' ORDER BY id)) FROM wa_messages m" > "$RUNNER_TEMP/$database.digest"
           done
           diff -u "$RUNNER_TEMP/noria.digest" "$RUNNER_TEMP/noria_restore.digest"
+          for database in noria noria_restore; do
+            docker compose exec -T db psql -U noria -d "$database" -At -v ON_ERROR_STOP=1 -c "SELECT md5(string_agg(row_to_json(e)::text, '' ORDER BY brand_id, sequence)) FROM brand_workspace_events e" > "$RUNNER_TEMP/$database.brand-digest"
+          done
+          diff -u "$RUNNER_TEMP/noria.brand-digest" "$RUNNER_TEMP/noria_restore.brand-digest"
       - name: Verify pilot with the approved version-bound corpus
         run: |
           NORIA_KNOWLEDGE_MODE=pilot docker compose up -d --no-deps --force-recreate --wait --wait-timeout 180 app

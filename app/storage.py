@@ -65,6 +65,10 @@ class Database:
         ddl = [
             "CREATE TABLE IF NOT EXISTS discovery_snapshots(owner_id TEXT NOT NULL,kind TEXT NOT NULL,scope_id TEXT NOT NULL,target_id TEXT NOT NULL,revision INTEGER NOT NULL,payload TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(owner_id,kind,scope_id,target_id))",
             "CREATE TABLE IF NOT EXISTS record_holds(owner_id TEXT NOT NULL,identity_key TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(owner_id,identity_key))",
+            "CREATE TABLE IF NOT EXISTS learned_tasks(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,name TEXT NOT NULL,steps TEXT NOT NULL,revision INTEGER NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_learned_tasks_owner ON learned_tasks(owner_id,updated_at)",
+            "CREATE TABLE IF NOT EXISTS learned_task_runs(id TEXT PRIMARY KEY,task_id TEXT NOT NULL REFERENCES learned_tasks(id) ON DELETE CASCADE,owner_id TEXT NOT NULL,revision INTEGER NOT NULL,total_steps INTEGER NOT NULL,completed_steps INTEGER NOT NULL,status TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS idx_learned_task_runs ON learned_task_runs(owner_id,task_id,created_at)",
             "CREATE TABLE IF NOT EXISTS schema_versions(version INTEGER PRIMARY KEY,applied_at TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS datasets(id TEXT PRIMARY KEY,name TEXT NOT NULL,created_at TEXT NOT NULL,source TEXT NOT NULL,headers TEXT NOT NULL,mapping TEXT NOT NULL,rows_count INTEGER NOT NULL,origin TEXT NOT NULL,owner_id TEXT NOT NULL DEFAULT 'local')",
             "CREATE TABLE IF NOT EXISTS dataset_manifests(dataset_id TEXT PRIMARY KEY REFERENCES datasets(id),payload TEXT NOT NULL)",
@@ -87,6 +91,10 @@ class Database:
             "CREATE INDEX IF NOT EXISTS idx_wa_messages_timeline ON wa_messages(owner_id,contact_id,occurred_at,position)",
             "CREATE TABLE IF NOT EXISTS brands(id TEXT PRIMARY KEY,owner_id TEXT NOT NULL,name TEXT NOT NULL,objective TEXT NOT NULL,crm_contact_id TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,revision INTEGER NOT NULL DEFAULT 0)",
             "CREATE INDEX IF NOT EXISTS idx_brands_owner ON brands(owner_id,updated_at)",
+            "CREATE TABLE IF NOT EXISTS brand_record_links(brand_id TEXT PRIMARY KEY REFERENCES brands(id) ON DELETE CASCADE,dataset_id TEXT NOT NULL,record_id TEXT NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS brand_workspace_events(brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,sequence INTEGER NOT NULL,kind TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,PRIMARY KEY(brand_id,sequence))",
+            "CREATE TABLE IF NOT EXISTS brand_chat_turns(brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,sequence INTEGER NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(brand_id,sequence))",
+            "CREATE TABLE IF NOT EXISTS brand_chat_guards(brand_id TEXT PRIMARY KEY REFERENCES brands(id) ON DELETE CASCADE,epoch TEXT NOT NULL)",
             "CREATE TABLE IF NOT EXISTS brand_evidence(id TEXT PRIMARY KEY,brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,kind TEXT NOT NULL,title TEXT NOT NULL,content TEXT NOT NULL,source TEXT NOT NULL,captured_on TEXT,supersedes_id TEXT NOT NULL,created_at TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS idx_brand_evidence ON brand_evidence(brand_id,created_at)",
             "CREATE TABLE IF NOT EXISTS brand_audits(id TEXT PRIMARY KEY,brand_id TEXT NOT NULL REFERENCES brands(id) ON DELETE CASCADE,revision INTEGER NOT NULL,question TEXT NOT NULL,mode TEXT NOT NULL,status TEXT NOT NULL,payload TEXT NOT NULL,created_at TEXT NOT NULL,approved_at TEXT)",
@@ -109,7 +117,7 @@ class Database:
                     "ALTER TABLE datasets ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'local'",
                 )
             self.sql(
-                db, "INSERT INTO schema_versions VALUES (?,?) ON CONFLICT DO NOTHING", (10, now())
+                db, "INSERT INTO schema_versions VALUES (?,?) ON CONFLICT DO NOTHING", (12, now())
             )
             exists = self.sql(
                 db, "SELECT id FROM datasets WHERE id=?", (DEFAULT_DATASET,)

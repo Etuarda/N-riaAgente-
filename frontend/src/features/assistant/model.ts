@@ -30,6 +30,19 @@ export type CommercialState = {
   source: string;
 };
 export type SalesReply = {
+  intent?: string;
+  historical?: boolean;
+  brand_context?: {
+    brand_id: string;
+    name: string;
+    objective: string;
+    segment: string;
+    coverage: number;
+    total: number;
+    facts: string[];
+    evidence_count: number;
+  };
+  context_used?: { sector: string; service: string; tone: string };
   conversation_revision?: string;
   evidence?: {
     message_id: string;
